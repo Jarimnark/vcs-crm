@@ -1,6 +1,6 @@
 # ADR-0006: Single tenant, two roles, flat data visibility
 
-- **Status:** Accepted — amended by [ADR-0027](0027-adopt-client-phase-1-specification.md)
+- **Status:** Accepted — amended by [ADR-0027](0027-adopt-client-phase-1-specification.md) and [ADR-0053](0053-owner-answers-visibility-edit-rights-scope.md) (read flat, edit by owner + manager)
 - **Date:** 2026-07-29
 - **Deciders:** KK
 - **Phase:** Product concept / Security

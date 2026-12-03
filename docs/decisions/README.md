@@ -62,13 +62,13 @@ The condition that should make us reopen this.
 | [0030](0030-order-record-per-po.md) | An Order record per purchase order | Accepted | 2026-08-11 | Domain model |
 | [0031](0031-quotation-template-and-numbering.md) | Quotation template, numbering, and dates — from the live samples | Accepted | 2026-08-11 | Domain model / Product |
 | [0032](0032-product-master-deferred-to-phase-2.md) | No product master in Phase 1 — typed lines with autocomplete | Accepted | 2026-08-11 | Domain model |
-| [0033](0033-expenses-deferred-to-phase-2.md) | Expense capture deferred to Phase 2 | ⚠️ Partially reversed by [0039](0039-minimal-expense-capture-reinstated.md) | 2026-08-11 | Product |
+| [0033](0033-expenses-deferred-to-phase-2.md) | Expense capture deferred to Phase 2 | ✅ Live again — [0039](0039-minimal-expense-capture-reinstated.md)'s reversal undone by [0053](0053-owner-answers-visibility-edit-rights-scope.md) | 2026-08-11 | Product |
 | [0034](0034-principal-folded-into-account-types.md) | `Principal` is not an entity — Account carries multiple roles | Accepted | 2026-08-11 | Domain model |
 | [0035](0035-tech-stack-django-weasyprint.md) | ~~Django~~ + PostgreSQL + **WeasyPrint** — app layer superseded by [0042](0042-nextjs-stack-choices.md), PDF reasoning current | Accepted | 2026-08-11 | Technology |
 | [0036](0036-infrastructure-single-droplet.md) | One DigitalOcean droplet, within a 5,000 THB/year ceiling | Accepted | 2026-08-11 | Infrastructure |
 | [0037](0037-maintainer-capability-as-a-constraint.md) | **Maintainer capability is a design constraint** — isolate Python, automate operations | Accepted | 2026-08-11 | Technology / Infrastructure |
 | [0038](0038-responsive-web-desktop-first.md) | Responsive web, desktop-first, mobile usable | Accepted | 2026-08-11 | Product / Technology |
-| [0039](0039-minimal-expense-capture-reinstated.md) | Minimal expense capture reinstated in Phase 1 | Accepted | 2026-08-11 | Product / Domain model |
+| [0039](0039-minimal-expense-capture-reinstated.md) | ~~Minimal expense capture reinstated in Phase 1~~ | ~~Superseded by [0053](0053-owner-answers-visibility-edit-rights-scope.md)~~ — expenses back to Phase 2 | 2026-08-11 | Product / Domain model |
 | [0040](0040-fx-rate-at-quotation-level.md) | One FX rate per quotation, not per line | Accepted | 2026-08-11 | Domain model |
 | [0041](0041-nextjs-feasibility.md) | Next.js is feasible for the app, not for the PDF | ✅ Accepted | 2026-08-11 | Technology |
 | [0042](0042-nextjs-stack-choices.md) | The Next.js stack, and seven guardrails Django gave free | Accepted | 2026-08-11 | Technology |
@@ -77,6 +77,9 @@ The condition that should make us reopen this.
 | [0045](0045-phase-1-scaffold.md) | The Phase 1 scaffold — DAL over RLS, Vitest, Flask, vendored Sarabun | Accepted | 2026-08-15 | Implementation |
 | [0046](0046-client-answers-quotation-and-project-model.md) | Client answers: T&C page 2, dual-entry discount, manual status, no progress labels | Accepted | 2026-08-22 | Domain model / Product |
 | [0047](0047-quotation-counter-forward-reseed.md) | Quotation counter — seeded once, forward-only manual re-seed (the "700XX next year" answer) | Accepted | 2026-08-22 | Domain model / Implementation |
+| 0048–0051 | *Design-system and prototype records (the clickable Phase 1 prototype, its review rounds). **To be written**: they were made in the prototype session and never filed. [`docs/ui-reference.html`](../ui-reference.html) will carry the design system they describe* | ⏳ Missing | 2026-11 | Product / UI |
+| [0052](0052-backend-aligned-to-phase-1-prototype.md) | Backend aligned to the Phase 1 prototype — data model v1.2 and the server API (`07-api.md`) | Accepted 2026-12-03 — amended by [0053](0053-owner-answers-visibility-edit-rights-scope.md) | 2026-11-22 | Domain model / Implementation |
+| [0053](0053-owner-answers-visibility-edit-rights-scope.md) | **Owner answers:** read flat, edit by owner + manager · project number · audit log · meetings keep visit type · expenses out of Phase 1 · later data import | Accepted | 2026-12-03 | Product / Domain model / Security |
 
 **Earlier records (2026-07-29).** Kept in full — the reversals are part of the context.
 
@@ -87,7 +90,7 @@ The condition that should make us reopen this.
 | [0003](0003-phase-boundaries.md) | Three phases, with Phase 3 gated on Phase 1 adoption | ✅ Live | Product |
 | [0004](0004-principal-as-first-class-entity.md) | Principal (brand/manufacturer) is a first-class entity | ~~Superseded by [0034](0034-principal-folded-into-account-types.md)~~ | Domain model |
 | [0005](0005-unified-activity-timeline.md) | Tasks, meetings, visits and notes share one Activity model | ⚠️ Partially superseded by [0027](0027-adopt-client-phase-1-specification.md) | Domain model |
-| [0006](0006-single-tenant-flat-permissions.md) | Single tenant, two roles, flat data visibility | Live — amended by [0027](0027-adopt-client-phase-1-specification.md) | Product / Security |
+| [0006](0006-single-tenant-flat-permissions.md) | Single tenant, two roles, flat data visibility | Live — amended by [0027](0027-adopt-client-phase-1-specification.md), [0053](0053-owner-answers-visibility-edit-rights-scope.md) (edit by owner + manager) | Product / Security |
 | [0007](0007-crm-is-not-the-financial-source-of-truth.md) | The CRM is not the financial source of truth | Live — premise corrected by [0018](0018-no-erp-invoice-boundary.md) | Product / Integration |
 | [0008](0008-fixed-reports-over-report-builder.md) | Fixed built-in reports instead of a report builder | ✅ Live | Product |
 | [0009](0009-pipeline-stages.md) | Six sales stages, with delivery tracked separately | ~~Superseded by [0024](0024-revised-pipeline-stages.md) → [0028](0028-progress-and-status-are-independent.md)~~ | Domain model |
@@ -100,7 +103,7 @@ The condition that should make us reopen this.
 | [0016](0016-bilingual-thai-english.md) | Bilingual Thai/English | Live — narrowed by [0031](0031-quotation-template-and-numbering.md) | Product / Domain model |
 | [0017](0017-expense-visibility-restriction.md) | Expenses are private to their owner and the manager | ⏸️ Deferred to Phase 2 — [0033](0033-expenses-deferred-to-phase-2.md) | Product / Security |
 | [0018](0018-no-erp-invoice-boundary.md) | No ERP exists — invoices parked entirely | ✅ Live | Product / Integration |
-| [0019](0019-historical-data-import.md) | Spreadsheet import for seed data | ~~Superseded by [0027](0027-adopt-client-phase-1-specification.md)~~ — clean start | Product |
+| [0019](0019-historical-data-import.md) | Spreadsheet import for seed data | ~~Superseded by [0027](0027-adopt-client-phase-1-specification.md)~~ — clean start; **import returns as later work** in [0053](0053-owner-answers-visibility-edit-rights-scope.md) | Product |
 | [0020](0020-phase-1-scope-reassessment.md) | Phase 1 doubled — milestones and a cut list | ⏸️ Parked — client defines scope directly | Product |
 | [0021](0021-quotation-tax-treatment.md) | Quotations carry VAT — stored net, displayed net / VAT / gross | ✅ Live — confirmed by the samples | Domain model |
 | [0022](0022-buddhist-era-dates.md) | Buddhist era on Thai output | ~~Superseded by [0031](0031-quotation-template-and-numbering.md)~~ — C.E. | Domain model |

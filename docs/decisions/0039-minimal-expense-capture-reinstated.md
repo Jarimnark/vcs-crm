@@ -1,6 +1,6 @@
 # ADR-0039: Minimal expense capture reinstated in Phase 1
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-0053](0053-owner-answers-visibility-edit-rights-scope.md) — expenses back to Phase 2 (2026-12-03)
 - **Date:** 2026-08-11
 - **Deciders:** KK
 - **Phase:** Product / Domain model

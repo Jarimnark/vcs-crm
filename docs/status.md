@@ -1,13 +1,37 @@
-# Build Context — living document
+# VCS CRM — Build status
 
 | | |
 |---|---|
-| **Purpose** | Running state of the implementation: what exists, how it diverges from the spec, what is blocked, what happens next. Updated every working session. |
-| **Updated** | 2026-08-22 (evening — answers received) |
-| **Status** | ✅ **Phase A COMPLETE (2026-08-22)** — schema now implements `docs/02-data-model.md` directly (verified by migrating + seeding a real Postgres 16 and smoke-testing the constraints). Phase B (spec-correct flows: My Tasks dashboard, documents UI, attendee-rich meeting UI, account 360) and Phase C (quotation builder) are next. Outstanding from client: **B1** (multi-line sample), **B5** (current counter value), **T1** (T&C wording). |
-| **Spec sources** | `user-story/` (client, authoritative) → `docs/00,01,03,05` → ADRs |
+| **Purpose** | What is built, what is in progress, what is next. Updated every working session. Open questions are **not** tracked here: see [`05-open-items.md`](05-open-items.md) |
+| **Updated** | 2026-12-03 |
 
 ---
+
+## 0. Current state (2026-12-03)
+
+**Committed** (last commit 2026-08-24): Phase A schema per `02-data-model.md` v1.1, review round 1 (full CRUD, list filters, search, pagination, Won amount), migration script.
+
+**Uncommitted work in the tree** (not yet reviewed into a commit): VCS design-system components (`src/components/vcs/`, `/dev/showcase`), prototype-aligned screens (My Tasks sheet, new meeting form, project detail with progress ladder and quotation sheet, edit status section), global search (`lib/data/search.ts`), reports (`lib/data/reports.ts`, `/api/reports`), quotation summary API, tests (`get-my-tasks`, `project-detail.leak`, `expense-scoping`), `docs/07-api.md`, ADR-0052.
+
+**Docs cleanup (2026-12-03):** `05-build-readiness` + `06-manual-tasks` merged into [`05-open-items.md`](05-open-items.md); `01-user-flows` cut down to flow rules; this file moved from the repo root; prototype moved to [`prototype/`](prototype/); owner answers recorded in [ADR-0053](decisions/0053-owner-answers-visibility-edit-rights-scope.md); data model v1.3, API v1.1.
+
+### Next — code work from ADR-0053
+
+| # | Work | Touches |
+|---|---|---|
+| 1 | **Remove expenses**: `app/(app)/expenses`, `lib/data/expenses.ts`, the meeting form's expense step, nav entry, `tests/expense-scoping.test.ts`, the `expense` table (new migration) | schema, meetings, shell |
+| 2 | **Edit rights**: owner-or-manager check in every update `WHERE` (project, task, meeting, quotation, order, document); `canEdit` on read DTOs; hide edit controls; `FORBIDDEN_ACTION` | `lib/data/*`, forms |
+| 3 | **Read flat + "Mine" default**: remove forced scopes (meetings list), make Owner/Scope filters open to everyone | `lib/data/tasks.ts`, `meetings.ts` |
+| 4 | **`audit_log`** table + `lib/data/audit.ts` helper, called from every write; manager-only viewer in Admin | schema, DAL, admin |
+| 5 | **`project_no`** (`PRJ-YYYY-NNNN`): company counters, allocation in `createProject`, list/detail/search | schema, projects, search |
+| 6 | **Meeting visit type** picklist + nullable `account_id` | schema, meeting form, admin picklists |
+| 7 | **Task assignee picker** | task form, `createTask` |
+| 8 | **Manager password reset** in Admin → Users | admin, auth |
+| 9 | **`docs/ui-reference.html`**: the UI source of truth built from the prototype | docs |
+
+---
+
+# History — 2026-08 gap analysis (superseded by §0)
 
 ## 1. Why the implementation diverges from the spec — honest root cause
 

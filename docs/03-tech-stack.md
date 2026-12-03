@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | Draft v2.0 — **application layer rebaselined on Next.js**; PDF prototype pending |
-| **Last updated** | 2026-08-11 |
+| **Status** | v2.1 — Next.js app layer; PDF prototype **passed** ([ADR-0045](decisions/0045-phase-1-scaffold.md)) |
+| **Last updated** | 2026-12-03 |
 | **Decision record** | [ADR-0041](decisions/0041-nextjs-feasibility.md), [ADR-0042](decisions/0042-nextjs-stack-choices.md) · PDF reasoning from [ADR-0035](decisions/0035-tech-stack-django-weasyprint.md) |
 | **Constraints** | 1 GB RAM · 5,000 THB/year ([ADR-0036](decisions/0036-infrastructure-single-droplet.md)) · **single maintainer, TypeScript ecosystem** ([ADR-0042](decisions/0042-nextjs-stack-choices.md)) |
 
@@ -28,7 +28,7 @@
 | Process manager | **systemd** | |
 | Build | **GitHub Actions** → `.next/standalone` | |
 | Background jobs | **cron → authenticated route handler** | |
-| Email | Resend or Brevo, free tier, **API not SMTP** | |
+| Email | Resend or Brevo, free tier, **API not SMTP** — operations alerts only in Phase 1 | |
 | Files | Local disk, authenticated route | |
 
 **No Docker on the droplet, no SPA, no Redis, no queue.** Each omission is a memory decision.
@@ -190,23 +190,24 @@ Next.js is explicit: the route is reachable by anyone who can send the POST, and
 
 > *Schema validation only checks the **shape** of the input. A well-formed object can still refer to a row the caller does not own.*
 
-That is precisely the expense rule from [ADR-0039](decisions/0039-minimal-expense-capture-reinstated.md) — `{expenseId: 42}` is well-formed and may be someone else's.
+That is precisely the edit rule from [ADR-0053](decisions/0053-owner-answers-visibility-edit-rights-scope.md) — `{projectId: 42}` is well-formed and may be someone else's project.
 
 **Authenticate → authorize → validate, in that order. Take an ID plus the change, never a client-supplied object, and re-read scoped by session.**
 
 ```ts
-export async function updateExpenseNote(expenseId: number, note: string) {
+export async function updateProjectDescription(projectId: number, text: string) {
   const session = await requireSession()
-  const parsed  = NoteSchema.parse(note)
-  const rows = await db.update(expenses).set({ note: parsed })
-    .where(and(eq(expenses.id, expenseId),
-               eq(expenses.incurredByUserId, session.userId)))   // ← the boundary
+  const parsed  = DescriptionSchema.parse(text)
+  const rows = await db.update(project).set({ description: parsed })
+    .where(and(eq(project.id, projectId),
+               session.isManager ? undefined
+                                 : eq(project.ownerUserId, session.userId)))   // ← the boundary
     .returning()
-  if (!rows.length) return notFound()   // not "forbidden" — don't confirm it exists
+  if (!rows.length) return forbiddenOrNotFound(projectId)   // 07-api.md §2
 }
 ```
 
-**A Data Access Layer enforces this.** Drizzle has no default-manager equivalent, so `lib/data/expenses.ts` is the only module permitted to import the `expenses` table, and it exports no unscoped query.
+**A Data Access Layer enforces this.** Drizzle has no default-manager equivalent, so every write goes through `lib/data/*`, where the owner-or-manager check sits in the `WHERE` clause and the audit row is written in the same transaction.
 
 ### 5.2 G2 — unused props still ship to the browser
 
@@ -214,10 +215,9 @@ export async function updateExpenseNote(expenseId: number, note: string) {
 
 | At risk | How it leaks |
 |---|---|
-| Another user's expenses ([ADR-0039](decisions/0039-minimal-expense-capture-reinstated.md)) | A list component given full rows ships every field, including rows filtered out client-side |
 | Cost and margin ([ADR-0031](decisions/0031-quotation-template-and-numbering.md)) | Passing a whole line to a client component puts `unit_cost` in the HTML of pages that never show it |
 
-Server Components by default · **pass fields, not objects** · DTOs at the data layer · `taintObjectReference` on cost and expense rows so a mistake throws.
+Server Components by default · **pass fields, not objects** · DTOs at the data layer · `taintObjectReference` on cost-bearing rows so a mistake throws.
 
 ### 5.3 G3 — `NUMERIC` is a string, and the convenient fix destroys money
 
@@ -229,7 +229,7 @@ Money stays a string from the database, enters `decimal.js` for arithmetic, and 
 
 ### 5.4 G4 — the 1 MB body limit versus a 4 MB phone photo
 
-Server Action requests cap at **1 MB by default.** Product images and receipt photos ([ADR-0039](decisions/0039-minimal-expense-capture-reinstated.md)) are routinely 3–5 MB, and the failure would land on an engineer in the field, one-handed, in the sun ([ADR-0038](decisions/0038-responsive-web-desktop-first.md)).
+Server Action requests cap at **1 MB by default.** Product images and document photos are routinely 3–5 MB, and the failure would land on an engineer in the field, one-handed, in the sun ([ADR-0038](decisions/0038-responsive-web-desktop-first.md)).
 
 **Uploads go through a Route Handler, not a Server Action** — own auth check, size cap, MIME allowlist, resize on arrival. `serverActions.bodySizeLimit` stays at its default so an oversized payload anywhere else fails loudly.
 
@@ -282,16 +282,17 @@ src/
 │   │   ├── projects/[id]/
 │   │   ├── quotations/[id]/   the builder — Flow C
 │   │   ├── accounts/[id]/
-│   │   ├── expenses/          restricted ([ADR-0039](decisions/0039-minimal-expense-capture-reinstated.md))
+│   │   ├── meetings/          Flow G
+│   │   ├── search/
 │   │   ├── reports/
-│   │   └── admin/             4 hand-built screens (§7.2)
+│   │   └── admin/             hand-built screens (§7.2)
 │   └── api/
-│       ├── upload/            Route Handler — images, receipts (G4)
+│       ├── upload/            Route Handler — images, documents (G4)
 │       ├── media/[...path]/   authenticated file serving
 │       └── cron/followups/    bearer-token, called by system cron
 ├── lib/
-│   ├── data/                  ← the Data Access Layer. Only importer of restricted tables
-│   │   └── expenses.ts        no unscoped query exported (G1)
+│   ├── data/                  ← the Data Access Layer. Every read and write; edit checks (G1)
+│   │   └── audit.ts           the one audit_log writer
 │   ├── pdf/
 │   │   ├── context.ts         ← the whitelist. Only path to the render service
 │   │   └── client.ts          authenticated call to the service
@@ -313,7 +314,7 @@ src/
 - **`lib/pdf/context.ts`** — the only path from data to PDF ([§4.2](#42-the-cost-leak-whitelist)).
 - **`lib/quotations/numbering.ts`** — the only allocator of quotation numbers ([`02-data-model.md`](02-data-model.md) §6.5).
 - **`lib/money.ts`** — the only place money is parsed or formatted ([§5.3](#53-g3--numeric-is-a-string-and-the-convenient-fix-destroys-money)).
-- **`lib/data/expenses.ts`** — the only module that may query expenses ([§5.1](#51-g1--every-server-action-is-a-public-post-endpoint)).
+- **`lib/data/*`** — the only code that touches tables; edit rights live in its `WHERE` clauses ([§5.1](#51-g1--every-server-action-is-a-public-post-endpoint)).
 
 ### 7.1 The PDF service is a black box, by design
 
@@ -326,45 +327,26 @@ Everything genuinely unfamiliar — Pango, libthai, font embedding, `@page` CSS,
 
 A black box does not care what language it is written in — which is exactly why the framework could change and the renderer could not ([ADR-0041](decisions/0041-nextjs-feasibility.md)).
 
-### 7.2 Four admin screens, hand-built
+### 7.2 Admin screens, hand-built
 
 Django's admin would have given these free; that saving is smaller than earlier records claimed, because [`02-data-model.md`](02-data-model.md) §3.2 uses **one `picklist` table with a `kind` column, not seven tables**:
 
 | Screen | Covers |
 |---|---|
-| Picklist editor | All seven kinds — Incoterm, Unit, Country, DocumentType, TaskType, LeadSource, LostReason |
+| Picklist editor | All seven kinds — Incoterm, Unit, Country, DocumentType, TaskType, LeadSource, VisitType |
 | Company settings | Singleton form ([`02-data-model.md`](02-data-model.md) §3.1) |
 | Note snippets | Reusable paragraphs |
-| Users | Create, deactivate, role, `phone_mobile` |
+| Users | Create, deactivate, role, `phone_mobile`, **password reset** (no email in Phase 1) |
+| Audit log | Read-only, paged ([ADR-0053](decisions/0053-owner-answers-visibility-edit-rights-scope.md)) |
 
 A few days, not the week implied by [ADR-0035](decisions/0035-tech-stack-django-weasyprint.md).
 
 ## 8. Memory budget
 
-| Component | Budget |
-|---|---|
-| PostgreSQL, tuned small | ~200 MB |
-| Next.js standalone server | ~150–250 MB |
-| OS, Caddy, cron | ~100 MB |
-| **Steady state** | **≈ 450–550 MB** |
-| **Swap** | **2 GB** |
+The droplet budget (≈ 450–550 MB steady, 2 GB swap) and Postgres tuning are in [`04-infrastructure.md`](04-infrastructure.md) §3. Two rules for the code side:
 
-**The PDF renderer no longer appears in this table** — it is off-box, so the 200 MB transient spike that drove the v1.0 semaphore is gone from the droplet entirely.
-
-```ini
-# postgresql.conf — 1 GB machine
-shared_buffers = 128MB
-effective_cache_size = 512MB
-work_mem = 4MB
-maintenance_work_mem = 64MB
-max_connections = 20
-```
-
-> **⚠️ `next build` will not fit on the droplet** and must not be attempted there. Build in CI, deploy the `.next/standalone` output ([§10](#10-deployment)).
->
-> **Node's footprint grows toward its maximum.** Next.js preloads page modules and does not unload them, so the figure above is the eventual steady state, not the warm-up. Budget for the ceiling.
-
-**Connection pooling:** keep the pool small — `max: 5`. Postgres is capped at 20 connections and a single Node process does not need more.
+- **`next build` never runs on the droplet.** Build in CI, deploy `.next/standalone` ([§10](#10-deployment)).
+- **Connection pool `max: 5`.** Postgres is capped at 20 connections.
 
 ## 9. Testing priorities
 
@@ -374,14 +356,14 @@ Ordered by consequence, not coverage.
 |---|---|
 | **1** | **Cost never appears in a rendered PDF** — sentinel values, extracted text. Now an **integration** test across the service boundary ([§4.2](#42-the-cost-leak-whitelist)) |
 | **2** | Thai renders correctly, no mid-word breaks, three-page layout holds |
-| **3** | **Cost and other users' expenses never appear in rendered HTML** — assert against the RSC payload, not just the DOM ([§5.2](#52-g2--unused-props-still-ship-to-the-browser)) |
+| **3** | **Cost never appears in rendered HTML outside the builder** — assert against the RSC payload, not just the DOM ([§5.2](#52-g2--unused-props-still-ship-to-the-browser)) |
 | **4** | **Money arithmetic via `decimal.js`** — line and document totals, percent discounts, FX-converted cost. No float anywhere ([§5.3](#53-g3--numeric-is-a-string-and-the-convenient-fix-destroys-money)) |
 | **5** | Quotation number allocation under concurrency — no duplicates |
 | **6** | **Every Server Action rejects an unauthenticated and an unauthorised caller** — called directly, not through the UI ([§5.1](#51-g1--every-server-action-is-a-public-post-endpoint)) |
 | **7** | `generate_followup_tasks` is idempotent — running twice creates one task |
 | **8** | `ProjectHistory` is written on every progress and status change, including backwards |
 | **9** | Client snapshot **and FX rate** frozen at issue — editing the account or the rate does not change a reissued PDF or its recorded margin |
-| **10** | **Expense visibility** — a non-manager cannot read another user's expense row, total, or receipt image, via view, action, or export |
+| **10** | **Edit rights** — a non-manager cannot edit or delete someone else's project, task, meeting, quotation or PO by direct action call; every change writes `audit_log` |
 | **11** | Issued quotations cannot be edited |
 | **12** | A 4 MB photo uploads successfully ([§5.4](#54-g4--the-1-mb-body-limit-versus-a-4-mb-phone-photo)) |
 
@@ -432,8 +414,7 @@ A route handler rather than a separate script, so there is **one build target an
   "zod": "*",
   "decimal.js": "*",                  // G3 — money. Not optional
   "sharp": "*",                       // resize on upload
-  "date-fns": "*", "date-fns-tz": "*", // Asia/Bangkok display, UTC storage
-  "resend": "*"
+  "date-fns": "*", "date-fns-tz": "*"  // Asia/Bangkok display, UTC storage
 }
 ```
 
@@ -449,16 +430,7 @@ System packages in its container: `libthai0 libthai-dev libpango-1.0-0 libpangof
 
 ## 13. Open items
 
-| # | Item | Impact |
-|---|---|---|
-| **P1** | **Run the PDF prototype** ([§3.3](#33-prototype-before-committing)) | Still the first task |
-| **P2** | **Choose the PDF service host** — Cloud Run / Fly.io / Render free tier. **Cannot be Vercel** — WeasyPrint needs Pango, Cairo and libthai as system libraries ([ADR-0043](decisions/0043-prototype-environment.md)) | Affects cold start and the deploy path |
-| **B1** | A multi-line quotation sample | Cannot validate page breaks without it |
-| ~~B3~~ | ✅ Resolved — dual entry, amount ⇄ percent ([ADR-0046](decisions/0046-client-answers-quotation-and-project-model.md)) | Builder derives the counterpart on entry |
-| **T1** | Standard T&C wording for the quotation's page 2 ([ADR-0046](decisions/0046-client-answers-quotation-and-project-model.md) B2) | Template's conditional final page renders when set |
-| ~~N1~~ | ✅ Resolved — responsive web, desktop-first ([ADR-0038](decisions/0038-responsive-web-desktop-first.md)) | Responsive from the first screen, not retrofitted |
-| N5 | Due-date reminders — in-app or email | Whether a second cron entry and email templates are needed |
-| N10 | Broader audit logging | `created_by`/`updated_by` is the current floor |
+Tracked in [`05-open-items.md`](05-open-items.md). The ones that touch this document: **H1** (PDF service host; **not Vercel**, since WeasyPrint needs Pango, Cairo and libthai as system libraries), **B1** (a multi-line sample to validate page breaks), **T1** (page-2 T&C wording).
 
 ---
 

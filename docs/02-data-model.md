@@ -2,12 +2,51 @@
 
 | | |
 |---|---|
-| **Status** | Draft v1.1 — **rebaselined on Drizzle** ([ADR-0042](decisions/0042-nextjs-stack-choices.md)); for review before migration |
-| **Last updated** | 2026-08-11 |
+| **Status** | Draft v1.3 — v1.2 ([ADR-0052](decisions/0052-backend-aligned-to-phase-1-prototype.md)) + owner answers ([ADR-0053](decisions/0053-owner-answers-visibility-edit-rights-scope.md)) |
+| **Last updated** | 2026-12-03 |
 | **Target** | PostgreSQL 16, via **Drizzle** ([ADR-0042](decisions/0042-nextjs-stack-choices.md)) |
-| **Reads from** | [Product concept](00-product-concept.md), [User flows](01-user-flows.md), [decision log](decisions/README.md) |
+| **Reads from** | [Product concept](00-product-concept.md), [decision log](decisions/README.md), the Phase 1 prototype ([`prototype/`](prototype/)) |
+| **Read with** | [`07-api.md`](07-api.md) — the server API that writes and reads these tables |
 
 ---
+
+## 0. Changes in v1.3
+
+From the owner answers on 2026-12-03 ([ADR-0053](decisions/0053-owner-answers-visibility-edit-rights-scope.md)). Marked **v1.3** where they land.
+
+| # | Change | Why |
+|---|---|---|
+| 1 | `project.project_no` **NOT NULL**, `PRJ-YYYY-NNNN`, yearly sequence; `company.project_number_*` counters | N7: projects get their own reference. Not printed on the quotation |
+| 2 | `meeting.visit_type_id` → picklist `visit_type` (new kind) | Meetings keep a visit type; managers maintain the list |
+| 3 | `meeting.account_id` **nullable** again | A meeting links to a project, an account, both or neither |
+| 4 | New table **`audit_log`** (§3.6) | N10: who changed or deleted what |
+| 5 | **`expense` table removed** | N11: expense capture back to Phase 2 |
+| 6 | Edit rights: owner + manager per table (§1 *Edit rights*); read is flat | N2/P2. `user.role` now drives edit checks only |
+| 7 | Still **20 tables** (−`expense`, +`audit_log`) | |
+
+## 0.1 Changes in v1.2
+
+Driven by walking every Phase 1 screen in the clickable prototype (ADR-0048 – 0051). Each change below is marked **v1.2** where it lands.
+
+| # | Change | Why (prototype) |
+|---|---|---|
+| 1 | `account.province`, `account.map_url` added; `account.address` becomes **required at issue** (snapshot check) | Accounts list filters by place; address prints on quotations; map link for visits |
+| 2 | `project.description` added | "About" card on the project |
+| 3 | `project` gains `UNIQUE (id, account_id)`; `task` gets a **composite FK** `(project_id, account_id)` | A task may link to an account and a project; when both are set the account must be the project's — now enforced by Postgres, not by memory |
+| 4 | `project`: Won + consumable **requires** `followup_interval_days` | Move / close asks for the interval at Won |
+| 5 | `project_history.field` widened: `progress` / `status` / `followup` / `details` | The Activity tab shows pause/resume and "details edited" |
+| 6 | `quotation.quotation_no` and `quotation_date` **nullable until issue**; one open draft per quotation number | Numbers are allocated at issue (§6.5) — the v1.1 table contradicted that. Revise re-opens the existing draft |
+| 7 | `quotation`: issue requires `bill_to_address` | Issue is blocked in the builder when the client has no address |
+| 8 | `task.due_date` **NOT NULL**; `completed_date` set **if and only if** `status = 'done'` | Every task has a due date (Due filter, sections); un-ticking clears completion |
+| 9 | `meeting.mode` **dropped**; `meeting.owner_user_id` added (NOT NULL) | The form has Location only (Round 2); "Logged by", the manager view and edit rights need an owner |
+| 10 | `expense.category` codes mapped to the prototype labels | Travel · Fuel · Hotel · Meals · Other |
+| 11 | New table `user_setting` | Each person's list filters and page size are remembered |
+| 12 | `company.margin_warn_pct` added (default 15) | Margin bar turns amber below it (answers flow question F3) |
+| 13 | Search and filter indexes added (trigram on `quotation_no`, document file name, phone numbers; `(account_id, due_date)` on task; meeting owner/status) | Global search and the list filters |
+| 14 | **20 tables** (was 19) | `user_setting` |
+| 15 | `project.won_amount` added | The real amount entered when a project is set Won (already in the code, review round 1) |
+| 16 | `project.lost_reason_id` → `lost_reason` free text; `lost_reason` picklist kind removed | [ADR-0046](decisions/0046-client-answers-quotation-and-project-model.md) B9: no reason codes (matches the code) |
+| 17 | Discount (B3) and revision numbering (B4) written as answered | [ADR-0046](decisions/0046-client-answers-quotation-and-project-model.md): amount **or** percent; first issue is revision 1 with no suffix, then `-R2`, `-R3` |
 
 ## 1. Conventions
 
@@ -18,7 +57,8 @@ Applied to every table, stated once.
 | **Where truth lives** | Constraints are in **Postgres**, not application code. Drizzle is thinner than Django's ORM — a rule that exists only in TypeScript is a rule a migration or a script can bypass |
 | **Primary key** | `id BIGSERIAL` |
 | **Timestamps** | `created_at`, `updated_at` — `TIMESTAMPTZ NOT NULL`, stored **UTC**, displayed Asia/Bangkok |
-| **Audit** | `created_by_id`, `updated_by_id` → `user`, `ON DELETE SET NULL`. On every table users can edit ([ADR-0006](decisions/0006-single-tenant-flat-permissions.md)) |
+| **Audit** | `created_by_id`, `updated_by_id` → `user`, `ON DELETE SET NULL`, on every table users can edit. **v1.3:** every insert/update/delete also writes an `audit_log` row (§3.6) |
+| **Edit rights** *(v1.3)* | **Everyone reads everything.** Edit: account/person = anyone · project = `owner_user_id` · task = assignee or creator · meeting = `owner_user_id` · quotation = project owner or `salesperson_user_id` · order/document = project owner or creator · **managers edit all**. Enforced in `lib/data/*` update `WHERE` clauses ([ADR-0053](decisions/0053-owner-answers-visibility-edit-rights-scope.md)) |
 | **Dates** | `DATE` — Gregorian always. **Christian era** on output ([ADR-0031](decisions/0031-quotation-template-and-numbering.md)) |
 | **Money** | `NUMERIC(15,2)`. **Never** float. ⚠️ Drizzle returns this as a **string** — keep it that way and use `decimal.js`. **`mode: 'number'` is banned** ([ADR-0042](decisions/0042-nextjs-stack-choices.md) G3) |
 | **Rates** | `NUMERIC(14,6)` |
@@ -27,13 +67,14 @@ Applied to every table, stated once.
 | **Enums** | `VARCHAR` + a TypeScript union, **not** Postgres `ENUM` — altering a Postgres enum needs a migration lock |
 | **Picklists** | Table-backed where the client will edit them; choices where they are structural |
 | **Naming** | `snake_case`, singular table names |
+| **"Today" and "this week"** *(v1.2)* | Computed in **Asia/Bangkok**, never server-local time. *This week* = **Monday–Sunday** of the current week (Round 1). Late = `due_date < today` |
 
-**Enum vs picklist table.** Structural values that code branches on are `VARCHAR` + a union type: `project.type`, `project.status`, `quotation.status`, `task.status`, `meeting.mode`, `order.status`. Values the client will add to without a release are picklist tables: Incoterm, Unit, Country, DocumentType, TaskType, LeadSource, LostReason. The client's B1 entity map lists exactly these seven.
+**Enum vs picklist table.** Structural values that code branches on are `VARCHAR` + a union type: `project.type`, `project.status`, `quotation.status`, `task.status`, `meeting.status`, `order.status`. Values the client will add to without a release are picklist kinds: Incoterm, Unit, Country, DocumentType, TaskType, LeadSource, **VisitType** *(v1.3)*. (LostReason was dropped in v1.2: free text.)
 
 ## 2. Entity map
 
 ```
-company (singleton)          picklist (7 kinds)          note_snippet
+company (singleton)          picklist (7 kinds)          note_snippet          audit_log
 user
 
 account ──1:N── person
@@ -52,12 +93,15 @@ account ──1:N── person
    └──1:N── meeting
 
 meeting ──1:N── meeting_attendee ──> person | user
+meeting ──> user  (owner — logged by)                 v1.2
+meeting ──0:1── account      (optional again)         v1.3
+user ──1:N── user_setting                             v1.2
 task ──0:1── task            (recurrence chain)
 
-expense ──> user  (incurred_by)   [restricted visibility]
-        ──0:1── project
-        ──0:1── meeting
+audit_log ──> any table (table_name, row_id)          v1.3
 ```
+
+**No `expense` table** in Phase 1 ([ADR-0053](decisions/0053-owner-answers-visibility-edit-rights-scope.md)).
 
 **No `product` table** ([ADR-0032](decisions/0032-product-master-deferred-to-phase-2.md)). **No `principal` table** ([ADR-0034](decisions/0034-principal-folded-into-account-types.md)).
 
@@ -81,6 +125,10 @@ Everything that prints on a document.
 | `quotation_number_prefix` | VARCHAR(10) | | `QUO` |
 | `quotation_number_next` | INTEGER | | **Seed from VCS's current counter** (open question B5) |
 | `date_format` | VARCHAR(20) | | One enforced format — the samples are inconsistent |
+| `margin_warn_pct` | NUMERIC(5,2) | | **v1.2.** Default `15.00`. Margin bar turns amber below this. **Warn, never block** (flow F3) |
+| `project_number_prefix` | VARCHAR(10) | | **v1.3.** `PRJ` |
+| `project_number_year` | SMALLINT | | **v1.3.** Year the counter belongs to (C.E.) |
+| `project_number_next` | INTEGER | | **v1.3.** Resets to 1 when the year changes (§6.5) |
 
 > `company` is the only place bilingual field pairs survive ([ADR-0016](decisions/0016-bilingual-thai-english.md), narrowed). Everywhere else, labels are template constants and entered content is English.
 
@@ -88,7 +136,7 @@ Everything that prints on a document.
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
-| `kind` | VARCHAR(30) | | `incoterm` / `unit` / `country` / `document_type` / `task_type` / `lead_source` / `lost_reason` |
+| `kind` | VARCHAR(30) | | `incoterm` / `unit` / `country` / `document_type` / `task_type` / `lead_source` / `visit_type` *(v1.3)* |
 | `code` | VARCHAR(50) | | Stable identifier |
 | `label` | VARCHAR(255) | | Display |
 | `sort_order` | SMALLINT | | |
@@ -118,10 +166,46 @@ Managed by **Better Auth** ([ADR-0042](decisions/0042-nextjs-stack-choices.md)),
 | `name` | VARCHAR(255) | | |
 | `email` | VARCHAR(254) | | Unique. Login identifier |
 | `phone_mobile` | VARCHAR(50) | ✓ | **Prints in the quotation Sales Person column** — required for anyone issuing quotations. Enforced in the form, not the schema |
-| `role` | VARCHAR(20) | | `ceo` / `finance` / `sales_engineer` / `sales_manager`. **Stored, not enforced in Phase 1** ([ADR-0006](decisions/0006-single-tenant-flat-permissions.md)) |
+| `role` | VARCHAR(20) | | `ceo` / `finance` / `sales_engineer` / `sales_manager`. **v1.3: enforced in one place — edit rights** (§1). Read access is flat ([ADR-0053](decisions/0053-owner-answers-visibility-edit-rights-scope.md)). Managers also reset passwords and reassign project owners |
 | `is_active` | BOOLEAN | | |
 
 Password hashing **Argon2id** (`@node-rs/argon2`); PDPA baseline in [`04-infrastructure.md`](04-infrastructure.md).
+
+"Manager" below means `role IN ('sales_manager', 'ceo')`.
+
+### 3.5 `user_setting` — v1.2
+
+Remembered list state per person: filters, page size, the last Projects | Accounts tab.
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `user_id` | FK → user | | CASCADE |
+| `key` | VARCHAR(60) | | e.g. `list.projects`, `list.meetings`, `list.page_size` |
+| `value` | JSONB | | e.g. `{"status":"open","stage":"mid","owner":"me"}` |
+
+`PRIMARY KEY (user_id, key)` · no `id`, no audit columns.
+
+> **Validated on read, not trusted.** A stored filter can name a picklist value that was retired or an account that was deleted. The list query parses `value` with the same Zod schema as the URL and drops what no longer validates. The URL always wins over the stored value, so a shared link shows what its sender saw.
+
+### 3.6 `audit_log` — v1.3
+
+Who changed or deleted what ([ADR-0053](decisions/0053-owner-answers-visibility-edit-rights-scope.md) N10).
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `id` | BIGSERIAL | | |
+| `table_name` | VARCHAR(40) | | e.g. `account`, `quotation` |
+| `row_id` | BIGINT | | |
+| `action` | VARCHAR(10) | | `insert` / `update` / `delete` |
+| `changes` | JSONB | ✓ | Update: `{"col": [old, new]}` for **changed columns only**. Delete: the row's identifying fields (name, number). Insert: null |
+| `changed_by_id` | FK → user | ✓ | SET NULL |
+| `changed_at` | TIMESTAMPTZ | | |
+
+Index: `(table_name, row_id, changed_at DESC)` · `(changed_by_id, changed_at DESC)`. No update or delete on this table, ever.
+
+> **Written by the data layer, in the same transaction as the change**, through one helper in `lib/data/audit.ts`. Not a Postgres trigger: a trigger cannot see the session user without a per-request `SET`, which this stack does not do ([ADR-0045](decisions/0045-phase-1-scaffold.md)). Only managers can view the log, since it includes cost fields from quotation lines.
+
+> **Kept lean.** No full-row snapshots, nothing on read. `project_history` stays separate because reports read it.
 
 ## 4. Accounts and people
 
@@ -130,10 +214,12 @@ Password hashing **Argon2id** (`@node-rs/argon2`); PDPA baseline in [`04-infrast
 | Column | Type | Null | Notes |
 |---|---|---|---|
 | `name` | VARCHAR(255) | | |
-| `types` | VARCHAR(30)[] | | **Multi-select**: `client` / `supplier` / `manufacturer` / `service_provider` / `logistics` ([ADR-0034](decisions/0034-principal-folded-into-account-types.md)) |
+| `types` | VARCHAR(30)[] | | **Multi-select**: `client` / `supplier` / `manufacturer` / `service_provider` / `logistics` ([ADR-0034](decisions/0034-principal-folded-into-account-types.md)). Default `{client}` — the New account form does not ask *(v1.2)* |
 | `tax_id` | VARCHAR(20) | ✓ | Prints on the quotation |
 | `tax_branch` | VARCHAR(100) | ✓ | e.g. `Head Office`. **A Thai tax requirement — a stored field, not typed each time** |
-| `address` | TEXT | ✓ | |
+| `address` | TEXT | ✓ | Multi-line, as printed. **Nullable at create, required before a quotation can be issued** — the issue snapshot (§6.1) checks it *(v1.2)* |
+| `province` | VARCHAR(100) | ✓ | **v1.2.** Short place for lists and the filter (`Rayong`, `Pathum Thani`). UI label *Province* |
+| `map_url` | VARCHAR(500) | ✓ | **v1.2.** Optional Google Maps link. `CHECK (map_url IS NULL OR map_url ~ '^https://')` |
 | `industry` | VARCHAR(100) | ✓ | |
 | `country_id` | FK → picklist | ✓ | `kind = country` |
 | `default_currency` | CHAR(3) | | `THB` |
@@ -141,7 +227,9 @@ Password hashing **Argon2id** (`@node-rs/argon2`); PDPA baseline in [`04-infrast
 | `owner_user_id` | FK → user | ✓ | |
 | `status` | VARCHAR(20) | | `active` / `inactive` / `prospect` |
 
-Index: GIN on `types` · `name` trigram for search · `(status, owner_user_id)`
+Index: GIN on `types` · `name` trigram for search · `(status, owner_user_id)` · `tax_id` · `province` *(v1.2)*
+
+`CREATE UNIQUE INDEX account_name_ci ON account (lower(name));` *(v1.2)* — the New account form refuses a duplicate name; the database must agree. (An expression needs an index, not a table constraint.)
 
 > **Postgres array over a join table.** A `text[]` column with a GIN index gives `types @> ARRAY['client']` cheaply, and at five users and a few hundred accounts a join table buys nothing. Drizzle supports array columns; the GIN index is declared in the migration. The trade-off is no referential integrity on the values — acceptable because the five roles are structural and will not be edited by the client.
 
@@ -160,7 +248,9 @@ Index: GIN on `types` · `name` trigram for search · `(status, owner_user_id)`
 | `is_primary` | BOOLEAN | | |
 | `decision_role` | VARCHAR(20) | ✓ | `technical` / `commercial` / `decision_maker` |
 
-Index: `(account_id, is_primary)` · `name` trigram
+Index: `(account_id, is_primary)` · `name` trigram · `phone`, `mobile` trigram *(v1.2 — search by phone)*
+
+> The prototype's contact form has **Name, Role, Phone, Email**. *Role* maps to `position`; `department`, `line_id` and `decision_role` stay in the schema for the desktop detail form.
 
 Partial unique index enforcing one primary per account:
 ```sql
@@ -174,17 +264,19 @@ CREATE UNIQUE INDEX person_one_primary_per_account
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
-| `project_no` | VARCHAR(30) | ✓ | Human reference. **Open question N7** — needed at all? |
+| `project_no` | VARCHAR(20) | | **v1.3.** `PRJ-2026-0001`. Yearly sequence, allocated at create (§6.5). `UNIQUE`. Searchable, **not printed on the quotation** |
 | `name` | VARCHAR(255) | | |
+| `description` | TEXT | ✓ | **v1.2.** What the customer wants and what success looks like. Shown in the project's *About* card |
 | `account_id` | FK → account | | PROTECT |
 | `primary_person_id` | FK → person | ✓ | SET NULL |
 | `type` | VARCHAR(20) | | `consumable` / `equipment` / `part` / `service` |
 | `progress` | SMALLINT | | `CHECK (progress IN (10,20,...,100))` |
 | `status` | VARCHAR(10) | | `open` / `won` / `lost` |
-| `lost_reason_id` | FK → picklist | ✓ | `kind = lost_reason`. **Required when status = lost** |
+| `lost_reason` | VARCHAR(255) | ✓ | Free text, no codes ([ADR-0046](decisions/0046-client-answers-quotation-and-project-model.md) B9). **Required when status = lost** *(v1.2)* |
 | `lost_note` | TEXT | ✓ | |
 | `competitor` | VARCHAR(255) | ✓ | Captured at Lost — the most useful field in a loss report |
 | `expected_amount` | NUMERIC(15,2) | ✓ | **Forecast only** ([ADR-0030](decisions/0030-order-record-per-po.md)) |
+| `won_amount` | NUMERIC(15,2) | ✓ | **v1.2.** The real amount, entered when the project is set Won. Orders still track each PO and drive the reorder clock |
 | `quoted_value` | NUMERIC(15,2) | ✓ | **Derived** — latest issued quotation total. Maintained by the app |
 | `currency` | CHAR(3) | | |
 | `expected_close_date` | DATE | ✓ | |
@@ -198,7 +290,7 @@ CREATE UNIQUE INDEX person_one_primary_per_account
 
 ```sql
 -- Lost requires a reason
-CHECK (status <> 'lost' OR lost_reason_id IS NOT NULL)
+CHECK (status <> 'lost' OR lost_reason IS NOT NULL)
 
 -- Only Part projects may have a parent
 CHECK (parent_project_id IS NULL OR type = 'part')
@@ -208,6 +300,13 @@ CHECK (parent_project_id IS NULL OR parent_project_id <> id)
 
 -- Follow-up interval only meaningful for consumables
 CHECK (followup_interval_days IS NULL OR type = 'consumable')
+
+-- v1.2: Won + consumable must carry an interval (asked at Won)
+CHECK (NOT (status = 'won' AND type = 'consumable') OR followup_interval_days IS NOT NULL)
+CHECK (followup_interval_days IS NULL OR followup_interval_days BETWEEN 5 AND 365)
+
+-- v1.2: lets task carry a composite FK (project_id, account_id)
+UNIQUE (id, account_id)
 ```
 
 **Indexes**
@@ -232,9 +331,9 @@ Not optional. Without it, days-in-stage, lost-at-stage, and regression reporting
 | Column | Type | Null | Notes |
 |---|---|---|---|
 | `project_id` | FK → project | | CASCADE |
-| `field` | VARCHAR(20) | | `progress` / `status` |
+| `field` | VARCHAR(20) | | `progress` / `status` / `followup` / `details` *(v1.2)*. Reporting reads only `progress` and `status`; the other two feed the Activity tab |
 | `from_value` | VARCHAR(20) | ✓ | Null on creation |
-| `to_value` | VARCHAR(20) | | |
+| `to_value` | VARCHAR(20) | | `followup`: `paused` / `resumed` / interval in days. `details`: the changed column names, comma-separated |
 | `changed_by_id` | FK → user | ✓ | |
 | `changed_at` | TIMESTAMPTZ | | |
 
@@ -249,10 +348,10 @@ Written by the application on every change — including **backwards** progress 
 | Column | Type | Null | Notes |
 |---|---|---|---|
 | `project_id` | FK → project | | **NOT NULL** — PROTECT ([ADR-0031](decisions/0031-quotation-template-and-numbering.md)) |
-| `quotation_no` | VARCHAR(30) | | `QUO#####`, global sequence |
-| `revision` | SMALLINT | | Default 1 |
+| `quotation_no` | VARCHAR(30) | ✓ | `QUO#####`, global sequence. **Null on a brand-new draft; allocated at issue** (§6.5). A revision draft inherits it *(v1.2)* |
+| `revision` | SMALLINT | | Default **1**. The first issue prints with no suffix (`QUO69054`); later revisions print `-R2`, `-R3` ([ADR-0046](decisions/0046-client-answers-quotation-and-project-model.md) B4). *The prototype's "Rev 0" label is changed to match* |
 | `status` | VARCHAR(20) | | `draft` / `issued` / `superseded` / `accepted` / `expired` |
-| `quotation_date` | DATE | | |
+| `quotation_date` | DATE | ✓ | Set at issue *(v1.2: nullable on drafts)* |
 | `issued_at` | TIMESTAMPTZ | ✓ | Set once, at issue |
 | **Client snapshot** | | | Copied at issue, never joined live |
 | `bill_to_name` | VARCHAR(255) | ✓ | |
@@ -291,6 +390,10 @@ Written by the application on every change — including **backwards** progress 
 ```sql
 UNIQUE (quotation_no, revision)
 CHECK (status = 'draft' OR issued_at IS NOT NULL)
+
+-- v1.2: everything that prints must exist once issued
+CHECK (status = 'draft' OR (quotation_no IS NOT NULL AND quotation_date IS NOT NULL
+                            AND bill_to_name IS NOT NULL AND bill_to_address IS NOT NULL))
 CHECK (subtotal >= 0 AND grand_total >= 0)
 
 -- Cannot issue with a missing rate when cost and selling currencies differ.
@@ -304,6 +407,13 @@ CHECK (subtotal >= 0 AND grand_total >= 0)
 (project_id, status)
 (status, issued_at)                    -- "awaiting client", oldest first
 (quotation_no)                         -- search by printed number
+quotation_no gin_trgm_ops              -- v1.2: partial match, "QUO6905" finds QUO69054
+-- v1.2: Revise re-opens the existing draft instead of making a second one
+CREATE UNIQUE INDEX quotation_one_open_revision
+  ON quotation (quotation_no) WHERE status = 'draft' AND quotation_no IS NOT NULL;
+-- v1.2: and at most one brand-new (unnumbered) draft per project
+CREATE UNIQUE INDEX quotation_one_new_draft_per_project
+  ON quotation (project_id) WHERE status = 'draft' AND quotation_no IS NULL;
 ```
 
 > **Why the client block is snapshotted.** An issued quotation is a document a customer holds. If the fields were joined live to `account`, editing an address next month would silently change what an already-sent quotation reprints as. That is unacceptable for a commercial document, so the values are copied at issue. Same principle applies to `vat_rate` and to line-level FX rates.
@@ -322,7 +432,7 @@ CHECK (subtotal >= 0 AND grand_total >= 0)
 | `unit_id` | FK → picklist | ✓ | `ea`, `SET` |
 | `moq_note` | VARCHAR(255) | ✓ | Optional. Client A2: skip unless asked |
 | `unit_price` | NUMERIC(15,2) | | **Net of VAT** ([ADR-0021](decisions/0021-quotation-tax-treatment.md)) |
-| `discount_type` | VARCHAR(10) | ✓ | `amount` / `percent` — **open question B3** |
+| `discount_type` | VARCHAR(10) | ✓ | `amount` / `percent` — whichever the user entered; the other is derived and kept in sync ([ADR-0046](decisions/0046-client-answers-quotation-and-project-model.md) B3). *The prototype builder shows Disc % only; the build adds the amount input* |
 | `discount_value` | NUMERIC(15,2) | ✓ | |
 | `amount` | NUMERIC(15,2) | | Calculated |
 | **Internal — never printed** | | | |
@@ -390,7 +500,16 @@ A single-row `UPDATE … RETURNING` inside the issue transaction. The row lock s
 
 **Numbers are consumed, not reused.** A deleted draft that was never issued consumes nothing (allocation happens at issue, not creation). Seed `quotation_number_next` from VCS's current counter (**B5**).
 
-**Revisions:** suffix recommended — `revision` increments, `quotation_no` stays. Pending **B4**.
+**Revisions:** suffix — `revision` increments, `quotation_no` stays ([ADR-0046](decisions/0046-client-answers-quotation-and-project-model.md) B4).
+
+**Project numbers (v1.3)** use the same single-row lock, inside the `createProject` transaction:
+
+1. `SELECT project_number_year, project_number_next FROM company WHERE id = 1 FOR UPDATE`
+2. If `project_number_year` ≠ the current year (Asia/Bangkok), treat `next` as 1 and set the year.
+3. Use `next`, write back `next + 1`.
+4. Format `PRJ-2026-0001` (`prefix-year-lpad(n, 4)`).
+
+Unlike the quotation counter, **no seed** is needed: it starts at 1 each year.
 
 ## 7. `order`
 
@@ -411,6 +530,8 @@ One record per purchase order ([ADR-0030](decisions/0030-order-record-per-po.md)
 
 Index: `(project_id, po_date DESC) WHERE NOT is_void` — this is the query the recurrence scheduler runs
 
+> **v1.2 — what logging a PO does to the follow-up** (prototype): on a Won consumable project with an interval and not paused, the open auto-generated follow-up task is **moved** to `po_date + followup_interval_days` (one open follow-up per project, never two). Voiding the PO recomputes it from the latest remaining `po_date`. See `logOrder` in [`07-api.md`](07-api.md).
+
 > **`status = 'invoiced'` is a user assertion, not evidence.** The CRM does not issue invoices ([ADR-0018](decisions/0018-no-erp-invoice-boundary.md)). Reports must not present it as a financial fact.
 
 ## 8. Activity
@@ -425,32 +546,46 @@ Task and Meeting are **separate tables**, per the client's model. [ADR-0005](dec
 | `description` | TEXT | ✓ | |
 | `type_id` | FK → picklist | ✓ | `kind = task_type` |
 | `status` | VARCHAR(20) | | `open` / `in_progress` / `done` / `cancelled` |
-| `due_date` | DATE | ✓ | |
-| `completed_date` | DATE | ✓ | |
-| `assignee_user_id` | FK → user | | PROTECT |
+| `due_date` | DATE | | **v1.2: NOT NULL.** New task defaults to today. Drives Late / Today / This week / Later |
+| `completed_date` | DATE | ✓ | Set when status becomes `done`, cleared when it leaves `done` |
+| `assignee_user_id` | FK → user | | PROTECT. **v1.3:** any active user. Defaults to the creator |
 | `project_id` | FK → project | ✓ | **Nullable** ([ADR-0027](decisions/0027-adopt-client-phase-1-specification.md)) |
-| `account_id` | FK → account | ✓ | |
-| `person_id` | FK → person | ✓ | |
+| `account_id` | FK → account | ✓ | Set **directly** (task on an account, no project) or **copied from the project**. See the composite FK below *(v1.2)* |
+| `person_id` | FK → person | ✓ | Must belong to the task's account (application rule) |
 | `is_auto_generated` | BOOLEAN | | Reorder follow-ups |
 | `recurrence_parent_task_id` | FK → task | ✓ | Chain |
 
 **Constraints**
 
 ```sql
-CHECK (status <> 'done' OR completed_date IS NOT NULL)
+CHECK ((status = 'done') = (completed_date IS NOT NULL))      -- v1.2: both directions
 CHECK (recurrence_parent_task_id IS NULL OR recurrence_parent_task_id <> id)
+
+-- v1.2: a project-linked task's account must be the project's account.
+-- MATCH SIMPLE skips the check when either column is null, so account-only and
+-- unlinked tasks still pass; the service always copies account_id from the project.
+FOREIGN KEY (project_id, account_id) REFERENCES project (id, account_id)
+
+-- v1.2: at most one open auto follow-up per project
+CREATE UNIQUE INDEX task_one_open_followup ON task (project_id)
+  WHERE is_auto_generated AND status IN ('open', 'in_progress');
 ```
 
 **Indexes**
 
 ```sql
 (assignee_user_id, status, due_date)                     -- My Tasks
+(status, due_date)                                       -- v1.2: manager "Everyone"
+(account_id, due_date) WHERE account_id IS NOT NULL      -- v1.2: account page, Account filter
 (project_id) WHERE project_id IS NOT NULL
+title gin_trgm_ops                                       -- v1.2: task search
 (recurrence_parent_task_id) WHERE recurrence_parent_task_id IS NOT NULL
 (is_auto_generated, status) WHERE is_auto_generated
 ```
 
 A task may attach to a project, an account, a person, or **nothing** — which is why *My Tasks* is the landing page rather than a per-project hunt.
+
+> **v1.2 — status in the UI.** `open` / `in_progress` / `done` / `cancelled`. The Done button and the list checkbox flip `open ⇄ done`; any other change goes through Edit task. `cancelled` tasks leave My Tasks and the project's task groups but stay in history and in the Status filter.
 
 ### 8.2 `meeting`
 
@@ -459,14 +594,21 @@ A task may attach to a project, an account, a person, or **nothing** — which i
 | `title` | VARCHAR(255) | | |
 | `agenda`, `outcome_notes` | TEXT | ✓ | |
 | `status` | VARCHAR(20) | | `planned` / `completed` / `cancelled` / `no_show` |
-| `meeting_date` | DATE | | |
+| `meeting_date` | DATE | | Required (Round 2 review) |
 | `start_time` | TIME | ✓ | |
-| `duration_hours` | NUMERIC(4,2) | ✓ | |
-| `mode` | VARCHAR(20) | | `client_site` / `office` / `online` / `phone` |
-| `location` | VARCHAR(255) | ✓ | |
-| `account_id` | FK → account | ✓ | |
+| `duration_hours` | NUMERIC(4,2) | ✓ | End time is **derived** (start + duration) and not stored — the form keeps Start / End / Duration in sync |
+| `visit_type_id` | FK → picklist | ✓ | **v1.3.** `kind = visit_type`: client site / office / online / phone; managers maintain the list. Reverses v1.2's removal of `mode` |
+| `location` | VARCHAR(255) | ✓ | Free text — `Rayong plant` |
+| `account_id` | FK → account | ✓ | **v1.3: nullable again.** A meeting links to an account, projects, both or neither |
+| `owner_user_id` | FK → user | | **v1.2.** Who logged it. PROTECT. Inserted as an internal attendee too. Drives the list scope and edit rights |
 
-Index: `(meeting_date DESC)` · `(account_id, meeting_date DESC)`
+Index: `(meeting_date DESC)` · `(account_id, meeting_date DESC) WHERE account_id IS NOT NULL` · `(owner_user_id, meeting_date DESC)` *(v1.2)* · `(status, meeting_date)` *(v1.2)* · `title` trigram *(v1.2)*
+
+```sql
+CHECK (duration_hours IS NULL OR duration_hours > 0)
+```
+
+> **"Not updated"** is derived, not stored: `status = 'planned' AND meeting_date < today`. It shows amber in the list so a past planned meeting gets closed out.
 
 **No `project_id`.** A meeting may cover several projects or none.
 
@@ -479,7 +621,7 @@ Index: `(meeting_date DESC)` · `(account_id, meeting_date DESC)`
 
 `UNIQUE (meeting_id, project_id)`
 
-> **Meeting hours are reported per account and per user, never per project.** A 3-hour visit covering two projects is not 6 hours of effort, and splitting it evenly invents precision that does not exist. The join table stores the association; reporting deliberately does not divide the duration ([ADR-0027](decisions/0027-adopt-client-phase-1-specification.md), pending N3).
+> **Meeting hours are reported per account and per user, never per project.** A 3-hour visit covering two projects is not 6 hours of effort, and splitting it evenly invents precision that does not exist. The join table stores the association; reporting deliberately does not divide the duration ([ADR-0053](decisions/0053-owner-answers-visibility-edit-rights-scope.md), N3 resolved). A meeting with no account counts toward its user only.
 
 ### 8.4 `meeting_attendee`
 
@@ -515,7 +657,9 @@ CREATE UNIQUE INDEX ON meeting_attendee (meeting_id, user_id)   WHERE user_id   
 | `is_generated` | BOOLEAN | | True for system-produced quotation PDFs |
 | `source_quotation_id` | FK → quotation | ✓ | Set when generated |
 
-Index: `(project_id, doc_type_id, issue_date DESC)` · `(source_quotation_id) WHERE source_quotation_id IS NOT NULL`
+Index: `(project_id, doc_type_id, issue_date DESC)` · `(source_quotation_id) WHERE source_quotation_id IS NOT NULL` · `original_filename` trigram *(v1.2 — global search)*
+
+> **v1.2:** one upload can carry several files; each becomes its own row with the same type and date. `status` is not used by any Phase 1 screen — keep it nullable rather than invent values.
 
 ```sql
 CHECK (NOT is_generated OR source_quotation_id IS NOT NULL)
@@ -523,39 +667,9 @@ CHECK (NOT is_generated OR source_quotation_id IS NOT NULL)
 
 Uploaded by users, **except quotations**, which file themselves at issue ([ADR-0013](decisions/0013-documents-are-collected-not-authored.md)).
 
-## 9a. `expense`
+## 9a. ~~`expense`~~ — removed in v1.3
 
-Minimal capture — the "sales allowance" ([ADR-0039](decisions/0039-minimal-expense-capture-reinstated.md)). Capture only in Phase 1: no approval, no reimbursement status.
-
-| Column | Type | Null | Notes |
-|---|---|---|---|
-| `expense_date` | DATE | | |
-| `category` | VARCHAR(20) | | `travel` / `fuel` / `accommodation` / `entertainment` / `other`. **No per-diem** — VCS pays none, so every expense is receipt-backed |
-| `amount` | NUMERIC(15,2) | | |
-| `currency` | CHAR(3) | | Trips abroad are expensed locally |
-| `receipt_image` | VARCHAR(255) | ✓ | Photographed from a phone ([ADR-0038](decisions/0038-responsive-web-desktop-first.md)) |
-| `note` | VARCHAR(255) | ✓ | |
-| `incurred_by_user_id` | FK → user | | PROTECT |
-| `project_id` | FK → project | ✓ | Optional |
-| `meeting_id` | FK → meeting | ✓ | Optional — usually the visit that incurred it |
-
-```sql
-CHECK (amount > 0)
-```
-
-Index: `(incurred_by_user_id, expense_date DESC)` · `(project_id) WHERE project_id IS NOT NULL`
-
-> **⚠️ This is the only table with an enforced permission rule in Phase 1.** An expense row is visible to `incurred_by_user` and to `sales_manager` / `ceo` roles, and to nobody else — including deal-level totals ([ADR-0039](decisions/0039-minimal-expense-capture-reinstated.md), [ADR-0017](decisions/0017-expense-visibility-restriction.md)).
->
-> **Enforce in `lib/data/expenses.ts`, which is the only module permitted to import this table, and which exports no unscoped query** ([ADR-0042](decisions/0042-nextjs-stack-choices.md) G1). Under Django this was good practice; with Drizzle there is no default-manager equivalent, so **the module boundary is the entire mechanism**. A hidden button is not a permission, and neither is a `WHERE` clause someone remembered to write.
->
-> **Two Next.js-specific hazards, both of which defeat the rule silently:**
-> - **A Server Action is a public POST endpoint.** `{expenseId: 42}` is well-formed and may be someone else's — ownership must be in the `WHERE` clause, not checked beforehand ([ADR-0042](decisions/0042-nextjs-stack-choices.md) G1).
-> - **A prop passed to a Client Component ships to the browser even if unused.** Passing full rows to a list component leaks every field of every row, including ones filtered out client-side. Pass fields, not objects ([ADR-0042](decisions/0042-nextjs-stack-choices.md) G2).
->
-> Receipt images are served through the authenticated media route — an unguessable URL is not access control ([`04-infrastructure.md`](04-infrastructure.md) §6).
->
-> The restriction exists for **data quality**, not comfort: capture is voluntary in Phase 1, so if colleagues can see the records people record less or record elsewhere. That produces an empty dataset, not a slightly worse one.
+Expense capture is **Phase 2** ([ADR-0053](decisions/0053-owner-answers-visibility-edit-rights-scope.md), restoring [ADR-0033](decisions/0033-expenses-deferred-to-phase-2.md)). The v1.2 design (owner-and-manager visibility enforced in `lib/data/expenses.ts`) stays in git history and [ADR-0039](decisions/0039-minimal-expense-capture-reinstated.md) for when it returns.
 
 ## 10. The PDF field whitelist
 
@@ -603,6 +717,11 @@ The failure mode changes from "leaks silently" to "renders blank" — the right 
 | Days in stage | From `project_history` | Query |
 | Next follow-up due | `MAX(order.po_date) + followup_interval_days` | Scheduler |
 | Autocomplete suggestions | Distinct `item_code`/`item_name` over `quotation_line`, ranked recency then frequency | Query |
+| **Waiting days** *(v1.2)* | `today − issued_at::date` for the latest issued revision of an open project; > 7 is red | Query |
+| **Last activity / Gone quiet** *(v1.2)* | `GREATEST` of latest completed meeting, task completed, `project_history.changed_at`, quotation `issued_at`, `order.po_date`; quiet when open and ≥ 14 days | Query (a view `project_last_activity`) |
+| **Last visit** *(v1.2)* | `MAX(meeting_date)` of `completed` meetings per account | Query |
+| **Meeting "Not updated"** *(v1.2)* | `status='planned' AND meeting_date < today` | Query |
+| **Weighted value** *(v1.2 label)* | `COALESCE(quoted_value, expected_amount) × progress/100`, per currency — never summed across currencies | Query |
 
 ## 12. Reports the model supports
 
@@ -614,37 +733,33 @@ Confirming the client's §5 is achievable:
 | Win/loss rate | `project.status` |
 | **Lost at what stage** | `project.progress` frozen at loss ✅ *the reason for two fields* |
 | Margin per project / per line | `quotation_line.line_margin` — **requires `quotation.fx_rate_cost_to_selling`** ([ADR-0040](decisions/0040-fx-rate-at-quotation-level.md)) |
-| Activity per user: meetings, hours, tasks | `meeting`, `meeting_attendee`, `task` |
+| Activity per user: meetings, hours, tasks | `meeting` (by `owner_user_id`, completed only), `meeting_attendee`, `task` |
 | Follow-up compliance | `task.is_auto_generated` + status |
 | Spare-part revenue traced to equipment | `project.parent_project_id` + `order` |
 | Quoted vs ordered | `quoted_value` vs `SUM(order.amount)` — carried over from [ADR-0026](decisions/0026-opportunity-value-not-line-items.md) |
-| Cost of sales *(Phase 2)* | `expense` — Phase 1 captures the data so the Phase 2 report has history ([ADR-0039](decisions/0039-minimal-expense-capture-reinstated.md)). **Manager/CEO only** |
+
+**v1.3 — who sees what:** a salesperson sees their own numbers, managers see everyone's. Which reports each role gets is open (**R1**).
+
+**v1.2 — report filters:** period (last 31 days / 3 months / 12 months / all), owner, project type. Every report table pages at 25 and exports all filtered rows to CSV.
 
 **Not supported in Phase 1:** product-level reporting (no product master — [ADR-0032](decisions/0032-product-master-deferred-to-phase-2.md)) and manufacturer-level reporting (`country_of_origin` is a coarse proxy — [ADR-0034](decisions/0034-principal-folded-into-account-types.md)). Report definitions must not imply otherwise.
 
 ## 13. Migration notes
 
-- **No data migration.** Clean start ([ADR-0027](decisions/0027-adopt-client-phase-1-specification.md)). An optional CSV import for accounts and people only, if the client has a list (N9).
+- **Data import comes later** (v1.3, N9). VCS has a large existing dataset that must be cleaned first. Phase 1 launches empty; the import is separate work and will need a mapping from the old records (consider a nullable `legacy_ref` on account, person and project at that point).
 - Seed order: `company` (with the real quotation counter) → picklists → users → note snippets.
 - **Picklists must be seeded before anything else references them.** A quotation cannot be issued without Incoterm and Country values.
-- Declared in `db/schema.ts`, mirroring this document. **19 tables** — `company`, `picklist`, `note_snippet`, `user`, `account`, `person`, `project`, `project_history`, `quotation`, `quotation_line`, `quotation_component`, `quotation_cc`, `order`, `task`, `meeting`, `meeting_project`, `meeting_attendee`, `document`, `expense`. Small enough that a single initial migration is appropriate.
+- Declared in `db/schema.ts`, mirroring this document. **20 tables** — `company`, `picklist`, `note_snippet`, `user`, `user_setting`, `account`, `person`, `project`, `project_history`, `quotation`, `quotation_line`, `quotation_component`, `quotation_cc`, `order` (`purchase_order`), `task`, `meeting`, `meeting_project`, `meeting_attendee`, `document`, `audit_log` *(v1.3, replaces `expense`)*. Small enough that a single initial migration is appropriate.
+- **`pg_trgm` extension** must be created in that migration (trigram indexes, v1.2 search).
 
 ## 14. Open items affecting the schema
 
+All open questions live in [`05-open-items.md`](05-open-items.md). The ones that touch the schema:
+
 | # | Question | Affects |
 |---|---|---|
-| **B3** | Discount as amount or percentage? | `discount_type` may be unnecessary if only one form is used |
-| **B4** | Revision numbering — suffix or new number? | Whether `UNIQUE (quotation_no, revision)` is right |
 | **B5** | Current quotation counter value | `company.quotation_number_next` seed |
-| **B7** | Do progress and status interact? | Whether a constraint links them |
-| **B8** | Progress labels 40 / 60 / 80 | Display only — no schema impact |
-| **B9** | Lost reason codes | Picklist seed data |
-| **N6** | Final document type list | Picklist seed data |
-| **N7** | Does a project need its own number? | `project_no` may be droppable |
-| **N10** | Broader audit logging? | Would add a generic audit table; `created_by`/`updated_by` is the current floor |
-| **B11** | **Does a quotation ever mix two cost currencies?** The FX rate is on the header, so all line costs share one currency ([ADR-0040](decisions/0040-fx-rate-at-quotation-level.md)). If this happens often, the rate moves to the line | Quotation schema |
-| **Q11** | Statutory retention period for expense receipts in Thailand | Deletion policy, not schema |
-| — | Confirm minimal expense capture with the client — an addition to their Phase 1 scope ([ADR-0039](decisions/0039-minimal-expense-capture-reinstated.md)) | Scope |
+| **Import** | Shape of the legacy dataset (N9, later) | Possible `legacy_ref` columns |
 
 ---
 

@@ -4,7 +4,7 @@ Internal web CRM for **VCS**, a distributor of **adhesives** (DELO products) plu
 
 Built for a team of ~5 sales engineers. Phase 1 delivers project tracking, activity logging, document storage, and **quotation generation to PDF** — bilingual Thai/English, multi-page, with cost and margin captured internally and never printed.
 
-**Status:** Phase 1 scaffold in place — app skeleton, PDF service, Docker, CI ([ADR-0045](docs/decisions/0045-phase-1-scaffold.md)). Quotation builder blocked on client answers B1–B6.
+**Status:** Phase 1 in build. Schema, auth, PDF service, CI and most screens exist; see [`docs/status.md`](docs/status.md). Nothing is blocked on the client.
 
 > **Terminology:** what a generic CRM calls an *Opportunity*, VCS calls a **Project**.
 
@@ -12,13 +12,17 @@ Built for a team of ~5 sales engineers. Phase 1 delivers project tracking, activ
 
 | Document | What it is |
 |---|---|
-| [`docs/00-product-concept.md`](docs/00-product-concept.md) | **Start here.** Vision, users, the project model, scope, metrics, risks, open questions |
-| [`docs/01-user-flows.md`](docs/01-user-flows.md) | Critical paths, screen by screen |
-| [`docs/02-data-model.md`](docs/02-data-model.md) | Table-by-table schema: columns, types, constraints, indexes |
-| [`docs/03-tech-stack.md`](docs/03-tech-stack.md) | Django + PostgreSQL + WeasyPrint, and the PDF architecture |
+| [`docs/00-product-concept.md`](docs/00-product-concept.md) | **Start here.** Vision, users, the project model, scope, risks |
+| [`docs/01-user-flows.md`](docs/01-user-flows.md) | Design principles and the rules behind each flow |
+| [`docs/02-data-model.md`](docs/02-data-model.md) | Table-by-table schema (v1.3) |
+| [`docs/03-tech-stack.md`](docs/03-tech-stack.md) | Next.js + Drizzle + PostgreSQL, WeasyPrint PDF service, code guardrails |
 | [`docs/04-infrastructure.md`](docs/04-infrastructure.md) | Hosting, backups, security, operations |
-| [`docs/decisions/`](docs/decisions/README.md) | 36 decision records, with reasoning and rejected alternatives |
-| [`user-story/`](user-story/) | **Client source documents (2026-08-10) — the trusted source of knowledge** |
+| [`docs/05-open-items.md`](docs/05-open-items.md) | **Every** open question and manual task, in one place |
+| [`docs/07-api.md`](docs/07-api.md) | Server API: every read and write the screens make, and who may edit what |
+| [`docs/ui-reference.html`](docs/ui-reference.html) | UI source of truth: screens, components, tokens. Built from [`docs/prototype/`](docs/prototype/) |
+| [`docs/status.md`](docs/status.md) | What is built, what is next |
+| [`docs/decisions/`](docs/decisions/README.md) | Decision records (ADRs), with reasoning and rejected alternatives |
+| [`user-story/`](user-story/) | **Client source documents (2026-08-10)**, the original requirements |
 
 > ⚠️ **In the decision log, read [ADR-0027](docs/decisions/0027-adopt-client-phase-1-specification.md) before ADRs 0001–0026.** On 2026-08-11 the client specification arrived and became authoritative. It supersedes seven earlier records and amends six more. Reading the log front-to-back without it will produce the wrong system.
 
@@ -32,6 +36,7 @@ Built for a team of ~5 sales engineers. Phase 1 delivers project tracking, activ
 | **Quotation** | The centrepiece. Typed lines with autocomplete, no product master in Phase 1. Cost captured per line so margin is reportable |
 | **Stack** | Next.js 16 + TypeScript, Drizzle, PostgreSQL, **WeasyPrint as a service** for PDF ([ADR-0042](docs/decisions/0042-nextjs-stack-choices.md)) |
 | **Hosting** | One DigitalOcean 1 GB droplet, Singapore. **5,000 THB/year** ceiling |
+| **Permissions** | Everyone reads everything; projects, tasks, meetings, quotations and POs are edited by their owner or a manager; accounts by anyone, audited ([ADR-0053](docs/decisions/0053-owner-answers-visibility-edit-rights-scope.md)) |
 
 ## Getting started
 
@@ -62,18 +67,6 @@ Every design decision — product, infrastructure, or code — gets a record in 
 - Small decisions count. Three lines is a fine record.
 - Update the index in [`docs/decisions/README.md`](docs/decisions/README.md) when adding one.
 
-## What's blocking
+## Open items
 
-> ✅ **Most blocking questions were answered on 2026-08-22 — [ADR-0046](docs/decisions/0046-client-answers-quotation-and-project-model.md).** Page 2 carries standard T&C; discount is dual-entry (amount ⇄ %); revisions use `-R2`; terms sit on the quotation; status and progress-100 are set by hand; no progress labels; no lost-reason codes; cost currencies never mix.
-
-Still outstanding from the client — none block the build:
-
-1. **A multi-line quotation sample** (B1) — validates row spacing and page breaks. *The most valuable input outstanding.*
-2. **The current quotation counter value** (B5) — numbering continues VCS's existing sequence (high 69000s); needed before launch seeding.
-3. **The standard terms & conditions wording** (T1) for the new page 2.
-
-Implementation state, gaps, and the phased plan live in [`CONTEXT.md`](CONTEXT.md).
-
-## First task, before any screen
-
-**Prototype the quotation PDF.** Three pages, bilingual, real Thai labels from the samples, on droplet-sized memory. Thai has no spaces between words and breaks mid-word without `libthai` — silently, producing subtly wrong output on documents sent to customers. This prototype is the gate on the entire stack; see [`docs/03-tech-stack.md`](docs/03-tech-stack.md) §3.3 for the checklist.
+All open questions and manual tasks live in [`docs/05-open-items.md`](docs/05-open-items.md). From the client, still outstanding (none blocks the build): **B1** a multi-line quotation sample, **B5** the current quotation counter, **T1** the page-2 T&C wording.

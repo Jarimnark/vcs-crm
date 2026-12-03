@@ -5,8 +5,8 @@
 | **Product** | VCS CRM (working name) |
 | **Type** | Internal web application |
 | **Owner** | KK |
-| **Status** | Draft v1.0 — rebaselined on the client Phase 1 specification |
-| **Last updated** | 2026-08-11 |
+| **Status** | v1.1 — client Phase 1 specification + answers through [ADR-0053](decisions/0053-owner-answers-visibility-edit-rights-scope.md) |
+| **Last updated** | 2026-12-03 |
 | **Source of truth** | `user-story/` (client, 2026-08-10) + [decision log](decisions/README.md) |
 
 > **Read this first.** This document was rewritten on 2026-08-11 against a client specification that supersedes much of the earlier design. [ADR-0027](decisions/0027-adopt-client-phase-1-specification.md) records what changed and why. The most important correction: **VCS distributes adhesives** — plus the equipment that dispenses and cures them, its spare parts, and the services around them. Earlier drafts described "industrial and engineering equipment", which was an incomplete read of the original brief.
@@ -57,7 +57,7 @@ The bet: if the tool is faster than the spreadsheet for the engineer's own daily
 
 ### Later — CEO / Finance
 
-`User.role` includes `ceo` and `finance`, but **role permissions are not enforced in Phase 1** ([ADR-0006](decisions/0006-single-tenant-flat-permissions.md)). Management reporting arrives once the data is genuinely maintained ([ADR-0003](decisions/0003-phase-boundaries.md)).
+`User.role` includes `ceo` and `finance`. In Phase 1 roles decide **edit rights only**: everyone reads everything, managers edit everything, others edit what they own ([ADR-0053](decisions/0053-owner-answers-visibility-edit-rights-scope.md)). Management reporting arrives once the data is genuinely maintained ([ADR-0003](decisions/0003-phase-boundaries.md)).
 
 ### Not users
 
@@ -76,16 +76,18 @@ The structural core of the system, and the part most different from a convention
 
 Progress alone cannot distinguish "lost during negotiation" from "still negotiating" — both sit at 70%. **Status carries the outcome; progress carries the position.** Together they answer the most actionable question in win/loss analysis: *what stage do we lose deals at?* ([ADR-0028](decisions/0028-progress-and-status-are-independent.md))
 
+The progress stepper shows these labels beside each percentage (KK, review round 1; recorded in [ADR-0053](decisions/0053-owner-answers-visibility-edit-rights-scope.md) §7, overriding ADR-0046 B8).
+
 | % | Meaning |
 |---|---|
 | 10 | Lead received |
 | 20 | Inquiry captured |
 | 30 | Spec review — internal review, supplier request sent |
-| 40 | Proposal / spec confirmed *(label unconfirmed)* |
+| 40 | Proposal / spec confirmed |
 | 50 | Quoted — issued to client |
-| 60 | Client reviewing *(label unconfirmed)* |
+| 60 | Client reviewing |
 | 70 | Negotiation |
-| 80 | Final terms agreed — verbal commitment, PO pending *(label unconfirmed)* |
+| 80 | Final terms agreed — verbal commitment, PO pending |
 | 90 | Consumable: **Won**. Others: PO imminent |
 | 100 | Consumable: **repeat ordering established**. Others: **PO received** |
 
@@ -130,7 +132,7 @@ Pipeline value = `Σ (COALESCE(quoted_value, expected_amount) × progress ÷ 100
 
 **Accounts & people** — Account with **multi-select types** (client / supplier / manufacturer / service provider / logistics) — a company plays as many roles as it plays ([ADR-0034](decisions/0034-principal-folded-into-account-types.md)). People with position, channel, and decision role.
 
-**Projects** — type, progress, status, lost reason, expected amount, currency, expected close date, owner, lead source, follow-up interval, optional parent equipment project, full change history.
+**Projects** — **own reference number** (`PRJ-2026-0001`, yearly sequence, not printed on quotations), type, progress, status, lost reason, expected and won amount, currency, expected close date, owner, lead source, follow-up interval, optional parent equipment project, full change history.
 
 **Quotation** — the centrepiece ([ADR-0012](decisions/0012-quotation-is-phase-1-core.md)):
 - Manually typed line items with **autocomplete from previously entered items** — no product master ([ADR-0032](decisions/0032-product-master-deferred-to-phase-2.md))
@@ -144,15 +146,15 @@ Pipeline value = `Σ (COALESCE(quoted_value, expected_amount) × progress ÷ 100
 
 **Orders** — one per PO: number, date, amount, source quotation, fulfilment status.
 
-**Tasks** — type, due date, assignee, optional project (may attach to an account, a person, or nothing), auto-generated flag, recurrence chain.
+**Tasks** — type, due date, **assignee (any colleague)**, optional project and/or account (or nothing), auto-generated flag, recurrence chain.
 
-**Meetings** — agenda, outcome, duration in hours, mode, internal and external attendees, **may span several projects or none**.
+**Meetings** — **visit type** (a list managers maintain), agenda, outcome, duration in hours, internal and external attendees. Links to an account, several projects, both or **neither**.
 
 **Documents** — uploaded files by type, versioned. Quotations file themselves ([ADR-0013](decisions/0013-documents-are-collected-not-authored.md)).
 
 **Note snippets** — reusable text such as the Hazardous Substances Control Bureau import-permission paragraph.
 
-**Expenses — minimal capture** ([ADR-0039](decisions/0039-minimal-expense-capture-reinstated.md)). Date, category, amount, currency, receipt photo, optional links to a project and the meeting that incurred it. Captured from a phone. No approval workflow. **Visible only to the person who incurred it and to manager/CEO** — the one enforced permission rule in Phase 1, and it exists for data quality: capture is voluntary, so if colleagues can see the records people record less or record elsewhere ([ADR-0017](decisions/0017-expense-visibility-restriction.md)).
+**Audit log** — who changed or deleted what, on every main record. Managers can read it ([ADR-0053](decisions/0053-owner-answers-visibility-edit-rights-scope.md)).
 
 **Reports** — pipeline weighted by progress; win/loss including **lost-at-stage**; margin per project and per line; activity volume per user; follow-up compliance; spare-part revenue traced to its equipment ([ADR-0008](decisions/0008-fixed-reports-over-report-builder.md)).
 
@@ -162,17 +164,17 @@ Pipeline value = `Σ (COALESCE(quoted_value, expected_amount) × progress ÷ 100
 |---|---|
 | Product master | Phase 2, designed from accumulated line data ([ADR-0032](decisions/0032-product-master-deferred-to-phase-2.md)) |
 | Packing / freight calculation | Client-excluded |
-| Role permissions | Stored, not enforced ([ADR-0006](decisions/0006-single-tenant-flat-permissions.md)) |
-| Expense **approval workflow** | Phase 2. Minimal **capture** is in Phase 1 ([ADR-0039](decisions/0039-minimal-expense-capture-reinstated.md)) |
-| Data migration / import tooling | Clean start ([ADR-0027](decisions/0027-adopt-client-phase-1-specification.md)) |
+| Read restrictions | Everyone sees everything; only **edit** is restricted ([ADR-0053](decisions/0053-owner-answers-visibility-edit-rights-scope.md)) |
+| **Expenses** (capture and approval) | Phase 2 ([ADR-0053](decisions/0053-owner-answers-visibility-edit-rights-scope.md)) |
+| Import of VCS's existing data | **Later, separate work.** The dataset is large and must be cleaned first ([ADR-0053](decisions/0053-owner-answers-visibility-edit-rights-scope.md)) |
 | Invoicing | The CRM never issues one ([ADR-0018](decisions/0018-no-erp-invoice-boundary.md)) |
-| Email sending | Engineer downloads the PDF and emails it |
+| Email sending | Engineer downloads the PDF and emails it. Reminders are in-app; managers reset passwords |
 | Supplier-side relationships | Phase 2 |
 | Offline capability | Disproportionately expensive |
 
 ### Phase 2 (indicative)
 
-Product master and pricing engine · packing and freight · supplier relationships and purchase terms · **expense approval and reimbursement workflow, cost-of-sales reporting** · role permissions · manufacturer-level reporting.
+Product master and pricing engine · packing and freight · supplier relationships and purchase terms · **expense capture, approval and reimbursement, cost-of-sales reporting** · data import · manufacturer-level reporting.
 
 ## 6. Product shape
 
@@ -180,9 +182,12 @@ Product master and pricing engine · packing and freight · supplier relationshi
 2. **Projects** — list and board, filtered by type, progress, status, owner.
 3. **Project detail** — the workspace: account and contact, progress and status, the three money figures, quotations, orders, tasks, meetings, documents, history.
 4. **Quotation builder** — type lines with autocomplete, see margin live, export PDF. *The feature that makes the tool worth opening.*
-5. **Accounts & people** — records with full history in one view.
-6. **Reports** — a fixed set.
-7. **Admin** — company settings, picklists, note snippets, users.
+5. **Meetings** — upcoming and past, logged from the phone after a visit.
+6. **Accounts & people** — records with full history in one view.
+7. **Reports** — a fixed set.
+8. **Admin** (managers) — company settings, picklists, note snippets, users and password reset, audit log.
+
+Screens in detail: [`ui-reference.html`](ui-reference.html) and the prototype in [`prototype/`](prototype/).
 
 ### Two things worth stating plainly
 
@@ -231,78 +236,32 @@ Decided; details in [`03-tech-stack.md`](03-tech-stack.md) and [`04-infrastructu
 |---|---|---|
 | **Cost leaks onto a customer quotation** | A serious commercial problem, and the client says so explicitly | Field whitelist + automated sentinel test ([ADR-0031](decisions/0031-quotation-template-and-numbering.md)) |
 | **Float arithmetic reaches a customer total** | This is a quotation system; `0.1 + 0.2 !== 0.3` on a grand total is among the worst outcomes available | Money is a string from Postgres into `decimal.js`; `mode: 'number'` banned ([ADR-0042](decisions/0042-nextjs-stack-choices.md) G3) |
-| **Thai PDF rendering fails late** | Quotation is the centrepiece; Thai breaks mid-word without `libthai` and looks subtly wrong rather than erroring | **Prototype a three-page bilingual render before any CRM screen** |
+| **Thai PDF rendering fails late** | Quotation is the centrepiece; Thai breaks mid-word without `libthai` and looks subtly wrong rather than erroring | PDF prototype passed in the container ([ADR-0045](decisions/0045-phase-1-scaffold.md)); client signs off a printed PDF before launch |
 | **1 GB is too tight** | Two concurrent renders can exhaust memory | WeasyPrint not Chrome, render semaphore, 2 GB swap |
 | **Won consumables clog every view** | They never close, so they look like neglected work forever | Open/active views must treat won consumables as a separate class ([ADR-0029](decisions/0029-project-types-and-repeat-orders.md)) |
 | **Multi-currency margin is uncomputable** | Cost in EUR against price in THB — and margin is the stated reason for capturing cost | One frozen rate per quotation ([ADR-0040](decisions/0040-fx-rate-at-quotation-level.md)) |
 | **Single point of failure** | One droplet holds everything, and no ERP holds a second copy | Nightly offsite `pg_dump` including media — non-negotiable |
 | **Adoption failure** | Everything downstream collapses | Quotation and reorder follow-up are the carrots; field minimalism everywhere else |
 | **Order entry gets skipped** | Actual revenue and margin over time both vanish | Follow-up timing depends on order dates, which aligns the incentive |
-| **Expense privacy leaks** | Capture is voluntary; if colleagues can see records, people stop recording and the dataset is empty rather than imperfect | Enforce at the data layer, not the UI ([ADR-0039](decisions/0039-minimal-expense-capture-reinstated.md)) |
-| **Mixed cost currencies on one quotation** | The FX rate is header-level, so all line costs share a currency | Open question B11 — if common, the rate moves to the line ([ADR-0040](decisions/0040-fx-rate-at-quotation-level.md)) |
 
 ## 10. Open questions
 
-Consolidated and deduplicated from the four client documents. **Blocking** means the build should not start on that area.
-
-> **See [`05-build-readiness.md`](05-build-readiness.md) for these sorted by what they actually block.** The short version: only **B1 and B2** block the critical path, and roughly 60% of Phase 1 — accounts, people, projects, tasks, meetings, admin, auth — needs no client answer at all.
-
-### Blocking — quotation output and project model
-
-> ✅ **Answered 2026-08-22, except B1 and B5 — see [ADR-0046](decisions/0046-client-answers-quotation-and-project-model.md).**
-> B2: page 2 exists, standard T&C move there (T&C wording still needed — item **T1**).
-> B3: discount entered as amount **or** percent, system derives the other.
-> B4: suffix `-R2`. B6: terms per quotation. B7: status set by hand.
-> B8: no progress labels — plain percentages. B9: no lost-reason codes — free text stays.
-> B10: 100 is set manually. B11: cost currencies never mixed.
-
-| # | Still open | Source |
-|---|---|---|
-| **B1** | **A multi-line quotation sample** (three or more lines) — validates row spacing, terms placement and page breaks | Q3, D-A1 |
-| **B5** | **Current quotation counter value** — the sequence continues from VCS's existing numbering (high 69000s). Blocks launch seeding, not build | [ADR-0031](decisions/0031-quotation-template-and-numbering.md), ADR-0046 |
-| **T1** | **The standard terms & conditions wording** for the new page 2 | ADR-0046 (B2) |
-
-### Needs an answer before launch
-
-| # | Question | Source |
-|---|---|---|
-| ~~N1~~ | ~~Mobile access~~ — ✅ **Resolved: responsive web, desktop-first, mobile usable** ([ADR-0038](decisions/0038-responsive-web-desktop-first.md)) | C7, Q6 |
-| N2 | **Visibility** — does everyone see all projects, or only their own? `owner_user` exists either way | D21 |
-| N3 | **Meeting hours at account level, not per project?** A 3-hour visit covering two projects is not 6 hours. *Account-level recommended* | A4/Q4 |
-| N4 | **Task assignment** — can users assign to each other, or self only? | D19 |
-| N5 | **Due-date reminders** — in-app only, or email? | D20 |
-| N6 | **Document type list** — final dropdown | Q5, D18 |
-| N7 | **Project reference number** — does a project need its own, and does it relate to the quotation number? | D15 |
-| N8 | **Budget scope** — does 5,000 THB/year cover domain and third-party services? Hard ceiling or starting figure? | Part C Q1/Q2 |
-| N9 | **Any account or contact list to import?** Assumed none | A6/Q5 |
-| N11 | **Confirm minimal expense capture** — an addition to the client's Phase 1 scope, kept because the data cannot be backfilled ([ADR-0039](decisions/0039-minimal-expense-capture-reinstated.md)) | Ours |
-| N12 | **Statutory retention period for expense receipts** in Thailand | Deletion policy |
-| N10 | **Broader audit logging** beyond progress/status — who edited a quotation, who deleted a record? | C13 |
-
-### Resolvable during build
-
-Withholding tax presentation on service quotations · label standardisation (Incoterm vs Incoterms) · a service quotation sample (Q7/D9) · editable export format such as Word or Excel (Q14/D10) · `moq_note` per line (A2 — skip unless asked).
+Tracked in one place: [`05-open-items.md`](05-open-items.md). At the time of writing, the client still owes **B1** (a multi-line quotation sample), **B5** (the current quotation counter) and **T1** (T&C wording). None of them blocks the build.
 
 ## 11. Document set
 
-| Document | Status |
+| Document | What it is |
 |---|---|
-| [`00-product-concept.md`](00-product-concept.md) | ✅ This document |
-| [`01-user-flows.md`](01-user-flows.md) | ✅ Rewritten on this baseline |
-| [`02-data-model.md`](02-data-model.md) | ✅ Table design |
-| [`03-tech-stack.md`](03-tech-stack.md) | ✅ Stack and PDF architecture |
-| [`04-infrastructure.md`](04-infrastructure.md) | ✅ Hosting, backups, operations |
-| [`05-build-readiness.md`](05-build-readiness.md) | ✅ **What to answer before building, in blocking order** |
-| [`06-manual-tasks.md`](06-manual-tasks.md) | ✅ **Manual task tracker — accounts, secrets, provisioning, verification** |
-| [`decisions/`](decisions/README.md) | 44 records — start at [ADR-0027](decisions/0027-adopt-client-phase-1-specification.md) |
-
-## 12. What happens next
-
-1. **Prototype the quotation PDF.** Three pages, bilingual, real Thai labels from the samples, within ~250 MB. Before any CRM screen — and unchanged by the move to Next.js, since the renderer stays WeasyPrint ([ADR-0041](decisions/0041-nextjs-feasibility.md), [`03-tech-stack.md`](03-tech-stack.md) §3.3).
-2. **Get answers to B1–B6** — all block the quotation build. B1 (a multi-line sample) is the single most valuable input outstanding.
-3. **Get answers to B7–B10** — small questions that shape the project model.
-4. Build in this order: accounts and people → projects with history → quotation and PDF → orders → tasks and meetings → documents → reports.
-5. Answer N1–N10 during build, before launch.
+| [`00-product-concept.md`](00-product-concept.md) | This document: why, who, the project model, scope |
+| [`01-user-flows.md`](01-user-flows.md) | Design principles and the intent of each flow |
+| [`02-data-model.md`](02-data-model.md) | Table design (v1.3) |
+| [`03-tech-stack.md`](03-tech-stack.md) | Stack, PDF architecture, code guardrails |
+| [`04-infrastructure.md`](04-infrastructure.md) | Hosting, backups, operations |
+| [`05-open-items.md`](05-open-items.md) | **All** open questions and manual tasks |
+| [`07-api.md`](07-api.md) | Server API: every read and write the screens make |
+| [`ui-reference.html`](ui-reference.html) | UI source of truth: screens, components, tokens |
+| [`status.md`](status.md) | What is built, what is next |
+| [`decisions/`](decisions/README.md) | Decision records. Start at [ADR-0027](decisions/0027-adopt-client-phase-1-specification.md) |
 
 ---
 

@@ -4,8 +4,8 @@
 
 | | |
 |---|---|
-| **Status** | Draft v1.0 |
-| **Last updated** | 2026-08-11 |
+| **Status** | v1.1 |
+| **Last updated** | 2026-12-03 |
 | **Decision record** | [ADR-0036](decisions/0036-infrastructure-single-droplet.md) |
 | **Budget** | **5,000 THB/year** — plan lands at ≈3,250 |
 
@@ -67,7 +67,7 @@ Two of those reach directly into the application code. Documenting the budget as
 │      └── pg_dump → offsite         (02:30)            │
 │                                                        │
 │  /srv/crm/            .next/standalone                │
-│  /srv/crm/media/      uploads, PDFs, receipts         │
+│  /srv/crm/media/      uploads, PDFs, line images      │
 │  /var/lib/postgresql/ data                            │
 │  2 GB swap                                             │
 └────────────────────────────────────────────────────────┘
@@ -198,16 +198,15 @@ The system stores client contact names, emails, and phone numbers — **personal
 | Firewall | 22, 80, 443 only. Postgres localhost |
 | SSH | Key-only, no password, no root login |
 | Media files | **Served through an authenticated route handler**, not directly by Caddy — see below |
-| Expense receipts | Same authenticated path, **plus the owner/manager rule** ([ADR-0039](decisions/0039-minimal-expense-capture-reinstated.md)) |
 
-> **Media access control.** Generated quotation PDFs contain commercial pricing, and expense receipts are personal-adjacent. If Caddy serves `/media/` directly, anyone with the URL can read any quotation — an unguessable URL is not access control. Serve media through a route handler that checks authentication and delegates the transfer to Caddy (`X-Accel-Redirect`-style), so Node is not streaming files. Small cost, and the alternative is an open document store.
+> **Media access control.** Generated quotation PDFs contain commercial pricing, and uploaded documents can be confidential. If Caddy serves `/media/` directly, anyone with the URL can read any quotation — an unguessable URL is not access control. Serve media through a route handler that checks authentication and delegates the transfer to Caddy (`X-Accel-Redirect`-style), so Node is not streaming files. Small cost, and the alternative is an open document store.
 
 ### Authentication
 
-**Email and password, system-managed.** This has a dependency the requirements did not mention: **password reset requires sending email.**
+**Email and password, system-managed.** No email reaches users in Phase 1 ([ADR-0053](decisions/0053-owner-answers-visibility-edit-rights-scope.md)): **a manager resets passwords** from Admin with a temporary password the user must change.
 
-- DigitalOcean **blocks outbound SMTP on port 25** by default. An **API-based provider** is required — raw SMTP will not work.
-- Free tiers cover this comfortably: Resend ~3,000/month, Brevo ~300/day. Five users resetting passwords occasionally will never approach either.
+- The email provider is still used for **operations alerts** (backup success, application errors).
+- DigitalOcean **blocks outbound SMTP on port 25** by default. An **API-based provider** is required — Resend or Brevo free tier.
 
 **Microsoft SSO was considered** (client C9 notes a Microsoft 365 environment) and **rejected for Phase 1**: it adds an Entra app registration, tenant configuration, and a dependency on an admin outside the project, to save five users from remembering one password. Revisit if the user count grows.
 
@@ -349,15 +348,7 @@ The reason to ask has changed since [ADR-0036](decisions/0036-infrastructure-sin
 
 ## 11. Open items
 
-| # | Question | Impact |
-|---|---|---|
-| **N8** | **Can the budget reach ~8,000 THB/year?** If so, managed PostgreSQL removes the largest operational burden from a solo maintainer who is not an infrastructure specialist ([ADR-0037](decisions/0037-maintainer-capability-as-a-constraint.md)). **Now a recommendation, not just a question.** Also: does 5,000 cover domain and third-party services as assumed? | Ops burden, Phase 2 planning |
-| ~~N1~~ | ✅ **Resolved** — responsive web ([ADR-0038](decisions/0038-responsive-web-desktop-first.md)) | No infrastructure impact |
-| N5 | Due-date reminders by email? | A second cron job and email volume |
-| N10 | Broader audit logging? | Small storage growth |
-| — | Who holds the DigitalOcean account, domain, GPG backup key, **CI secrets and PDF service account**? | **Bus factor. Decide before launch** |
-
-That last one has no client question behind it and matters as much as any: a single-maintainer project where one person holds the hosting account, the domain, and the only copy of the backup encryption key has a recovery problem no amount of backup automation solves.
+Tracked in [`05-open-items.md`](05-open-items.md). The ones that touch infrastructure: **N8** (budget ceiling; at ~8,000 THB/year managed Postgres removes the largest operational burden, [ADR-0037](decisions/0037-maintainer-capability-as-a-constraint.md)), **H1** (PDF service host), and **X1, the bus factor**: a single maintainer holding the hosting account, the domain and the only copy of the backup key has a recovery problem no backup automation solves. Decide before launch.
 
 ---
 

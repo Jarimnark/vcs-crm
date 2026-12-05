@@ -187,7 +187,7 @@ Product master and pricing engine · packing and freight · supplier relationshi
 7. **Reports** — a fixed set.
 8. **Admin** (managers) — company settings, picklists, note snippets, users and password reset, audit log.
 
-Screens in detail: [`ui-reference.html`](ui-reference.html) and the prototype in [`prototype/`](prototype/).
+Look and layout: [`design-system.html`](design-system.html). The original screens: [`prototype/`](prototype/).
 
 ### Two things worth stating plainly
 
@@ -259,7 +259,7 @@ Tracked in one place: [`05-open-items.md`](05-open-items.md). At the time of wri
 | [`04-infrastructure.md`](04-infrastructure.md) | Hosting, backups, operations |
 | [`05-open-items.md`](05-open-items.md) | **All** open questions and manual tasks |
 | [`07-api.md`](07-api.md) | Server API: every read and write the screens make |
-| [`ui-reference.html`](ui-reference.html) | UI source of truth: screens, components, tokens |
+| [`design-system.html`](design-system.html) | UI master: tokens, components, layout patterns at phone / tablet / desktop |
 | [`status.md`](status.md) | What is built, what is next |
 | [`decisions/`](decisions/README.md) | Decision records. Start at [ADR-0027](decisions/0027-adopt-client-phase-1-specification.md) |
 

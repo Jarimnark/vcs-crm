@@ -27,7 +27,7 @@
 | 6 | **Meeting visit type** picklist + nullable `account_id` | schema, meeting form, admin picklists |
 | 7 | **Task assignee picker** | task form, `createTask` |
 | 8 | **Manager password reset** in Admin → Users | admin, auth |
-| 9 | **`docs/ui-reference.html`**: the UI source of truth built from the prototype | docs |
+| 9 | **`docs/design-system.html`**: the UI master. Foundations v0.1 accepted 2026-12-05; next components, then layout patterns ([ADR-0054](decisions/0054-design-system-html-is-the-ui-master.md)) | docs |
 
 ---
 

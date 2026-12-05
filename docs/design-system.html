@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VCS CRM Design System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- The other five fonts in 1.2 "Fonts considered" load only when that panel is opened -->
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ════════════════════════════════════════════════════════════════════
+   CANONICAL TOKENS — this block is the master (ADR-0054, pending).
+   src/components/vcs/vcs.css copies it. Change here first.
+   Tokens marked "new v0.1" were added in v0.1 and accepted 2026-12-05.
+   ════════════════════════════════════════════════════════════════════ */
+:root{
+  /* Brand */
+  --brand-navy:#0f2a52;   --brand-navy-700:#18396b;
+  --brand-blue:#1b4f9c;   --brand-blue-hover:#163f7d;
+  --rail-text:#c9d4e5;
+  /* Semantic: tone / tint / border */
+  --blue-tint:#e3eaf5;    --blue-border:#a9bedf;
+  --signal-red:#c8102e;   --red-tint:#fdf1f1;     --red-border:#f0c2c4;
+  --warn-amber:#b45309;   --amber-tint:#fef4e2;   --amber-border:#f3d19e;
+  --success-green:#1e7a46;--green-tint:#e6f4ec;   --green-border:#b4dcc4; /* new v0.1 */
+  /* Surfaces, borders, ink */
+  --surface-page:#f3f5f8; --surface-card:#ffffff; --surface-subtle:#f6f8fb;
+  --border:#dce1e8;       --border-strong:#c9d1dc;--divider:#eef1f5;
+  --ink:#16202e;          --ink-muted:#556173;    --neutral-tag:#eef0f3;
+  --ink-disabled:#8a94a3;                                         /* new v0.1 */
+  --scrim:rgba(15,42,82,.40);                                     /* new v0.1 */
+  /* Spacing */
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px;
+  --space-5:20px;                                                 /* new v0.1 */
+  --space-6:24px; --space-7:28px;
+  --space-8:32px; --space-9:48px;                                 /* new v0.1 */
+  /* Radius */
+  --radius-sm:3px; --radius-md:4px; --radius-lg:6px; --radius-pill:10px;
+  /* Elevation — values from the prototype, names new v0.1 */
+  --shadow-raised:0 1px 4px rgba(0,0,0,.08);
+  --shadow-popover:0 8px 24px rgba(22,32,46,.14);
+  --shadow-sheet:0 -4px 24px rgba(15,42,82,.20);
+  --shadow-actionbar:0 -2px 8px rgba(15,42,82,.08);
+  /* Focus */
+  --focus-ring:0 0 0 2px var(--surface-card), 0 0 0 4px var(--brand-blue);
+  /* Sizing */
+  --row-min:48px; --tap-min:44px;
+  --rail-width:216px;
+  --rail-width-compact:64px;                                      /* new v0.1 */
+  --header-height:56px; --tabbar-height:64px;                     /* new v0.1 */
+  --content-max:1200px;                                           /* new v0.1 */
+  /* Type */
+  --font-sans:"IBM Plex Sans Thai", system-ui, sans-serif;
+  --font-mono:ui-monospace, "SF Mono", Menlo, monospace;
+  --text-page-title:600 22px/30px var(--font-sans);
+  --text-page-title-mobile:600 20px/28px var(--font-sans);        /* new v0.1 */
+  --text-section-label:600 12px/16px var(--font-sans);
+  --text-row-title:500 14px/20px var(--font-sans);
+  --text-row-title-mobile:500 16px/22px var(--font-sans);
+  --text-body:400 14px/20px var(--font-sans);
+  --text-meta:400 13px/18px var(--font-sans);
+  --text-number:500 14px/20px var(--font-sans);
+  /* Breakpoints (reference only: CSS media queries cannot read variables)
+     phone  < 600px · tablet 600–1023px · desktop ≥ 1024px                new v0.1 */
+}
+
+/* ── Document chrome (uses the tokens above; not part of the system) ── */
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--surface-page);color:var(--ink);font:var(--text-body);-webkit-font-smoothing:antialiased}
+a{color:var(--brand-blue)}
+code,.mono{font-family:var(--font-mono);font-size:12.5px}
+code{background:var(--neutral-tag);padding:1px 5px;border-radius:var(--radius-sm)}
+.layout{display:flex;min-height:100vh}
+.side{flex:0 0 var(--rail-width);background:var(--brand-navy);color:var(--rail-text);position:sticky;top:0;height:100vh;overflow:auto;padding:var(--space-6) 0}
+.side__brand{color:#fff;font:600 15px/20px var(--font-sans);padding:0 var(--space-6) var(--space-6)}
+.side__brand small{display:block;color:var(--rail-text);font:var(--text-meta);margin-top:2px}
+.side__group{font:var(--text-section-label);text-transform:uppercase;letter-spacing:.06em;color:#8fa3c2;padding:var(--space-4) var(--space-6) var(--space-2)}
+.side a{display:flex;align-items:center;gap:var(--space-2);min-height:36px;padding:0 var(--space-6);color:var(--rail-text);text-decoration:none;font:var(--text-body)}
+.side a:hover{background:var(--brand-navy-700);color:#fff}
+.side a.todo{opacity:.5}
+.side a.is-active{background:var(--brand-navy-700);color:#fff;box-shadow:inset 3px 0 0 var(--brand-blue);font-weight:500}
+.main{flex:1;min-width:0;padding:var(--space-7) var(--space-7) var(--space-9)}
+.wrap{max-width:var(--content-max);margin:0 auto}
+.topnav{display:none}
+@media (max-width:1023px){
+  .side{display:none}
+  .topnav{display:flex;position:sticky;top:0;z-index:5;background:var(--brand-navy);gap:var(--space-1);overflow-x:auto;padding:0 var(--space-4);height:var(--header-height);align-items:center}
+  .topnav a{color:var(--rail-text);text-decoration:none;white-space:nowrap;padding:8px 10px;border-radius:var(--radius-md);font:var(--text-meta)}
+  .topnav a:hover{background:var(--brand-navy-700);color:#fff}
+  .topnav a.is-active{background:var(--brand-blue);color:#fff}
+  .topnav{scrollbar-width:none}
+  .topnav::-webkit-scrollbar{display:none}
+  .main{padding:var(--space-6) var(--space-6) var(--space-9)}
+}
+@media (max-width:599px){ .main{padding:var(--space-4) var(--space-4) var(--space-9)} }
+
+h1{font:var(--text-page-title);margin:0 0 var(--space-2)}
+h2{font:600 18px/26px var(--font-sans);margin:0 0 var(--space-1)}
+h3{font:var(--text-section-label);text-transform:uppercase;letter-spacing:.06em;color:var(--ink-muted);margin:var(--space-6) 0 var(--space-3)}
+p{margin:0 0 var(--space-3)}
+.lead{color:var(--ink-muted);max-width:760px}
+section.ds{background:var(--surface-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-6);margin-top:var(--space-6)}
+@media (max-width:599px){ section.ds{padding:var(--space-4)} }
+.sec-head{display:flex;justify-content:space-between;align-items:baseline;gap:var(--space-4);flex-wrap:wrap;border-bottom:1px solid var(--divider);padding-bottom:var(--space-3);margin-bottom:var(--space-4)}
+.sec-num{font:var(--text-meta);color:var(--ink-muted)}
+
+.pill{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:var(--radius-pill);font:600 11px/1 var(--font-sans);letter-spacing:.02em;white-space:nowrap}
+.pill--new{background:var(--green-tint);color:var(--success-green);border:1px solid var(--green-border)}
+.pill--proposed{background:var(--amber-tint);color:var(--warn-amber);border:1px solid var(--amber-border)}
+.pill--done{background:var(--green-tint);color:var(--success-green)}
+.pill--todo{background:var(--neutral-tag);color:var(--ink-muted)}
+.pill--fail{background:var(--red-tint);color:var(--signal-red)}
+
+table.t{width:100%;border-collapse:collapse;font:var(--text-body)}
+.t th{font:var(--text-section-label);text-transform:uppercase;letter-spacing:.05em;color:var(--ink-muted);text-align:left;padding:var(--space-2) var(--space-3);border-bottom:1px solid var(--border);white-space:nowrap}
+.t td{padding:var(--space-2) var(--space-3);border-bottom:1px solid var(--divider);vertical-align:top}
+.t tr:last-child td{border-bottom:0}
+.scroll-x{overflow-x:auto;-webkit-overflow-scrolling:touch}
+
+.note{border-left:3px solid var(--brand-blue);background:var(--surface-subtle);padding:var(--space-3) var(--space-4);border-radius:0 var(--radius-md) var(--radius-md) 0;margin:var(--space-4) 0;color:var(--ink)}
+.note--warn{border-color:var(--warn-amber);background:var(--amber-tint)}
+
+/* Colour */
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:var(--space-3)}
+.sw{border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;background:var(--surface-card)}
+.sw__chip{height:64px;border-bottom:1px solid var(--border);display:flex;align-items:flex-end;justify-content:flex-end;padding:6px}
+.sw__body{padding:var(--space-2) var(--space-3) var(--space-3)}
+.sw__name{font:600 13px/18px var(--font-mono)}
+.sw__hex{font:var(--text-meta);color:var(--ink-muted);font-variant-numeric:tabular-nums}
+.sw__use{font:var(--text-meta);margin-top:4px}
+.sw .pill{margin-top:6px}
+.tones{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:var(--space-3)}
+.tone{border-radius:var(--radius-lg);padding:var(--space-3) var(--space-4);border:1px solid}
+.tone b{display:block;font:var(--text-row-title)}
+.tone span{font:var(--text-meta)}
+.tone code{background:rgba(255,255,255,.6)}
+.ratio{font:600 12px/1 var(--font-sans);font-variant-numeric:tabular-nums}
+
+/* Type */
+.spec{display:grid;grid-template-columns:200px 1fr;gap:var(--space-2) var(--space-6);align-items:baseline;padding:var(--space-4) 0;border-bottom:1px solid var(--divider)}
+.spec:last-child{border-bottom:0}
+.spec__meta{font:var(--text-meta);color:var(--ink-muted)}
+.spec__meta b{display:block;color:var(--ink);font:600 13px/18px var(--font-mono)}
+.spec__sample{min-width:0;overflow-wrap:anywhere}
+@media (max-width:599px){ .spec{grid-template-columns:1fr} }
+.nums{font-variant-numeric:tabular-nums}
+
+/* Review cards */
+.rvs{display:flex;flex-direction:column;gap:var(--space-3)}
+.rv{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:var(--space-5);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-4);background:var(--surface-card)}
+@media (max-width:899px){ .rv{grid-template-columns:1fr} }
+.rv__txt{display:flex;gap:var(--space-3)}
+.rv__n{flex:none;width:28px;height:28px;border-radius:50%;background:var(--brand-navy);color:#fff;display:grid;place-items:center;font:600 13px/1 var(--font-sans)}
+.rv__tok{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-weight:500}
+.rv__val{font:500 13px/20px var(--font-mono);color:var(--brand-blue);margin:2px 0 4px}
+.rv__txt p{margin:0;color:var(--ink-muted);font:var(--text-body)}
+.rv__jump{white-space:nowrap;margin-left:4px}
+.rv__prev{background:var(--surface-page);border-radius:var(--radius-md);padding:var(--space-4);display:flex;flex-direction:column;justify-content:center;min-width:0;overflow:hidden}
+.cmp{display:flex;gap:var(--space-4);flex-wrap:wrap}
+.cmp > div{flex:1 1 180px;min-width:0}
+.cmp--col{flex-direction:column;gap:var(--space-3)}
+.cmp--col > div{flex:none;overflow-x:auto}
+.cmp__lbl{font:var(--text-meta);color:var(--ink-muted);margin-bottom:6px}
+.ban{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid transparent;border-radius:var(--radius-md);font:500 13px/18px var(--font-sans)}
+.dis-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.fld{display:flex;flex-direction:column;font:var(--text-meta);color:var(--ink-muted);background:var(--surface-card);border:1px solid var(--border-strong);border-radius:var(--radius-md);padding:4px 10px;min-width:120px}
+.fld b{font:var(--text-body);color:var(--ink)}
+.mini-phone{position:relative;width:180px;height:200px;margin:0 auto;border:1px solid var(--border-strong);border-radius:12px;overflow:hidden;background:var(--surface-page)}
+.mp-list{padding:10px;display:flex;flex-direction:column;gap:8px}
+.mp-row{height:26px;border-radius:4px;background:var(--surface-card);border:1px solid var(--border)}
+.mp-scrim{position:absolute;inset:0;background:var(--scrim)}
+.mp-sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surface-card);border-radius:12px 12px 0 0;box-shadow:var(--shadow-sheet);padding:10px 12px;display:flex;flex-direction:column;gap:6px;font-size:12px}
+.mp-line{height:8px;border-radius:3px;background:var(--divider)}
+.mp-btn{align-self:flex-end;background:var(--brand-blue);color:#fff;border-radius:4px;padding:3px 10px;font-size:11px;font-weight:600}
+.spbars{display:flex;flex-direction:column;gap:6px;font:12px/16px var(--font-mono);color:var(--ink-muted)}
+.spb{display:flex;align-items:center;gap:8px}
+.spb span{display:block;height:12px;background:var(--border-strong);border-radius:2px}
+.spb--new{color:var(--warn-amber);font-weight:600}
+.spb--new span{background:var(--warn-amber)}
+.shw{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--space-4);padding:var(--space-2)}
+@media (max-width:599px){ .shw{grid-template-columns:repeat(2,1fr)} }
+.shw > div{background:var(--surface-card);border-radius:var(--radius-lg);height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;font:500 12px/16px var(--font-mono)}
+.shw small{font:var(--text-meta);color:var(--ink-muted);font-size:11px}
+.ph-head{box-sizing:border-box;width:390px;flex:none;min-height:56px;background:var(--surface-card);border:1px solid var(--border);border-radius:var(--radius-md);display:flex;align-items:center;gap:4px;padding:6px 4px}
+.ph-ic{flex:none;width:40px;height:40px;display:grid;place-items:center;color:var(--brand-blue)}
+.ph-title{flex:1;min-width:0;font-weight:600;color:var(--ink)}
+.bpbar{display:flex;gap:2px;font:var(--text-meta);color:#fff}
+.bpbar > div{padding:6px 8px;border-radius:3px;display:flex;flex-direction:column;font-family:var(--font-mono);font-size:11px}
+.bpbar b{font:600 12px/16px var(--font-sans)}
+.bpbar > div:nth-child(1){background:var(--brand-blue)}.bpbar > div:nth-child(2){background:var(--brand-navy-700)}.bpbar > div:nth-child(3){background:var(--brand-navy)}
+.bpdev{display:flex;justify-content:space-between;gap:8px;font:var(--text-meta);color:var(--ink-muted);margin-top:6px;font-size:11px}
+.rails{display:flex;gap:var(--space-5);align-items:flex-start}
+.rail{background:var(--brand-navy);border-radius:var(--radius-md);padding:8px 0;display:flex;flex-direction:column;gap:4px}
+.rail i{display:block;width:20px;height:20px;border-radius:4px;background:var(--rail-text);opacity:.55}
+.rail--c{width:64px;align-items:center}
+.rail--c i:first-child,.rail--f span:first-child i{opacity:1;background:#fff}
+.rail--f{width:216px}
+.rail--f span{display:flex;align-items:center;gap:10px;padding:6px 14px;color:var(--rail-text);font-size:13px}
+.rail--f span:first-child{background:var(--brand-navy-700);color:#fff;box-shadow:inset 3px 0 0 var(--brand-blue)}
+.rail--c i:first-child{outline:4px solid var(--brand-navy-700)}
+@media (max-width:599px){ .rail--f{width:160px} }
+.hp{display:flex;gap:8px;justify-content:center;align-items:stretch}
+.hp-phone{width:195px;height:200px;border:1px solid var(--border-strong);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;background:var(--surface-page)}
+.hp-head{height:28px;flex:none;background:var(--surface-card);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 10px;font:600 11px/1 var(--font-sans);outline:2px dashed var(--warn-amber);outline-offset:-2px}
+.hp-body{flex:1;padding:8px;display:flex;flex-direction:column;gap:6px}
+.hp-tab{height:32px;flex:none;background:var(--surface-card);border-top:1px solid var(--border);display:flex;justify-content:space-around;align-items:center;font-size:8px;color:var(--ink-muted);outline:2px dashed var(--warn-amber);outline-offset:-2px}
+.hp-tab span{display:flex;flex-direction:column;align-items:center;gap:2px}
+.hp-tab i{width:10px;height:10px;border-radius:2px;background:var(--border-strong)}
+.hp-tab i.on{background:var(--brand-blue)}
+.hp-dims{display:flex;flex-direction:column;font:600 11px/1 var(--font-mono);color:var(--warn-amber)}
+.hp-dims span{display:flex;align-items:center}
+.hp-dims .hp-gap{flex:1}
+.cmx{display:flex;height:110px;border:1px solid var(--border-strong);border-radius:6px;overflow:hidden;background:var(--surface-page)}
+.cmx-rail{width:8.4%;background:var(--brand-navy)}
+.cmx-main{flex:1;display:flex;justify-content:center;padding:6px 0}
+.cmx-content{width:51%;background:var(--surface-card);border:1px dashed var(--warn-amber);border-radius:3px;display:grid;place-items:center;font:600 11px/1 var(--font-mono);color:var(--warn-amber)}
+
+/* Font options */
+.fonts-considered{margin:var(--space-3) 0 var(--space-4)}
+.fonts-considered > summary{cursor:pointer;font:500 14px/20px var(--font-sans);color:var(--brand-blue);padding:var(--space-2) 0}
+.fonts-considered[open] > summary{margin-bottom:var(--space-2)}
+.font-bar{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);flex-wrap:wrap;background:var(--surface-subtle);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-2) var(--space-3);margin-bottom:var(--space-3)}
+.fonts{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:var(--space-3)}
+@media (max-width:599px){ .fonts{grid-template-columns:1fr} }
+.fc{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:var(--space-2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-4);background:var(--surface-card);cursor:pointer;text-align:left;color:var(--ink)}
+.fc:hover{border-color:var(--blue-border)}
+.fc:focus-visible{outline:2px solid var(--brand-blue);outline-offset:2px}
+.fc[aria-checked="true"]{border-color:var(--brand-blue);box-shadow:inset 0 0 0 1px var(--brand-blue);background:var(--surface-subtle)}
+.fc__head{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--space-2);font-family:var(--font-sans)}
+.fc__name{font:600 14px/20px var(--font-sans)}
+.fc__kind{font:var(--text-meta);color:var(--ink-muted)}
+.fc__title{font-size:22px;line-height:30px;font-weight:600}
+.fc__row{display:flex;justify-content:space-between;gap:var(--space-3);border-top:1px solid var(--divider);padding-top:var(--space-2)}
+.fc__row b{font-size:14px;line-height:20px;font-weight:500;display:block}
+.fc__row small{font-size:13px;line-height:18px;color:var(--ink-muted);display:block}
+.fc__late{font-size:13px;line-height:18px;color:var(--signal-red);white-space:nowrap}
+.fc__body{font-size:14px;line-height:20px}
+.fc__num{font-size:14px;line-height:20px;font-weight:500;font-variant-numeric:tabular-nums;display:flex;justify-content:space-between}
+.fc__note{font:var(--text-meta);color:var(--ink-muted);font-family:var(--font-sans);border-top:1px solid var(--divider);padding-top:var(--space-2)}
+
+/* Spacing / radius / shadow */
+.bar-row{display:grid;grid-template-columns:120px 56px 1fr;align-items:center;gap:var(--space-3);padding:6px 0}
+.bar{height:16px;background:var(--brand-blue);border-radius:2px}
+.bar--proposed{background:repeating-linear-gradient(45deg,var(--warn-amber) 0 4px,#d97f2f 4px 8px)}
+.boxes{display:flex;flex-wrap:wrap;gap:var(--space-4)}
+.box{width:140px;height:96px;background:var(--surface-card);border:1px solid var(--border-strong);display:flex;flex-direction:column;justify-content:flex-end;padding:var(--space-3);font:var(--text-meta)}
+.box b{font:600 12px/16px var(--font-mono)}
+.box-stage{background:var(--surface-page);border-radius:var(--radius-lg);padding:var(--space-6)}
+
+/* Interaction demo */
+.demo-row{display:flex;flex-wrap:wrap;gap:var(--space-4);align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 var(--space-4);border-radius:var(--radius-md);border:1px solid transparent;font:600 14px/1 var(--font-sans);cursor:pointer;background:var(--brand-blue);color:#fff}
+.btn:hover{background:var(--brand-blue-hover)}
+.btn:focus-visible{outline:2px solid var(--brand-blue);outline-offset:2px}
+.btn--touch{height:var(--tap-min)}
+.inp{height:36px;border:1px solid var(--border-strong);border-radius:var(--radius-md);padding:0 var(--space-3);font:var(--text-body);color:var(--ink);background:var(--surface-card);min-width:220px}
+.inp:focus{outline:2px solid var(--blue-tint);outline-offset:0;border-color:var(--brand-blue)}
+.tapbox{position:relative;width:var(--tap-min);height:var(--tap-min);border:1px dashed var(--warn-amber);display:flex;align-items:center;justify-content:center;border-radius:var(--radius-md)}
+
+/* Icons */
+.icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:var(--space-2)}
+.ic{border:1px solid var(--divider);border-radius:var(--radius-lg);padding:var(--space-3) var(--space-2);display:flex;flex-direction:column;align-items:center;gap:var(--space-2);font:var(--text-meta);color:var(--ink-muted)}
+.ic svg{color:var(--ink)}
+.ic-sizes{display:flex;gap:var(--space-6);align-items:flex-end;color:var(--ink)}
+.ic-sizes div{display:flex;flex-direction:column;align-items:center;gap:var(--space-2);font:var(--text-meta);color:var(--ink-muted)}
+
+/* Breakpoints */
+.bp-table td:first-child{white-space:nowrap}
+.frames{display:flex;flex-wrap:wrap;gap:var(--space-6);align-items:flex-end}
+.frames > div{min-width:0;max-width:100%}
+.frame__cap{font:var(--text-meta);color:var(--ink-muted);margin-top:var(--space-2)}
+.frame__cap b{color:var(--ink);font:var(--text-row-title)}
+.dev{border:1px solid var(--border-strong);border-radius:10px;overflow:hidden;background:var(--surface-page);display:flex;font-size:10px;box-shadow:var(--shadow-raised)}
+.dev--phone{width:195px;height:330px;flex-direction:column}
+.dev--tablet{width:300px;height:330px}
+.dev--desktop{width:400px;height:330px;max-width:100%}
+.dev--tablet{max-width:100%}
+.m-head{height:28px;background:var(--surface-card);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 8px;gap:6px;font-weight:600}
+.m-body{flex:1;padding:8px;display:flex;flex-direction:column;gap:6px;overflow:hidden}
+.m-tab{height:32px;background:var(--surface-card);border-top:1px solid var(--border);display:flex;justify-content:space-around;align-items:center}
+.m-tab i{width:14px;height:14px;border-radius:3px;background:var(--border-strong);display:block}
+.m-tab i.on{background:var(--brand-blue)}
+.rail{background:var(--brand-navy);display:flex;flex-direction:column;gap:6px;padding:8px 6px}
+.rail--full{width:72px}
+.rail--compact{width:24px;align-items:center}
+.rail i{display:block;height:8px;border-radius:2px;background:#36507a}
+.rail--compact i{width:12px;height:12px}
+.rail i.on{background:var(--brand-blue)}
+.rail b{display:block;height:8px;width:44px;background:#fff;border-radius:2px;margin-bottom:4px;opacity:.9}
+.d-main{flex:1;padding:10px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.d-title{height:10px;width:40%;background:var(--ink);border-radius:2px;opacity:.8}
+.d-cols{display:flex;gap:6px;flex:1}
+.card{background:var(--surface-card);border:1px solid var(--border);border-radius:4px;padding:6px;display:flex;flex-direction:column;gap:4px;flex:1}
+.card i{display:block;height:6px;background:var(--divider);border-radius:2px}
+.card i.r{background:var(--red-border)}
+.card i.lbl{width:40%;background:var(--border-strong)}
+
+/* Review table */
+.status-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--space-3);margin-top:var(--space-4)}
+.status-card{border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-3) var(--space-4);background:var(--surface-card)}
+.status-card b{display:block;font:var(--text-row-title);margin-bottom:4px}
+pre.code{background:var(--brand-navy);color:#dfe7f3;border-radius:var(--radius-lg);padding:var(--space-4);overflow:auto;font:12px/18px var(--font-mono);margin:0}
+.copy{float:right;margin:-4px 0 var(--space-2) var(--space-2)}
+.btn--light{background:var(--surface-card);color:var(--brand-blue);border-color:var(--blue-border);height:30px;font-size:13px}
+.btn--light:hover{background:var(--blue-tint)}
+</style>
+</head>
+<body>
+<nav class="topnav" aria-label="Sections">
+  <a href="#overview">Overview</a><a href="#review">Review</a><a href="#colour">Colour</a><a href="#type">Type</a><a href="#spacing">Spacing</a><a href="#radius">Radius &amp; elevation</a><a href="#interaction">Interaction</a><a href="#icons">Icons</a><a href="#breakpoints">Breakpoints</a><a href="#tokens">Token source</a>
+</nav>
+<div class="layout">
+  <aside class="side" aria-label="Sections">
+    <div class="side__brand">VCS CRM<small>Design system · v0.1</small></div>
+    <a href="#overview">Overview</a>
+    <a href="#review">Review: proposed</a>
+    <div class="side__group">1 · Foundations</div>
+    <a href="#colour">Colour</a>
+    <a href="#type">Typography</a>
+    <a href="#spacing">Spacing</a>
+    <a href="#radius">Radius &amp; elevation</a>
+    <a href="#interaction">Interaction &amp; focus</a>
+    <a href="#icons">Icons</a>
+    <a href="#breakpoints">Breakpoints &amp; shell</a>
+    <a href="#tokens">Token source</a>
+    <div class="side__group">2 · Components</div>
+    <a class="todo" href="#overview">Next step</a>
+    <div class="side__group">3 · Layout patterns</div>
+    <a class="todo" href="#overview">After components</a>
+  </aside>
+
+  <main class="main"><div class="wrap">
+
+    <!-- ═════════════ OVERVIEW ═════════════ -->
+    <header id="overview">
+      <h1>VCS CRM design system</h1>
+      <p class="lead">The UI master for the VCS CRM. <b>Change the design here first</b>; <code>src/components/vcs/vcs.css</code> and the React components follow it. Built from the Phase 1 prototype (<a href="prototype/vcs-crm-ds-prototype.html">prototype/</a>) and corrected to current decisions (<a href="decisions/0053-owner-answers-visibility-edit-rights-scope.md">ADR-0053</a>).</p>
+      <div class="status-grid">
+        <div class="status-card"><b>1 · Foundations</b><span class="pill pill--done">Accepted 2026-12-05</span></div>
+        <div class="status-card"><b>2 · Components</b><span class="pill pill--todo">Not started</span></div>
+        <div class="status-card"><b>3 · Layout patterns</b><span class="pill pill--todo">Not started</span></div>
+      </div>
+      <div class="note">
+        <b>Ground rules.</b> Light theme only. UI text in English; content is often Thai, so every text style is checked with Thai. Desktop composes, phone captures (<a href="01-user-flows.md">01-user-flows</a> §1). Cost and margin are internal: they never appear on phone screens or the PDF.
+      </div>
+    </header>
+
+    <!-- ═════════════ REVIEW ═════════════ -->
+    <section class="ds" id="review">
+      <div class="sec-head"><h2>Review: what is new in v0.1</h2><span class="sec-num">all accepted 2026-12-05</span></div>
+      <p>Everything else on this page is taken unchanged from the prototype. These 11 values are <b>new</b>: the prototype did not define them. Each card shows the value in use. <b>All 11 accepted by KK on 2026-12-05.</b></p>
+      <div class="rvs">
+        <article class="rv">
+          <div class="rv__txt">
+            <div class="rv__n">1</div>
+            <div><div class="rv__tok"><code>--green-border</code> <span class="pill pill--new">NEW v0.1</span></div><div class="rv__val">#b4dcc4</div><p>Red, amber and blue each have a tint and a border; green had only a tint, so a success banner had no edge. <a class="rv__jump" href="#colour">See it in the page ↓</a></p></div>
+          </div>
+          <div class="rv__prev"><div class="cmp"><div><div class="cmp__lbl">Before: tint only</div><div class="ban" style="background:var(--green-tint);color:var(--success-green)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg> Quotation QUO69054 issued</div></div>
+ <div><div class="cmp__lbl">Accepted: tint + border</div><div class="ban" style="background:var(--green-tint);color:var(--success-green);border-color:var(--green-border)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg> Quotation QUO69054 issued</div></div></div></div>
+        </article>
+        <article class="rv">
+          <div class="rv__txt">
+            <div class="rv__n">2</div>
+            <div><div class="rv__tok"><code>--ink-disabled</code> <span class="pill pill--new">NEW v0.1</span></div><div class="rv__val">#8a94a3</div><p>Text and icons of controls you cannot use. Deliberately pale (below the 4.5 contrast rule, which exempts disabled controls) so they clearly look inactive. <a class="rv__jump" href="#interaction">See it in the page ↓</a></p></div>
+          </div>
+          <div class="rv__prev"><div class="cmp"><div><div class="cmp__lbl">Normal</div><div class="dis-row"><button class="btn" type="button">Issue</button><span class="fld">Valid until<b>31 Dec 2026</b></span></div></div>
+ <div><div class="cmp__lbl">Disabled</div><div class="dis-row"><button class="btn" type="button" disabled style="background:var(--neutral-tag);color:var(--ink-disabled);cursor:not-allowed">Issue</button><span class="fld" style="color:var(--ink-disabled);background:var(--surface-subtle)">Valid until<b style="color:var(--ink-disabled)">31 Dec 2026</b></span></div></div></div></div>
+        </article>
+        <article class="rv">
+          <div class="rv__txt">
+            <div class="rv__n">3</div>
+            <div><div class="rv__tok"><code>--scrim</code> <span class="pill pill--new">NEW v0.1</span></div><div class="rv__val">navy at 40%</div><p>The dimmed layer behind a sheet or dialog, so the page behind stays visible but clearly out of reach.</p></div>
+          </div>
+          <div class="rv__prev"><div class="mini-phone"><div class="mp-list"><div class="mp-row"></div><div class="mp-row"></div><div class="mp-row"></div><div class="mp-row"></div></div>
+ <div class="mp-scrim"></div><div class="mp-sheet"><b>Log meeting</b><span class="mp-line"></span><span class="mp-line"></span><span class="mp-btn">Save</span></div></div></div>
+        </article>
+        <article class="rv">
+          <div class="rv__txt">
+            <div class="rv__n">4</div>
+            <div><div class="rv__tok"><code>--space-5</code> · <code>--space-8</code> · <code>--space-9</code> <span class="pill pill--new">NEW v0.1</span></div><div class="rv__val">20 · 32 · 48 px</div><p>The spacing scale jumped from 16 to 24 and stopped at 28. The prototype already used 20 and 48 as raw numbers (desktop page padding 20 / 28 / 48). <a class="rv__jump" href="#spacing">See it in the page ↓</a></p></div>
+          </div>
+          <div class="rv__prev"><div class="spbars"><div class="spb"><span style="width:32px"></span>16</div><div class="spb spb--new"><span style="width:40px"></span>20 new</div><div class="spb"><span style="width:48px"></span>24</div><div class="spb"><span style="width:56px"></span>28</div><div class="spb spb--new"><span style="width:64px"></span>32 new</div><div class="spb spb--new"><span style="width:96px"></span>48 new</div></div></div>
+        </article>
+        <article class="rv">
+          <div class="rv__txt">
+            <div class="rv__n">5</div>
+            <div><div class="rv__tok">Shadow names <span class="pill pill--new">NEW v0.1</span></div><div class="rv__val">raised · popover · sheet · actionbar</div><p>The four shadows the prototype wrote inline, given names so code can refer to them. Values unchanged. <a class="rv__jump" href="#radius">See it in the page ↓</a></p></div>
+          </div>
+          <div class="rv__prev"><div class="shw"><div style="box-shadow:var(--shadow-raised)">raised<small>cards</small></div><div style="box-shadow:var(--shadow-popover)">popover<small>menus</small></div><div style="box-shadow:var(--shadow-sheet)">sheet<small>phone sheet</small></div><div style="box-shadow:var(--shadow-actionbar)">actionbar<small>sticky footer</small></div></div></div>
+        </article>
+        <article class="rv">
+          <div class="rv__txt">
+            <div class="rv__n">6</div>
+            <div><div class="rv__tok"><code>--focus-ring</code> <span class="pill pill--new">NEW v0.1</span></div><div class="rv__val">2px white gap + 2px blue</div><p>What a keyboard user sees on the focused control. Same look as the prototype outline, but still visible inside boxes that clip outlines (scrolling lists, tables). <a class="rv__jump" href="#interaction">See it in the page ↓</a></p></div>
+          </div>
+          <div class="rv__prev"><div class="cmp"><div><div class="cmp__lbl">Not focused</div><div class="dis-row"><button class="btn" type="button" tabindex="-1">Save</button><span class="fld">Project name<b>AD4950 trial</b></span></div></div>
+ <div><div class="cmp__lbl">Focused (Tab key)</div><div class="dis-row"><button class="btn" type="button" tabindex="-1" style="box-shadow:var(--focus-ring)">Save</button><span class="fld" style="border-color:var(--brand-blue);box-shadow:var(--focus-ring)">Project name<b>AD4950 trial</b></span></div></div></div></div>
+        </article>
+        <article class="rv">
+          <div class="rv__txt">
+            <div class="rv__n">7</div>
+            <div><div class="rv__tok"><code>--text-page-title-mobile</code> <span class="pill pill--new">NEW v0.1</span></div><div class="rv__val">600 · 20 / 28 px</div><p>Phone page title. In a 390 px phone header with a back button and two actions (edit, more), the desktop 22 px title wraps a typical project name onto two lines; 20 px keeps it on one. Shown at real size. <a class="rv__jump" href="#type">See it in the page ↓</a></p></div>
+          </div>
+          <div class="rv__prev"><div class="cmp cmp--col"><div><div class="cmp__lbl">Desktop size 22 px: wraps</div><div class="ph-head"><span class="ph-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></span><span class="ph-title" style="font-size:22px;line-height:30px">ไทยโพลีเคม — AD4950 trial</span><span class="ph-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></span><span class="ph-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></span></div></div><div><div class="cmp__lbl">Accepted 20 px: one line</div><div class="ph-head"><span class="ph-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></span><span class="ph-title" style="font-size:20px;line-height:28px">ไทยโพลีเคม — AD4950 trial</span><span class="ph-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></span><span class="ph-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></span></div></div></div></div>
+        </article>
+        <article class="rv">
+          <div class="rv__txt">
+            <div class="rv__n">8</div>
+            <div><div class="rv__tok">Breakpoints <span class="pill pill--todo">your choice</span></div><div class="rv__val">&lt;600 · 600–1023 · ≥1024</div><p>Phone, tablet, desktop. Decided by you on 2026-12-04; listed for completeness. <a class="rv__jump" href="#breakpoints">See it in the page ↓</a></p></div>
+          </div>
+          <div class="rv__prev"><div class="bpbar"><div style="flex:600"><b>Phone</b>0–599</div><div style="flex:424"><b>Tablet</b>600–1023</div><div style="flex:476"><b>Desktop</b>1024 +</div></div><div class="bpdev"><span>iPhone 390</span><span>iPad portrait 820</span><span>iPad landscape 1180 · laptop</span></div></div>
+        </article>
+        <article class="rv">
+          <div class="rv__txt">
+            <div class="rv__n">9</div>
+            <div><div class="rv__tok"><code>--rail-width-compact</code> <span class="pill pill--new">NEW v0.1</span></div><div class="rv__val">64 px</div><p>The tablet navigation rail: icons only, labels as tooltips. Your choice; the 64 px width is the proposal. <a class="rv__jump" href="#breakpoints">See it in the page ↓</a></p></div>
+          </div>
+          <div class="rv__prev"><div class="rails"><div><div class="cmp__lbl">Tablet 64 px</div><div class="rail rail--c"><i></i><i></i><i></i><i></i><i></i></div></div><div><div class="cmp__lbl">Desktop 216 px</div><div class="rail rail--f"><span><i></i>My Tasks</span><span><i></i>Projects</span><span><i></i>Meetings</span><span><i></i>Accounts</span><span><i></i>Reports</span></div></div></div></div>
+        </article>
+        <article class="rv">
+          <div class="rv__txt">
+            <div class="rv__n">10</div>
+            <div><div class="rv__tok"><code>--header-height</code> · <code>--tabbar-height</code> <span class="pill pill--new">NEW v0.1</span></div><div class="rv__val">56 · 64 px</div><p>Phone top header and bottom tab bar. The tab bar fits 44 px touch targets, a label, and room for the iPhone home bar.</p></div>
+          </div>
+          <div class="rv__prev"><div class="hp"><div class="hp-phone"><div class="hp-head">My Tasks</div><div class="hp-body"><div class="mp-row"></div><div class="mp-row"></div></div><div class="hp-tab"><span><i class=on></i>Tasks</span><span><i></i>Projects</span><span><i></i>Meetings</span><span><i></i>Accounts</span><span><i></i>More</span></div></div>
+ <div class="hp-dims"><span style="height:28px">56</span><span class="hp-gap"></span><span style="height:32px">64</span></div></div><div class="cmp__lbl" style="margin-top:6px">Shown at half size</div></div>
+        </article>
+        <article class="rv">
+          <div class="rv__txt">
+            <div class="rv__n">11</div>
+            <div><div class="rv__tok"><code>--content-max</code> <span class="pill pill--new">NEW v0.1</span></div><div class="rv__val">1200 px</div><p>On wide monitors the content stops at 1200 px and centres, so table rows and lines of text don’t stretch too far to read.</p></div>
+          </div>
+          <div class="rv__prev"><div class="cmx"><div class="cmx-rail"></div><div class="cmx-main"><div class="cmx-content">content ≤ 1200</div></div></div><div class="cmp__lbl" style="margin-top:6px">27″ monitor, 2560 wide, scaled down</div></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ═════════════ COLOUR ═════════════ -->
+    <section class="ds" id="colour">
+      <div class="sec-head"><h2>Colour</h2><span class="sec-num">1.1</span></div>
+      <p class="lead">Navy and blue carry the brand. Everything else is cool grey. Red, amber and green are <b>signals</b>: they mean something, so they are never decoration.</p>
+
+      <h3>Brand</h3>
+      <div class="swatches" data-swatches="brand-navy:Nav rail, headers on dark|brand-navy-700:Rail hover, selected rail item|brand-blue:Primary buttons, links, focus, selected tab|brand-blue-hover:Primary button hover|rail-text:Text and icons on the navy rail"></div>
+
+      <h3>Ink &amp; surfaces</h3>
+      <div class="swatches" data-swatches="ink:All primary text|ink-muted:Meta text, labels, secondary values|ink-disabled:Disabled text and icons:p|surface-page:Page background|surface-card:Cards, panels, inputs|surface-subtle:Table header, hover row, inset areas|neutral-tag:Neutral tags and badges|border:Card and input borders|border-strong:Inputs at rest, emphasised dividers|divider:Row separators inside a card"></div>
+
+      <h3>Signals: tone · tint · border</h3>
+      <p>Each signal is a set of three: <b>tone</b> for text and icons, <b>tint</b> for fills, <b>border</b> for edges. Use the set together.</p>
+      <div class="tones">
+        <div class="tone" style="background:var(--red-tint);border-color:var(--red-border);color:var(--signal-red)"><b>Red: attention, error, destructive</b><span>Late tasks · quotations waiting &gt; 7 days · validation errors · Void / Lost confirmations</span><br><code>--signal-red</code> <code>--red-tint</code> <code>--red-border</code></div>
+        <div class="tone" style="background:var(--amber-tint);border-color:var(--amber-border);color:var(--warn-amber)"><b>Amber: warning, needs a look</b><span>Meeting "Not updated" · margin below 15% · draft quotation</span><br><code>--warn-amber</code> <code>--amber-tint</code> <code>--amber-border</code></div>
+        <div class="tone" style="background:var(--green-tint);border-color:var(--green-border);color:var(--success-green)"><b>Green: success, won</b><span>Project Won · task done · issued · saved toasts</span><br><code>--success-green</code> <code>--green-tint</code> <code>--green-border</code> <span class="pill pill--new">NEW v0.1 border</span></div>
+        <div class="tone" style="background:var(--blue-tint);border-color:var(--blue-border);color:var(--brand-blue)"><b>Blue: information, selected</b><span>Info banners · selected chip · count badges · auto follow-up marker</span><br><code>--brand-blue</code> <code>--blue-tint</code> <code>--blue-border</code></div>
+      </div>
+      <div class="note"><b>Rules.</b> Never use a signal colour to decorate. Never rely on colour alone: a Late task also says "2 days late"; a status badge always carries its word. Lost and Cancelled are <b>neutral</b> (grey), not red: they are outcomes, not alarms.</div>
+
+      <h3>Contrast (WCAG 2.1, computed)</h3>
+      <div class="scroll-x"><table class="t" id="contrast">
+        <thead><tr><th>Text</th><th>On</th><th>Sample</th><th>Ratio</th><th>Body text (4.5)</th><th>Use</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </section>
+
+    <!-- ═════════════ TYPOGRAPHY ═════════════ -->
+    <section class="ds" id="type">
+      <div class="sec-head"><h2>Typography</h2><span class="sec-num">1.2</span></div>
+      <p class="lead">One family for Thai and Latin, so mixed lines such as "Call K.Somchai เรื่อง AD4950" share one baseline and one x-height. Weights 400 / 500 / 600; 700 is loaded for strong emphasis only.</p>
+
+      <div class="note"><b>Decided 2026-12-05: IBM Plex Sans Thai</b> (kept from the prototype) after comparing six Thai fonts. The quotation PDF stays on Sarabun, a formal looped face for customer documents.</div>
+      <details class="fonts-considered">
+      <summary>Fonts considered (open to compare again)</summary>
+      <p>Six free Google fonts that set Thai and English well. Click a card to preview the whole page in that font; reloading returns to IBM Plex Sans Thai. Only <code>--font-sans</code> in the token source changes the decision.</p>
+      <div class="font-bar">
+        <span>Previewing: <b id="font-now">IBM Plex Sans Thai</b></span>
+        <button class="btn btn--light" type="button" id="font-reset">Back to current</button>
+      </div>
+      <div class="fonts" id="fonts" role="radiogroup" aria-label="Font"></div>
+      <div class="note"><b>Looped or loopless?</b> Traditional Thai letters have small loops (ห, ม, ล …). <b>Looped</b> fonts read as formal and are easier for long Thai text and older readers; <b>loopless</b> fonts read as modern and compact, closer to signage. Thai readers notice the difference immediately. Worth asking the people who will use the app daily.</div>
+      </details>
+
+      <h3>Text styles</h3>
+      <div id="specs"></div>
+      <div class="note"><b>No italics.</b> None of the candidate fonts has a true Thai italic, so the browser would fake one by slanting the letters, which looks broken in Thai. Emphasise with weight (500 / 600) instead.</div>
+      <div class="note"><b>Numbers</b> always use <code>font-variant-numeric: tabular-nums</code> so columns of money line up. Money is right-aligned in tables. <b>Thai</b> needs the full line height: never set a Thai-bearing style tighter than its token, or tone marks clip.</div>
+      <h3>Tabular numbers</h3>
+      <div class="scroll-x"><table class="t" style="max-width:420px">
+        <tbody>
+          <tr><td>Proportional</td><td style="text-align:right;font:var(--text-number);font-variant-numeric:proportional-nums">฿ 1,111,111.00<br>฿ 888,040.00</td></tr>
+          <tr><td>Tabular <b>(use this)</b></td><td style="text-align:right;font:var(--text-number)" class="nums">฿ 1,111,111.00<br>฿ 888,040.00</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <!-- ═════════════ SPACING ═════════════ -->
+    <section class="ds" id="spacing">
+      <div class="sec-head"><h2>Spacing</h2><span class="sec-num">1.3</span></div>
+      <p class="lead">A 4px base. Inside components use 4–16; between components 16–24; page padding 16 / 24 / 28 by breakpoint.</p>
+      <div id="spaces"></div>
+      <h3>Sizing</h3>
+      <div class="scroll-x"><table class="t">
+        <thead><tr><th>Token</th><th>Value</th><th>Rule</th></tr></thead>
+        <tbody>
+          <tr><td><code>--row-min</code></td><td class="mono">48px</td><td>Minimum height of a list row (task, project, meeting)</td></tr>
+          <tr><td><code>--tap-min</code></td><td class="mono">44px</td><td>Minimum touch target on phone and tablet. Desktop controls may be 36px</td></tr>
+          <tr><td><code>--rail-width</code></td><td class="mono">216px</td><td>Desktop nav rail</td></tr>
+          <tr><td><code>--rail-width-compact</code> <span class="pill pill--new">NEW v0.1</span></td><td class="mono">64px</td><td>Tablet icon rail</td></tr>
+          <tr><td><code>--header-height</code> <span class="pill pill--new">NEW v0.1</span></td><td class="mono">56px</td><td>Phone header</td></tr>
+          <tr><td><code>--tabbar-height</code> <span class="pill pill--new">NEW v0.1</span></td><td class="mono">64px</td><td>Phone bottom tab bar, plus <code>env(safe-area-inset-bottom)</code></td></tr>
+          <tr><td><code>--content-max</code> <span class="pill pill--new">NEW v0.1</span></td><td class="mono">1200px</td><td>Max width of page content on desktop</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <!-- ═════════════ RADIUS & ELEVATION ═════════════ -->
+    <section class="ds" id="radius">
+      <div class="sec-head"><h2>Radius &amp; elevation</h2><span class="sec-num">1.4</span></div>
+      <p class="lead">Flat by default. Cards sit on the page with a <b>1px border, no shadow</b>. Shadows are only for things that float above the page.</p>
+      <h3>Radius</h3>
+      <div class="box-stage"><div class="boxes">
+        <div class="box" style="border-radius:var(--radius-sm)"><b>--radius-sm · 3px</b>Tags, code</div>
+        <div class="box" style="border-radius:var(--radius-md)"><b>--radius-md · 4px</b>Buttons, inputs</div>
+        <div class="box" style="border-radius:var(--radius-lg)"><b>--radius-lg · 6px</b>Cards, panels, sheets</div>
+        <div class="box" style="border-radius:var(--radius-pill);height:40px;justify-content:center"><b>--radius-pill · 10px</b>Badges, chips</div>
+      </div></div>
+      <h3>Elevation <span class="pill pill--new">NEW v0.1 names</span></h3>
+      <div class="box-stage"><div class="boxes">
+        <div class="box" style="border:1px solid var(--border);border-radius:var(--radius-lg)"><b>none</b>Cards, panels (border only)</div>
+        <div class="box" style="border:0;border-radius:var(--radius-lg);box-shadow:var(--shadow-raised)"><b>--shadow-raised</b>Toast, sticky header on scroll</div>
+        <div class="box" style="border:0;border-radius:var(--radius-lg);box-shadow:var(--shadow-popover)"><b>--shadow-popover</b>Menus, autocomplete, pickers</div>
+        <div class="box" style="border:0;border-radius:var(--radius-lg) var(--radius-lg) 0 0;box-shadow:var(--shadow-sheet)"><b>--shadow-sheet</b>Bottom sheet, dialog</div>
+        <div class="box" style="border:0;box-shadow:var(--shadow-actionbar)"><b>--shadow-actionbar</b>Phone sticky action bar</div>
+      </div></div>
+    </section>
+
+    <!-- ═════════════ INTERACTION ═════════════ -->
+    <section class="ds" id="interaction">
+      <div class="sec-head"><h2>Interaction &amp; focus</h2><span class="sec-num">1.5</span></div>
+      <p class="lead">Press <kbd>Tab</kbd> through this section to see focus. Focus is always visible on keyboard focus and never shown on mouse click (<code>:focus-visible</code>).</p>
+      <div class="demo-row">
+        <button class="btn">Primary button</button>
+        <button class="btn btn--light">Secondary</button>
+        <input class="inp" placeholder="Input: focus me">
+        <a href="#interaction">A link</a>
+      </div>
+      <div class="scroll-x" style="margin-top:var(--space-4)"><table class="t">
+        <thead><tr><th>State</th><th>Rule</th></tr></thead>
+        <tbody>
+          <tr><td>Focus: buttons, links</td><td><code>outline: 2px solid var(--brand-blue); outline-offset: 2px</code> (prototype). Inside a clipped container use <code>--focus-ring</code> <span class="pill pill--new">NEW v0.1</span></td></tr>
+          <tr><td>Focus: inputs</td><td>Border turns <code>--brand-blue</code> + 2px <code>--blue-tint</code> outline (prototype)</td></tr>
+          <tr><td>Hover</td><td>Desktop only. Primary → <code>--brand-blue-hover</code>; secondary/ghost → <code>--blue-tint</code> fill; rows → <code>--surface-subtle</code>. Never the only cue: touch has no hover</td></tr>
+          <tr><td>Disabled</td><td><code>--ink-disabled</code> text, <code>--surface-subtle</code> fill, no hover, <code>cursor: not-allowed</code> <span class="pill pill--new">NEW v0.1</span></td></tr>
+          <tr><td>Read-only (no edit rights)</td><td>New from ADR-0053: edit controls are <b>removed</b>, not disabled. The record shows a small <span style="display:inline-flex;align-items:center;gap:4px;color:var(--ink-muted)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3"/></svg>Owned by Chayutpon</span> line so people know whom to ask. Specified fully in Components</td></tr>
+          <tr><td>Touch targets</td><td>Phone and tablet: every tappable thing is at least <code>--tap-min</code> 44 × 44, even when it looks smaller (pad the hit area)</td></tr>
+        </tbody>
+      </table></div>
+      <h3>Touch target</h3>
+      <div class="demo-row">
+        <div class="tapbox" title="44 × 44 hit area"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></div>
+        <span class="spec__meta">A 16px close icon inside its 44px hit area (dashed)</span>
+        <button class="btn btn--touch">44px button (phone / tablet)</button>
+        <button class="btn">36px button (desktop)</button>
+      </div>
+    </section>
+
+    <!-- ═════════════ ICONS ═════════════ -->
+    <section class="ds" id="icons">
+      <div class="sec-head"><h2>Icons</h2><span class="sec-num">1.6</span></div>
+      <p class="lead">Line icons on a 24 × 24 grid, <b>2px stroke</b>, round caps and joins, <code>currentColor</code>. The 23 below are the full set in <code>src/components/vcs/icon.tsx</code>. Add an icon here before adding it in code.</p>
+      <h3>Sizes</h3>
+      <div class="ic-sizes" id="sizes"></div>
+      <h3>Set</h3>
+      <div class="icons" id="iconset"></div>
+      <div class="note">Icons sit beside a text label. An icon alone (rail on tablet, icon buttons) must have an <code>aria-label</code> and a tooltip on desktop.</div>
+    </section>
+
+    <!-- ═════════════ BREAKPOINTS ═════════════ -->
+    <section class="ds" id="breakpoints">
+      <div class="sec-head"><h2>Breakpoints &amp; shell</h2><span class="sec-num">1.7</span></div>
+      <p class="lead">Three sizes, decided 2026-12-04. Mobile-first CSS: base styles are phone; <code>@media (min-width: 600px)</code> adds tablet; <code>@media (min-width: 1024px)</code> adds desktop. (This document reflows at the same widths, but its own navigation is simpler than the app shell shown below.)</p>
+      <div class="scroll-x"><table class="t bp-table">
+        <thead><tr><th>Size</th><th>Width</th><th>Typical device</th><th>Navigation</th><th>Content</th><th>Page padding</th></tr></thead>
+        <tbody>
+          <tr><td><b>Phone</b></td><td class="mono">&lt; 600</td><td>Phones, 360–430</td><td>Top header (56) + bottom tab bar (64)</td><td>One column. Sheets slide up from the bottom</td><td class="mono">16</td></tr>
+          <tr><td><b>Tablet</b></td><td class="mono">600–1023</td><td>iPad portrait, small laptops split-screen</td><td><b>Icon rail</b>, 64 wide, labels as tooltips</td><td>Two columns where they fit; else one. Sheets become centred dialogs</td><td class="mono">24</td></tr>
+          <tr><td><b>Desktop</b></td><td class="mono">≥ 1024</td><td>iPad landscape, laptops, monitors</td><td>Full rail, 216 wide, icon + label</td><td>Multi-column, max 1200. Dialogs; quotation builder is desktop-only</td><td class="mono">20 · 28 · 48 (top · sides · bottom)</td></tr>
+        </tbody>
+      </table></div>
+      <div class="note note--warn"><b>Touch on desktop widths.</b> iPad landscape lands in Desktop. Keep 44px targets for anything used on the move (task tick, Log meeting, tab bar items) at every size. Only dense desktop tables may use 36px rows.</div>
+      <h3>The shell at each size</h3>
+      <div class="frames">
+        <div>
+          <div class="dev dev--phone" aria-hidden="true">
+            <div class="m-head">My Tasks</div>
+            <div class="m-body">
+              <div class="card"><i class="lbl"></i><i class="r"></i><i class="r"></i></div>
+              <div class="card"><i class="lbl"></i><i></i><i></i><i></i></div>
+              <div class="card"><i class="lbl"></i><i></i></div>
+            </div>
+            <div class="m-tab"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+          </div>
+          <div class="frame__cap"><b>Phone</b> · &lt; 600<br>Header · one column · tab bar</div>
+        </div>
+        <div>
+          <div class="dev dev--tablet" aria-hidden="true">
+            <div class="rail rail--compact"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+            <div class="d-main"><div class="d-title"></div>
+              <div class="d-cols">
+                <div class="card"><i class="lbl"></i><i class="r"></i><i class="r"></i><i></i><i></i></div>
+                <div class="card"><i class="lbl"></i><i></i><i></i></div>
+              </div></div>
+          </div>
+          <div class="frame__cap"><b>Tablet</b> · 600–1023<br>Icon rail · two columns</div>
+        </div>
+        <div>
+          <div class="dev dev--desktop" aria-hidden="true">
+            <div class="rail rail--full"><b></b><i class="on"></i><i></i><i></i><i></i><i></i></div>
+            <div class="d-main"><div class="d-title"></div>
+              <div class="d-cols">
+                <div class="card" style="flex:2"><i class="lbl"></i><i class="r"></i><i class="r"></i><i></i><i></i><i></i></div>
+                <div class="card"><i class="lbl"></i><i></i><i></i><i></i></div>
+              </div></div>
+          </div>
+          <div class="frame__cap"><b>Desktop</b> · ≥ 1024<br>Full rail · multi-column</div>
+        </div>
+      </div>
+      <h3>Navigation items (all sizes)</h3>
+      <p>My Tasks · Projects · Meetings · Accounts · Reports, then Admin (managers only) at the bottom of the rail. On phone the tab bar holds the first four plus <b>More</b> (Reports, Admin, Search). Exact component specs come in Components.</p>
+    </section>
+
+    <!-- ═════════════ TOKEN SOURCE ═════════════ -->
+    <section class="ds" id="tokens">
+      <div class="sec-head"><h2>Token source</h2><span class="sec-num">1.8</span></div>
+      <p>The canonical <code>:root</code> block, read from this page's own stylesheet. Copy it into <code>src/components/vcs/vcs.css</code> after a change here.</p>
+      <button class="btn btn--light copy" type="button" id="copy">Copy</button>
+      <pre class="code" id="rootsrc"></pre>
+    </section>
+
+  </div></main>
+</div>
+
+<script>
+(function(){
+  var css = getComputedStyle(document.documentElement);
+  var v = function(n){ return css.getPropertyValue('--'+n).trim(); };
+  var PROPOSED = ['green-border','ink-disabled','scrim','space-5','space-8','space-9','rail-width-compact','header-height','tabbar-height','content-max','text-page-title-mobile','focus-ring'];
+
+  /* Swatches */
+  document.querySelectorAll('[data-swatches]').forEach(function(el){
+    el.innerHTML = el.dataset.swatches.split('|').map(function(row){
+      var p = row.split(':'), name = p[0], use = p[1], prop = PROPOSED.indexOf(name) > -1;
+      return '<div class="sw"><div class="sw__chip" style="background:var(--'+name+')"></div><div class="sw__body">'+
+        '<div class="sw__name">--'+name+'</div><div class="sw__hex">'+v(name)+'</div><div class="sw__use">'+use+'</div>'+
+        (prop ? '<span class="pill pill--new">NEW v0.1</span>' : '')+'</div></div>';
+    }).join('');
+  });
+
+  /* Contrast */
+  function rgb(hex){ hex = hex.replace('#',''); if(hex.length===3) hex = hex.split('').map(function(c){return c+c;}).join('');
+    return [0,2,4].map(function(i){ return parseInt(hex.substr(i,2),16)/255; }); }
+  function lum(hex){ var c = rgb(hex).map(function(x){ return x <= 0.03928 ? x/12.92 : Math.pow((x+0.055)/1.055, 2.4); });
+    return 0.2126*c[0] + 0.7152*c[1] + 0.0722*c[2]; }
+  function ratio(a,b){ var l1 = lum(a), l2 = lum(b); return (Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05); }
+  var pairs = [
+    ['ink','surface-card','Body text'],['ink-muted','surface-card','Meta text on cards'],['ink-muted','surface-page','Meta text on the page'],
+    ['brand-blue','surface-card','Links, secondary buttons'],['#ffffff','brand-blue','Primary button label'],['#ffffff','brand-navy','Rail, selected'],
+    ['rail-text','brand-navy','Rail items'],['signal-red','red-tint','Late, error'],['warn-amber','amber-tint','Warnings'],
+    ['success-green','green-tint','Won, done'],['brand-blue','blue-tint','Info, selected chip'],['ink-muted','neutral-tag','Neutral tag'],
+    ['ink-disabled','surface-card','Disabled (exempt)']
+  ];
+  var col = function(n){ return n.charAt(0)==='#' ? n : v(n); };
+  var lbl = function(n){ return n.charAt(0)==='#' ? 'white' : '--'+n; };
+  document.querySelector('#contrast tbody').innerHTML = pairs.map(function(p){
+    var r = ratio(col(p[0]), col(p[1])), ok = r >= 4.5, exempt = p[0]==='ink-disabled';
+    return '<tr><td><code>'+lbl(p[0])+'</code></td><td><code>'+lbl(p[1])+'</code></td>'+
+      '<td><span style="display:inline-block;padding:2px 8px;border-radius:3px;background:'+col(p[1])+';color:'+col(p[0])+';border:1px solid var(--border)">Aa ไทย 1,250</span></td>'+
+      '<td class="ratio">'+r.toFixed(2)+' : 1</td>'+
+      '<td>'+(exempt ? '<span class="pill pill--todo">exempt</span>' : ok ? '<span class="pill pill--done">AA pass</span>' : '<span class="pill pill--fail">fail</span>')+'</td>'+
+      '<td>'+p[2]+'</td></tr>';
+  }).join('');
+
+  /* Type specimens */
+  var specs = [
+    ['text-page-title','Page title','My Tasks · งานของฉัน'],
+    ['text-page-title-mobile','Page title, phone','Thai Poly Chem — AD4950 trial'],
+    ['text-section-label','Section label (uppercase)','LATE · เลยกำหนด (3)'],
+    ['text-row-title','Row title, desktop','Follow up reorder — บริษัท ไทยโพลีเคม จำกัด'],
+    ['text-row-title-mobile','Row title, phone','Call K.Somchai เรื่อง AD4950 spec'],
+    ['text-body','Body','Lead time 6–8 weeks after receipt of PO. ระยะเวลาส่งมอบ 6–8 สัปดาห์หลังได้รับใบสั่งซื้อ'],
+    ['text-meta','Meta','Bangkok Glass · Dispensing system — Line 3 · 2 days late'],
+    ['text-number','Number','฿ 1,217,703.00 · 47.2% · 13 ea']
+  ];
+  document.getElementById('specs').innerHTML = specs.map(function(s){
+    var val = v(s[0]), prop = PROPOSED.indexOf(s[0]) > -1;
+    var upper = s[0]==='text-section-label' ? ';text-transform:uppercase;letter-spacing:.06em;color:var(--ink-muted)' : '';
+    var num = s[0]==='text-number' ? ';font-variant-numeric:tabular-nums' : '';
+    return '<div class="spec"><div class="spec__meta"><b>--'+s[0]+'</b>'+s[1]+'<br>'+val.replace(/\s*(var\(--font-sans\)|"IBM Plex Sans Thai".*)$/,'')+
+      (prop ? '<br><span class="pill pill--new">NEW v0.1</span>' : '')+'</div>'+
+      '<div class="spec__sample" style="font:var(--'+s[0]+')'+upper+num+'">'+s[2]+'</div></div>';
+  }).join('');
+
+  /* Font options */
+  var FONTS = [
+    { name:'IBM Plex Sans Thai', kind:'Loopless · technical', note:'Current choice (from the prototype). Even rhythm, clear digits; pairs with IBM Plex Mono for codes.' },
+    { name:'IBM Plex Sans Thai Looped', kind:'Looped · technical', note:'Same family with traditional looped Thai. Keeps the Plex look but reads more formal in long Thai text.' },
+    { name:'Sarabun', kind:'Looped · classic', note:'Already used in the quotation PDF, so the app and the documents customers receive would match. Common in Thai government and business documents.' },
+    { name:'Noto Sans Thai', kind:'Loopless · neutral', note:"Google's default Thai. Very complete and neutral; least personality." },
+    { name:'Anuphan', kind:'Loopless · modern', note:'Slightly condensed. Fits more into dense tables and narrow phone rows.' },
+    { name:'Prompt', kind:'Loopless · geometric', note:'Round and bold, the most brand character. Wider, so long names wrap sooner.' }
+  ];
+  var DEFAULT_FONT = FONTS[0].name;
+  function fontStack(n){ return '"'+n+'", system-ui, sans-serif'; }
+  function applyFont(n){
+    if (n === DEFAULT_FONT) document.documentElement.style.removeProperty('--font-sans');
+    else document.documentElement.style.setProperty('--font-sans', fontStack(n));
+    document.getElementById('font-now').textContent = n + (n === DEFAULT_FONT ? ' (current)' : ' (preview)');
+    document.querySelectorAll('.fc').forEach(function(c){ c.setAttribute('aria-checked', c.dataset.font === n ? 'true' : 'false'); });
+  }
+  document.getElementById('fonts').innerHTML = FONTS.map(function(f){
+    var ff = 'font-family:'+fontStack(f.name).replace(/"/g,"'");
+    return '<button type="button" class="fc" role="radio" aria-checked="false" data-font="'+f.name+'">'+
+      '<span class="fc__head"><span><span class="fc__name">'+f.name+'</span><br><span class="fc__kind">'+f.kind+'</span></span>'+
+      (f.name === DEFAULT_FONT ? '<span class="pill pill--done">current</span>' : '')+'</span>'+
+      '<span style="'+ff+'" class="fc__title">My Tasks · งานของฉัน</span>'+
+      '<span style="'+ff+'" class="fc__row"><span><b>ติดตามการสั่งซื้อซ้ำ — บริษัท ไทยโพลีเคม จำกัด</b><small>Follow up reorder · AD4950 · K.Somchai</small></span><span class="fc__late">2 days late</span></span>'+
+      '<span style="'+ff+'" class="fc__body">ระยะเวลาส่งมอบ 6–8 สัปดาห์หลังได้รับใบสั่งซื้อ ห้ามล้มเหลว ผู้ใหญ่ฝึกฝน · Lead time 6–8 weeks after receipt of PO.</span>'+
+      '<span style="'+ff+'" class="fc__num"><span>QUO69054-R2</span><span>฿ 1,217,703.00</span></span>'+
+      '<span class="fc__note">'+f.note+'</span></button>';
+  }).join('');
+  document.getElementById('fonts').addEventListener('click', function(e){
+    var c = e.target.closest('.fc'); if (c) applyFont(c.dataset.font);
+  });
+  document.getElementById('font-reset').addEventListener('click', function(){ applyFont(DEFAULT_FONT); });
+  try { localStorage.removeItem('vcs-ds-font'); } catch(e) {}
+  applyFont(DEFAULT_FONT);
+  /* load the other candidates only when someone opens the comparison */
+  var fc = document.querySelector('.fonts-considered');
+  fc.addEventListener('toggle', function(){
+    if (!fc.open || fc.dataset.loaded) return; fc.dataset.loaded = '1';
+    var l = document.createElement('link'); l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?' + FONTS.slice(1).map(function(f){ return 'family=' + f.name.replace(/ /g,'+') + ':wght@400;500;600;700'; }).join('&') + '&display=swap';
+    document.head.appendChild(l);
+  });
+
+  /* Spacing */
+  var sp = [1,2,3,4,5,6,7,8,9];
+  document.getElementById('spaces').innerHTML = sp.map(function(i){
+    var n = 'space-'+i, val = v(n), prop = PROPOSED.indexOf(n) > -1;
+    return '<div class="bar-row"><code>--'+n+'</code><span class="mono">'+val+'</span><div><div class="bar'+(prop?' bar--proposed':'')+'" style="width:'+val+'"></div></div></div>';
+  }).join('') + '<p class="spec__meta" style="margin-top:8px">Striped = new in v0.1.</p>';
+
+  /* Icons (paths copied from src/components/vcs/icon.tsx) */
+  var P = {
+    chevron:'M9 6l6 6-6 6', back:'M15 6l-6 6 6 6', search:'M18 11a7 7 0 1 1-14 0a7 7 0 1 1 14 0zM20 20l-4-4',
+    check:'M5 12l5 5 9-10', plus:'M12 5v14M5 12h14', menu:'M4 6h16M4 12h16M4 18h16',
+    repeat:'M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4',
+    tasks:'M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2',
+    folder:'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+    calendar:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', edit:'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', x:'M6 6l12 12M18 6L6 18',
+    lock:'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3', camera:'M4 8h4l2-2h4l2 2h4v11H4zM15 13a3 3 0 1 1-6 0a3 3 0 1 1 6 0z',
+    alert:'M12 3l10 18H2zM12 10v4M12 17v.5', down:'M6 9l6 6 6-6', minus:'M5 12h14',
+    info:'M12 21a9 9 0 1 1 0-18a9 9 0 1 1 0 18zM12 11v6M12 7.5v.5',
+    phone:'M5 4h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z',
+    mail:'M3 6h18v12H3zM3 7l9 6 9-6', doc:'M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h6', flag:'M5 21V4h11l-2 4 2 4H5',
+    quote:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3'
+  };
+  var USE = {chevron:'Row → detail',back:'Phone header back',search:'Search field',check:'Done, tick',plus:'Add, new',menu:'More (phone)',
+    repeat:'Auto reorder follow-up',tasks:'My Tasks',folder:'Projects',calendar:'Meetings, dates',edit:'Edit',x:'Close, remove',
+    lock:'Read-only, internal',camera:'Photo upload',alert:'Warning',down:'Select, expand',minus:'Collapse, decrease',info:'Info banner',
+    phone:'Call, Accounts',mail:'Email',doc:'Documents',flag:'Status, milestone',quote:'Quotation'};
+  function svg(name,size){ return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+P[name]+'"/></svg>'; }
+  document.getElementById('iconset').innerHTML = Object.keys(P).map(function(k){
+    return '<div class="ic" title="'+USE[k]+'">'+svg(k,24)+'<code>'+k+'</code><span style="text-align:center">'+USE[k]+'</span></div>';
+  }).join('');
+  document.getElementById('sizes').innerHTML = [[16,'16 · inline with text, rows'],[20,'20 · buttons, tab bar'],[24,'24 · rail, phone header']].map(function(s){
+    return '<div>'+svg('folder',s[0])+'<span>'+s[1]+'</span></div>';
+  }).join('');
+
+  /* Scroll-spy: highlight the nav item for the section in view */
+  var ids = ['overview','review','colour','type','spacing','radius','interaction','icons','breakpoints','tokens'];
+  var navLinks = document.querySelectorAll('.side a[href^="#"]:not(.todo), .topnav a[href^="#"]');
+  var current = null;
+  function setActive(id){
+    if (id === current) return; current = id;
+    navLinks.forEach(function(a){
+      var on = a.getAttribute('href') === '#'+id;
+      a.classList.toggle('is-active', on);
+      if (on) a.setAttribute('aria-current','true'); else a.removeAttribute('aria-current');
+      if (on && a.parentElement.classList.contains('topnav')) {
+        var nav = a.parentElement, l = a.offsetLeft, r = l + a.offsetWidth;
+        if (l < nav.scrollLeft || r > nav.scrollLeft + nav.clientWidth) nav.scrollTo({ left: l - 16, behavior: 'smooth' });
+      }
+    });
+  }
+  function spy(){
+    var line = window.innerHeight * 0.3, pick = ids[0];
+    /* the last section whose top has passed the line wins */
+    ids.forEach(function(id){ var el = document.getElementById(id); if (el && el.getBoundingClientRect().top <= line) pick = id; });
+    /* at the very bottom, the last section wins even if it is short */
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) pick = ids[ids.length-1];
+    setActive(pick);
+  }
+  var ticking = false;
+  window.addEventListener('scroll', function(){ if (!ticking) { ticking = true; requestAnimationFrame(function(){ ticking = false; spy(); }); } }, { passive: true });
+  window.addEventListener('resize', spy);
+  spy();
+
+  /* Token source: print the first :root rule of this page */
+  var src = '';
+  for (var i = 0; i < document.styleSheets.length && !src; i++) {
+    try { var rules = document.styleSheets[i].cssRules;
+      for (var j = 0; j < rules.length; j++) { if (rules[j].selectorText === ':root') { src = rules[j].cssText; break; } }
+    } catch(e) {}
+  }
+  var pretty = src.replace(/\{\s*/, '{\n  ').replace(/;\s*/g, ';\n  ').replace(/\n  \}$/, '\n}').replace(/\s*\}$/, '\n}');
+  document.getElementById('rootsrc').textContent = pretty;
+  document.getElementById('copy').addEventListener('click', function(){
+    var b = this;
+    try { navigator.clipboard.writeText(pretty).then(function(){ b.textContent = 'Copied'; setTimeout(function(){ b.textContent = 'Copy'; }, 1500); }); }
+    catch(e) { b.textContent = 'Select and copy'; }
+  });
+})();
+</script>
+</body>
+</html>

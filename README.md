@@ -19,7 +19,7 @@ Built for a team of ~5 sales engineers. Phase 1 delivers project tracking, activ
 | [`docs/04-infrastructure.md`](docs/04-infrastructure.md) | Hosting, backups, security, operations |
 | [`docs/05-open-items.md`](docs/05-open-items.md) | **Every** open question and manual task, in one place |
 | [`docs/07-api.md`](docs/07-api.md) | Server API: every read and write the screens make, and who may edit what |
-| [`docs/ui-reference.html`](docs/ui-reference.html) | UI source of truth: screens, components, tokens. Built from [`docs/prototype/`](docs/prototype/) |
+| [`docs/design-system.html`](docs/design-system.html) | **UI master**: tokens, components, layout patterns at phone / tablet / desktop. Built from [`docs/prototype/`](docs/prototype/) |
 | [`docs/status.md`](docs/status.md) | What is built, what is next |
 | [`docs/decisions/`](docs/decisions/README.md) | Decision records (ADRs), with reasoning and rejected alternatives |
 | [`user-story/`](user-story/) | **Client source documents (2026-08-10)**, the original requirements |

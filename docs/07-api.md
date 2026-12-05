@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | v1.1 — [ADR-0052](decisions/0052-backend-aligned-to-phase-1-prototype.md) + owner answers [ADR-0053](decisions/0053-owner-answers-visibility-edit-rights-scope.md) |
 | **Last updated** | 2026-12-03 |
-| **Reads from** | [Data model v1.3](02-data-model.md), [Tech stack](03-tech-stack.md) §5–7, [UI reference](ui-reference.html) and the Phase 1 prototype ([`prototype/`](prototype/)) |
+| **Reads from** | [Data model v1.3](02-data-model.md), [Tech stack](03-tech-stack.md) §5–7, [Design system](design-system.html) and the Phase 1 prototype ([`prototype/`](prototype/)) |
 | **Covers** | Every read and write the Phase 1 screens make |
 
 ---

@@ -2,12 +2,12 @@
 
 | | |
 |---|---|
-| **Status** | v2.0 — principles and flow rules only. **Screens live in [`ui-reference.html`](ui-reference.html)** (from the Phase 1 prototype, [`prototype/`](prototype/)) |
+| **Status** | v2.0 — principles and flow rules only. **Look and layout live in [`design-system.html`](design-system.html)**; the original screens are in [`prototype/`](prototype/) |
 | **Last updated** | 2026-12-03 |
 | **Reads from** | [Product concept](00-product-concept.md), [decision log](decisions/README.md) |
 | **Read with** | [`07-api.md`](07-api.md) for the exact reads and writes behind each flow |
 
-> v1.x of this file had ASCII wireframes drawn before the prototype existed. They disagreed with the prototype, so they were removed on 2026-12-03 (git history keeps them). This file now holds **why** each flow works the way it does. **What it looks like** is the UI reference. **What it calls** is the API doc.
+> v1.x of this file had ASCII wireframes drawn before the prototype existed. They disagreed with the prototype, so they were removed on 2026-12-03 (git history keeps them). This file now holds **why** each flow works the way it does. **What it looks like** is the [design system](design-system.html) and the [prototype](prototype/). **What it calls** is the API doc.
 
 > Terminology: **Project**, not Opportunity. Progress is a **percentage** shown with its stage label ([ADR-0053](decisions/0053-owner-answers-visibility-edit-rights-scope.md) §7); Status is **Open / Won / Lost**, set by hand ([ADR-0028](decisions/0028-progress-and-status-are-independent.md), [ADR-0046](decisions/0046-client-answers-quotation-and-project-model.md)).
 

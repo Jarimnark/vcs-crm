@@ -1,6 +1,6 @@
 # Prototype reference — extracted from [`prototype/vcs-crm-ds-prototype.html`](prototype/vcs-crm-ds-prototype.html)
 
-> **Interim.** To be absorbed into `ui-reference.html` (see [`status.md`](status.md) §0, item 9), then deleted. Until then: source of truth is the prototype file and [`07-api.md`](07-api.md). Where the prototype disagrees with [ADR-0053](decisions/0053-owner-answers-visibility-edit-rights-scope.md) (expense step, meeting scope, required account on meetings), the ADR wins.
+> **Interim.** Being absorbed into [`design-system.html`](design-system.html); delete this file once its Components section is done. Until then: source of truth is the prototype file and [`07-api.md`](07-api.md). Where the prototype disagrees with [ADR-0053](decisions/0053-owner-answers-visibility-edit-rights-scope.md) (expense step, meeting scope, required account on meetings), the ADR wins.
 
 ## Pages in the artifact (14 boards, in page_order)
 
@@ -69,4 +69,4 @@ CSS class prefix is `.vcs-`. The desktop shell wraps everything in `<div class="
 
 ## Page skeletons
 
-The page templates extracted during the November review were saved to `/tmp` and are gone. Open the prototype file directly; `ui-reference.html` will carry the per-screen field order, labels and action placement.
+The page templates extracted during the November review were saved to `/tmp` and are gone. Open the prototype file directly; [`design-system.html`](design-system.html) will carry the per-screen field order, labels and action placement.

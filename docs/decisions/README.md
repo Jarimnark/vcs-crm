@@ -77,9 +77,10 @@ The condition that should make us reopen this.
 | [0045](0045-phase-1-scaffold.md) | The Phase 1 scaffold — DAL over RLS, Vitest, Flask, vendored Sarabun | Accepted | 2026-08-15 | Implementation |
 | [0046](0046-client-answers-quotation-and-project-model.md) | Client answers: T&C page 2, dual-entry discount, manual status, no progress labels | Accepted | 2026-08-22 | Domain model / Product |
 | [0047](0047-quotation-counter-forward-reseed.md) | Quotation counter — seeded once, forward-only manual re-seed (the "700XX next year" answer) | Accepted | 2026-08-22 | Domain model / Implementation |
-| 0048–0051 | *Design-system and prototype records (the clickable Phase 1 prototype, its review rounds). **To be written**: they were made in the prototype session and never filed. [`docs/ui-reference.html`](../ui-reference.html) will carry the design system they describe* | ⏳ Missing | 2026-11 | Product / UI |
+| 0048–0051 | *Design-system and prototype records (the clickable Phase 1 prototype, its review rounds). **To be written**: they were made in the prototype session and never filed. [`docs/design-system.html`](../design-system.html) now carries the design system they describe* | ⏳ Missing | 2026-11 | Product / UI |
 | [0052](0052-backend-aligned-to-phase-1-prototype.md) | Backend aligned to the Phase 1 prototype — data model v1.2 and the server API (`07-api.md`) | Accepted 2026-12-03 — amended by [0053](0053-owner-answers-visibility-edit-rights-scope.md) | 2026-11-22 | Domain model / Implementation |
 | [0053](0053-owner-answers-visibility-edit-rights-scope.md) | **Owner answers:** read flat, edit by owner + manager · project number · audit log · meetings keep visit type · expenses out of Phase 1 · later data import | Accepted | 2026-12-03 | Product / Domain model / Security |
+| [0054](0054-design-system-html-is-the-ui-master.md) | `docs/design-system.html` is the UI master; breakpoints <600 / 600–1023 / ≥1024; tablet icon rail | Accepted | 2026-12-05 | Product / UI |
 
 **Earlier records (2026-07-29).** Kept in full — the reversals are part of the context.
 

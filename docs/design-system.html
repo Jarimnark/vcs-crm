@@ -23,6 +23,7 @@
   --blue-tint:#e3eaf5;    --blue-border:#a9bedf;
   --signal-red:#c8102e;   --red-tint:#fdf1f1;     --red-border:#f0c2c4;
   --warn-amber:#b45309;   --amber-tint:#fef4e2;   --amber-border:#f3d19e;
+  --signal-red-hover:#a30d25;                                    /* new v0.2 */
   --success-green:#1e7a46;--green-tint:#e6f4ec;   --green-border:#b4dcc4; /* new v0.1 */
   /* Surfaces, borders, ink */
   --surface-page:#f3f5f8; --surface-card:#ffffff; --surface-subtle:#f6f8fb;
@@ -147,6 +148,106 @@ table.t{width:100%;border-collapse:collapse;font:var(--text-body)}
 @media (max-width:599px){ .spec{grid-template-columns:1fr} }
 .nums{font-variant-numeric:tabular-nums}
 
+/* ═══ COMPONENTS (class names match src/components/vcs/vcs.css) ═══ */
+.comp{border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--surface-card);margin:var(--space-4) 0;overflow:hidden}
+.comp__head{display:flex;justify-content:space-between;align-items:center;gap:var(--space-3);flex-wrap:wrap;padding:var(--space-3) var(--space-4);border-bottom:1px solid var(--divider)}
+.comp__head b{font:var(--text-row-title)}
+.comp__head code{color:var(--ink-muted)}
+.comp__body{padding:var(--space-4)}
+.stage{background:var(--surface-page);border-radius:var(--radius-md);padding:var(--space-4);display:flex;flex-wrap:wrap;gap:var(--space-3);align-items:center}
+.stage--dark{background:var(--brand-navy)}
+.smx{width:100%;border-collapse:collapse;font:var(--text-meta)}
+.smx th{font:var(--text-section-label);text-transform:uppercase;letter-spacing:.05em;color:var(--ink-muted);text-align:left;padding:6px 8px;white-space:nowrap}
+.smx td{padding:8px;border-top:1px solid var(--divider);vertical-align:middle;white-space:nowrap}
+.smx td:first-child{color:var(--ink-muted);font-weight:500}
+.chg{border:1px solid var(--amber-border);background:var(--amber-tint);border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);margin:var(--space-4) 0;font:var(--text-body)}
+.chg b{color:var(--warn-amber)}
+.chg ul{margin:6px 0 0;padding-left:20px}
+.chg li{margin:2px 0}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-3);margin-top:var(--space-3)}
+@media (max-width:599px){ .dos{grid-template-columns:1fr} }
+.do,.dont{border-radius:var(--radius-md);padding:var(--space-3);border-top:3px solid}
+.do{background:var(--green-tint);border-color:var(--success-green)}
+.dont{background:var(--red-tint);border-color:var(--signal-red)}
+.do > b,.dont > b{display:block;font:var(--text-section-label);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px}
+.do > b{color:var(--success-green)} .dont > b{color:var(--signal-red)}
+.do .stage,.dont .stage{background:var(--surface-card)}
+
+/* Button */
+.vcs-btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);height:36px;padding:0 14px;border-radius:var(--radius-md);border:1px solid transparent;font:600 14px/1 var(--font-sans);cursor:pointer;text-decoration:none;box-sizing:border-box;white-space:nowrap;transition:background-color .12s,border-color .12s,color .12s}
+.vcs-btn--lg{height:48px;padding:0 20px;font-size:16px}
+.vcs-btn--block{display:flex;width:100%}
+.vcs-btn--primary{background:var(--brand-blue);color:#fff}
+.vcs-btn--primary:hover,.vcs-btn--primary.is-hover{background:var(--brand-blue-hover);color:#fff}
+.vcs-btn--primary:active,.vcs-btn--primary.is-active{background:var(--brand-navy)}
+.vcs-btn--secondary{background:var(--surface-card);border-color:var(--border-strong);color:var(--ink)}
+.vcs-btn--secondary:hover,.vcs-btn--secondary.is-hover{border-color:var(--brand-blue);color:var(--brand-blue)}
+.vcs-btn--secondary:active,.vcs-btn--secondary.is-active{background:var(--blue-tint);border-color:var(--brand-blue);color:var(--brand-blue)}
+.vcs-btn--ghost{background:transparent;color:var(--brand-blue)}
+.vcs-btn--ghost:hover,.vcs-btn--ghost.is-hover{background:var(--blue-tint)}
+.vcs-btn--ghost:active,.vcs-btn--ghost.is-active{background:var(--blue-border)}
+.vcs-btn--danger{background:var(--signal-red);color:#fff}
+.vcs-btn--danger:hover,.vcs-btn--danger.is-hover{background:var(--signal-red-hover);color:#fff}
+.vcs-btn--danger:active,.vcs-btn--danger.is-active{background:#7f0a1d}
+.vcs-btn:focus-visible,.vcs-btn.is-focus{outline:2px solid var(--brand-blue);outline-offset:2px}
+.vcs-btn--danger:focus-visible,.vcs-btn--danger.is-focus{outline-color:var(--signal-red)}
+.vcs-btn:disabled,.vcs-btn[aria-disabled="true"]{background:var(--neutral-tag);border-color:transparent;color:var(--ink-disabled);cursor:not-allowed}
+.vcs-btn--ghost:disabled{background:transparent}
+.vcs-btn[aria-busy="true"]{cursor:progress}
+.vcs-btn[aria-busy="true"].vcs-btn--primary{background:var(--brand-blue-hover);color:#fff}
+.vcs-btn[aria-busy="true"].vcs-btn--secondary{background:var(--surface-card);color:var(--ink-muted);border-color:var(--border-strong)}
+.vcs-spin{width:16px;height:16px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:vcs-spin .7s linear infinite;flex:none}
+@keyframes vcs-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){ .vcs-spin{animation-duration:2s} }
+/* phone: every button is at least a touch target */
+@media (max-width:599px){ .vcs-btn{min-height:var(--tap-min)} }
+.vcs-btn.force-phone{min-height:var(--tap-min)}
+
+/* Icon button */
+.vcs-iconbtn{display:inline-flex;align-items:center;justify-content:center;width:var(--tap-min);height:var(--tap-min);border:0;border-radius:var(--radius-md);background:transparent;color:var(--brand-blue);cursor:pointer;position:relative;flex:none}
+.vcs-iconbtn:hover,.vcs-iconbtn.is-hover{background:var(--blue-tint)}
+.vcs-iconbtn:active,.vcs-iconbtn.is-active{background:var(--blue-border)}
+.vcs-iconbtn:focus-visible,.vcs-iconbtn.is-focus{outline:2px solid var(--brand-blue);outline-offset:2px}
+.vcs-iconbtn:disabled{color:var(--ink-disabled);background:transparent;cursor:not-allowed}
+.vcs-iconbtn--dark{color:#fff}
+.vcs-iconbtn--dark:hover,.vcs-iconbtn--dark.is-hover{background:var(--brand-navy-700)}
+.vcs-iconbtn--dark:active,.vcs-iconbtn--dark.is-active{background:var(--brand-blue)}
+.vcs-iconbtn--dark:focus-visible,.vcs-iconbtn--dark.is-focus{outline-color:#fff}
+.vcs-iconbtn--dark:disabled{color:var(--rail-text);opacity:.4}
+.vcs-iconbtn--muted{color:var(--ink-muted)}
+/* Tooltip (desktop only: hover/focus) */
+.vcs-tip{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:var(--brand-navy);color:#fff;font:500 12px/16px var(--font-sans);padding:4px 8px;border-radius:var(--radius-md);white-space:nowrap;box-shadow:var(--shadow-popover);pointer-events:none;opacity:0;transition:opacity .12s .4s}
+.vcs-iconbtn:hover .vcs-tip,.vcs-iconbtn:focus-visible .vcs-tip,.vcs-tip.is-shown{opacity:1}
+@media (hover:none){ .vcs-tip{display:none} }
+
+/* Links */
+.vcs-link{color:var(--brand-blue);text-decoration:none;font-weight:500;border-radius:2px}
+.vcs-link:hover,.vcs-link.is-hover{color:var(--brand-blue-hover);text-decoration:underline;text-underline-offset:3px}
+.vcs-link:focus-visible,.vcs-link.is-focus{outline:2px solid var(--brand-blue);outline-offset:2px}
+.vcs-link--more{display:inline-flex;align-items:center;gap:2px;font:var(--text-meta);font-weight:600}
+.vcs-link--file{display:inline-flex;align-items:center;gap:6px}
+
+/* Quick create */
+.qc-wrap{position:relative;display:inline-block}
+.vcs-menu{position:absolute;top:calc(100% + 6px);left:0;z-index:5;min-width:290px;background:var(--surface-card);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-popover);padding:6px;display:none}
+.vcs-menu.is-open{display:block}
+.vcs-menu__item{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:6px 10px;border-radius:var(--radius-md);cursor:pointer;color:var(--ink);font:var(--text-body)}
+.vcs-menu__item svg{color:var(--brand-blue);flex:none}
+.vcs-menu__item small{display:block;color:var(--ink-muted);font:var(--text-meta)}
+.vcs-menu__item:hover,.vcs-menu__item:focus-visible{background:var(--blue-tint)}
+.vcs-menu__item:focus-visible{outline:2px solid var(--brand-blue);outline-offset:-2px}
+.vcs-menu__sep{height:1px;background:var(--divider);margin:6px 4px}
+.vcs-menu__hint{font:var(--text-meta);color:var(--ink-muted);padding:4px 10px 2px}
+.rail-demo{background:var(--brand-navy);border-radius:var(--radius-md);padding:12px;width:216px;box-sizing:border-box}
+.qc-phone{width:300px;max-width:100%;height:440px;border:1px solid var(--border-strong);border-radius:14px;overflow:hidden;position:relative;background:var(--surface-page);flex:none}
+.qc-phone .vcs-mhead{height:var(--header-height);background:var(--brand-navy);color:#fff;display:flex;align-items:center;gap:4px;padding:0 6px}
+.qc-phone .vcs-mhead h4{flex:1;margin:0;font:var(--text-page-title-mobile);font-size:18px}
+.qc-phone .mp-scrim{position:absolute;inset:0;background:var(--scrim)}
+.vcs-sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surface-card);border-radius:14px 14px 0 0;box-shadow:var(--shadow-sheet);padding:8px 8px 16px}
+.vcs-sheet__grab{width:36px;height:4px;border-radius:2px;background:var(--border-strong);margin:0 auto 8px}
+.vcs-sheet__title{font:600 16px/22px var(--font-sans);padding:4px 10px 8px}
+
+.cap{font:var(--text-meta);color:var(--ink-muted);margin:8px 0 0}
 /* Review cards */
 .rvs{display:flex;flex-direction:column;gap:var(--space-3)}
 .rv{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:var(--space-5);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-4);background:var(--surface-card)}
@@ -309,13 +410,13 @@ pre.code{background:var(--brand-navy);color:#dfe7f3;border-radius:var(--radius-l
 </head>
 <body>
 <nav class="topnav" aria-label="Sections">
-  <a href="#overview">Overview</a><a href="#review">Review</a><a href="#colour">Colour</a><a href="#type">Type</a><a href="#spacing">Spacing</a><a href="#radius">Radius &amp; elevation</a><a href="#interaction">Interaction</a><a href="#icons">Icons</a><a href="#breakpoints">Breakpoints</a><a href="#tokens">Token source</a>
+  <a href="#overview">Overview</a><a href="#review">Review</a><a href="#colour">Colour</a><a href="#type">Type</a><a href="#spacing">Spacing</a><a href="#radius">Radius &amp; elevation</a><a href="#interaction">Interaction</a><a href="#icons">Icons</a><a href="#breakpoints">Breakpoints</a><a href="#tokens">Token source</a><a href="#actions">Actions</a>
 </nav>
 <div class="layout">
   <aside class="side" aria-label="Sections">
     <div class="side__brand">VCS CRM<small>Design system · v0.1</small></div>
     <a href="#overview">Overview</a>
-    <a href="#review">Review: proposed</a>
+    <a href="#review">Review: v0.1 values</a>
     <div class="side__group">1 · Foundations</div>
     <a href="#colour">Colour</a>
     <a href="#type">Typography</a>
@@ -326,7 +427,11 @@ pre.code{background:var(--brand-navy);color:#dfe7f3;border-radius:var(--radius-l
     <a href="#breakpoints">Breakpoints &amp; shell</a>
     <a href="#tokens">Token source</a>
     <div class="side__group">2 · Components</div>
-    <a class="todo" href="#overview">Next step</a>
+    <a href="#actions">Actions</a>
+    <a class="todo" href="#overview">Form inputs</a>
+    <a class="todo" href="#overview">Status &amp; feedback</a>
+    <a class="todo" href="#overview">Data display</a>
+    <a class="todo" href="#overview">Navigation</a>
     <div class="side__group">3 · Layout patterns</div>
     <a class="todo" href="#overview">After components</a>
   </aside>
@@ -339,7 +444,7 @@ pre.code{background:var(--brand-navy);color:#dfe7f3;border-radius:var(--radius-l
       <p class="lead">The UI master for the VCS CRM. <b>Change the design here first</b>; <code>src/components/vcs/vcs.css</code> and the React components follow it. Built from the Phase 1 prototype (<a href="prototype/vcs-crm-ds-prototype.html">prototype/</a>) and corrected to current decisions (<a href="decisions/0053-owner-answers-visibility-edit-rights-scope.md">ADR-0053</a>).</p>
       <div class="status-grid">
         <div class="status-card"><b>1 · Foundations</b><span class="pill pill--done">Accepted 2026-12-05</span></div>
-        <div class="status-card"><b>2 · Components</b><span class="pill pill--todo">Not started</span></div>
+        <div class="status-card"><b>2 · Components</b><span class="pill pill--proposed">In progress: 1 of 5 groups accepted</span></div>
         <div class="status-card"><b>3 · Layout patterns</b><span class="pill pill--todo">Not started</span></div>
       </div>
       <div class="note">
@@ -639,6 +744,126 @@ pre.code{background:var(--brand-navy);color:#dfe7f3;border-radius:var(--radius-l
       <pre class="code" id="rootsrc"></pre>
     </section>
 
+    <!-- ═════════════ 2.1 ACTIONS ═════════════ -->
+    <section class="ds" id="actions">
+      <div class="sec-head"><h2>Actions</h2><span class="sec-num">2.1 · <span class="pill pill--done">Accepted 2026-12-05</span></span></div>
+      <p class="lead">Buttons, icon buttons, links and the <b>+ New</b> quick-create menu. Class names match <code>src/components/vcs/vcs.css</code>, so the CSS here can be copied as it is. Hover the live examples; the state tables force each state so you can compare them side by side.</p>
+
+      <div class="chg"><b>Changes from the current code</b> (accepted 2026-12-05; to be applied to <code>vcs.css</code>):
+        <ul>
+          <li><b>Disabled</b> buttons: grey fill + <code>--ink-disabled</code> text, instead of the whole button at 50% opacity (a faded blue button still looks clickable).</li>
+          <li><b>Pressed</b> state and a <b>Loading</b> state (spinner + "Saving…", button locked so a double tap cannot submit twice). Neither exists today.</li>
+          <li><b>Danger hover</b> gets its own darker red, new token <code>--signal-red-hover</code> #a30d25.</li>
+          <li><b>Phone:</b> below 600 px every button is at least 44 px tall (today 36 px buttons appear in phone forms).</li>
+          <li><b>Icon buttons on light backgrounds</b> are blue with a blue-tint hover; today the base class hovers navy, which only works on the dark header.</li>
+          <li><b>Links</b> underline on hover; <b>tooltips</b> for icon-only buttons on desktop.</li>
+          <li><b>+ New</b> quick-create menu: in the flows doc but not built.</li>
+        </ul>
+      </div>
+
+      <!-- Buttons -->
+      <div class="comp">
+        <div class="comp__head"><b>Button</b><code>&lt;Button variant size icon block&gt; · .vcs-btn</code></div>
+        <div class="comp__body">
+          <h3 style="margin-top:0">Variants, live</h3>
+          <div class="stage">
+            <button type="button" class="vcs-btn vcs-btn--primary " >Issue quotation</button><button type="button" class="vcs-btn vcs-btn--secondary " >Revise</button><button type="button" class="vcs-btn vcs-btn--ghost " ><i data-i="plus:16"></i>Add line</button><button type="button" class="vcs-btn vcs-btn--danger " >Void quotation</button>
+          </div>
+          <table class="t" style="margin-top:var(--space-3)"><tbody>
+            <tr><td><b>Primary</b></td><td>The one main action of a screen, sheet or dialog: Save, Issue quotation, Log meeting. <b>At most one per area.</b></td></tr>
+            <tr><td><b>Secondary</b></td><td>Other real actions next to a primary: Cancel, Revise, Preview PDF, Export CSV.</td></tr>
+            <tr><td><b>Ghost</b></td><td>Light actions inside content: Undo in a toast, Add line, Show more, Edit in a section header.</td></tr>
+            <tr><td><b>Danger</b></td><td>Only for the confirm button of something irreversible: Void, Mark lost, Delete. Never the first button you see; the screen shows a secondary "Void…" which opens the confirmation.</td></tr>
+          </tbody></table>
+
+          <h3>States</h3>
+          <div class="scroll-x"><table class="smx">
+            <thead><tr><th></th><th>Default</th><th>Hover</th><th>Pressed</th><th>Focus (keyboard)</th><th>Disabled</th><th>Loading</th></tr></thead>
+            <tbody><tr><td>primary</td><td><button type="button" class="vcs-btn vcs-btn--primary " >Save</button></td><td><button type="button" class="vcs-btn vcs-btn--primary is-hover" >Save</button></td><td><button type="button" class="vcs-btn vcs-btn--primary is-active" >Save</button></td><td><button type="button" class="vcs-btn vcs-btn--primary is-focus" >Save</button></td><td><button type="button" class="vcs-btn vcs-btn--primary " disabled>Save</button></td><td><button type="button" class="vcs-btn vcs-btn--primary " aria-busy="true"><span class=vcs-spin></span>Saving…</button></td></tr><tr><td>secondary</td><td><button type="button" class="vcs-btn vcs-btn--secondary " >Cancel</button></td><td><button type="button" class="vcs-btn vcs-btn--secondary is-hover" >Cancel</button></td><td><button type="button" class="vcs-btn vcs-btn--secondary is-active" >Cancel</button></td><td><button type="button" class="vcs-btn vcs-btn--secondary is-focus" >Cancel</button></td><td><button type="button" class="vcs-btn vcs-btn--secondary " disabled>Cancel</button></td><td><button type="button" class="vcs-btn vcs-btn--secondary " aria-busy="true"><span class=vcs-spin></span>Saving…</button></td></tr><tr><td>ghost</td><td><button type="button" class="vcs-btn vcs-btn--ghost " >Undo</button></td><td><button type="button" class="vcs-btn vcs-btn--ghost is-hover" >Undo</button></td><td><button type="button" class="vcs-btn vcs-btn--ghost is-active" >Undo</button></td><td><button type="button" class="vcs-btn vcs-btn--ghost is-focus" >Undo</button></td><td><button type="button" class="vcs-btn vcs-btn--ghost " disabled>Undo</button></td><td>—</td></tr><tr><td>danger</td><td><button type="button" class="vcs-btn vcs-btn--danger " >Void</button></td><td><button type="button" class="vcs-btn vcs-btn--danger is-hover" >Void</button></td><td><button type="button" class="vcs-btn vcs-btn--danger is-active" >Void</button></td><td><button type="button" class="vcs-btn vcs-btn--danger is-focus" >Void</button></td><td><button type="button" class="vcs-btn vcs-btn--danger " disabled>Void</button></td><td><button type="button" class="vcs-btn vcs-btn--danger " aria-busy="true"><span class=vcs-spin></span>Voiding…</button></td></tr></tbody>
+          </table></div>
+          <p class="cap">Disabled means "not possible yet" and should say why nearby (e.g. "Add an address to issue"). If the user may not do it at all (not the owner), the button is <b>not shown</b> (ADR-0053).</p>
+
+          <h3>Sizes</h3>
+          <div class="stage" style="align-items:flex-end">
+            <div><button type="button" class="vcs-btn vcs-btn--primary " >Save</button><div class="spec__meta">md · 36 · desktop, tablet</div></div>
+            <div><button type="button" class="vcs-btn vcs-btn--primary force-phone" >Save</button><div class="spec__meta">md on phone · min 44</div></div>
+            <div><button type="button" class="vcs-btn vcs-btn--primary vcs-btn--lg" >Log meeting</button><div class="spec__meta">lg · 48 · phone sheet footer</div></div>
+            <div><button type="button" class="vcs-btn vcs-btn--secondary " ><i data-i="down:16"></i>Export CSV</button><div class="spec__meta">with icon · 16 px, before the label</div></div>
+          </div>
+
+          <h3>Placement</h3>
+          <div class="dos">
+            <div class="do"><b>Desktop dialog: right-aligned, primary last</b><div class="stage" style="justify-content:flex-end"><button type="button" class="vcs-btn vcs-btn--secondary " >Cancel</button><button type="button" class="vcs-btn vcs-btn--primary " >Issue quotation</button></div></div>
+            <div class="do"><b>Phone sheet: full-width primary at the bottom</b><div class="stage" style="flex-direction:column;align-items:stretch"><button type="button" class="vcs-btn vcs-btn--primary vcs-btn--lg vcs-btn--block" >Save meeting</button><button type="button" class="vcs-btn vcs-btn--ghost vcs-btn--block force-phone" >Cancel</button></div></div>
+            <div class="do"><b>Label = verb + thing</b><div class="stage"><button type="button" class="vcs-btn vcs-btn--primary " >Issue quotation</button><button type="button" class="vcs-btn vcs-btn--secondary " >Mark as won</button></div></div>
+            <div class="dont"><b>Vague labels, two primaries</b><div class="stage"><button type="button" class="vcs-btn vcs-btn--primary " >OK</button><button type="button" class="vcs-btn vcs-btn--primary " >Submit</button></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Icon buttons -->
+      <div class="comp">
+        <div class="comp__head"><b>Icon button</b><code>.vcs-iconbtn · .vcs-iconbtn--dark</code></div>
+        <div class="comp__body">
+          <p style="margin-top:0">A 44 × 44 touch area around a 20 px icon (22 px in the phone header). <b>Always</b> has an <code>aria-label</code>; on desktop the same text shows as a tooltip after a short delay. Hover the live ones:</p>
+          <div class="stage" style="padding-top:36px">
+            <button type="button" class="vcs-iconbtn " aria-label="Edit project" ><i data-i="edit:20"></i><span class="vcs-tip">Edit project</span></button><button type="button" class="vcs-iconbtn " aria-label="Call K.Somchai" ><i data-i="phone:20"></i><span class="vcs-tip">Call K.Somchai</span></button><button type="button" class="vcs-iconbtn " aria-label="Close" ><i data-i="x:20"></i><span class="vcs-tip">Close</span></button><button type="button" class="vcs-iconbtn " aria-label="Download PDF" ><i data-i="down:20"></i><span class="vcs-tip">Download PDF</span></button>
+            <span style="flex:1"></span>
+            <span class="stage--dark" style="display:inline-flex;gap:4px;padding:6px;border-radius:6px"><button type="button" class="vcs-iconbtn vcs-iconbtn--dark" aria-label="Back" ><i data-i="back:22"></i><span class="vcs-tip">Back</span></button><button type="button" class="vcs-iconbtn vcs-iconbtn--dark" aria-label="Search" ><i data-i="search:22"></i><span class="vcs-tip">Search</span></button><button type="button" class="vcs-iconbtn vcs-iconbtn--dark" aria-label="New" ><i data-i="plus:22"></i><span class="vcs-tip">New</span></button></span>
+          </div>
+          <h3>States</h3>
+          <div class="scroll-x"><table class="smx">
+            <thead><tr><th></th><th>Default</th><th>Hover</th><th>Pressed</th><th>Focus</th><th>Disabled</th></tr></thead>
+            <tbody><tr><td>on light</td><td><button type="button" class="vcs-iconbtn " aria-label="Edit" ><i data-i="edit:20"></i><span class="vcs-tip">Edit</span></button></td><td><button type="button" class="vcs-iconbtn  is-hover" aria-label="Edit" ><i data-i="edit:20"></i></button></td><td><button type="button" class="vcs-iconbtn  is-active" aria-label="Edit" ><i data-i="edit:20"></i></button></td><td><button type="button" class="vcs-iconbtn  is-focus" aria-label="Edit" ><i data-i="edit:20"></i></button></td><td><button type="button" class="vcs-iconbtn " aria-label="Edit" disabled><i data-i="edit:20"></i></button></td></tr><tr style="background:var(--brand-navy)"><td style=color:#c9d4e5>on dark (header, rail)</td><td><button type="button" class="vcs-iconbtn vcs-iconbtn--dark" aria-label="Search" ><i data-i="search:20"></i><span class="vcs-tip">Search</span></button></td><td><button type="button" class="vcs-iconbtn vcs-iconbtn--dark is-hover" aria-label="Search" ><i data-i="search:20"></i></button></td><td><button type="button" class="vcs-iconbtn vcs-iconbtn--dark is-active" aria-label="Search" ><i data-i="search:20"></i></button></td><td><button type="button" class="vcs-iconbtn vcs-iconbtn--dark is-focus" aria-label="Search" ><i data-i="search:20"></i></button></td><td><button type="button" class="vcs-iconbtn vcs-iconbtn--dark" aria-label="Search" disabled><i data-i="search:20"></i></button></td></tr></tbody>
+          </table></div>
+          <div class="note">Use an icon button only when the icon is unmistakable (back, close, search, edit, call, more). Otherwise use a ghost button with a word. Tooltips never appear on touch screens, so the meaning must not depend on one.</div>
+        </div>
+      </div>
+
+      <!-- Links -->
+      <div class="comp">
+        <div class="comp__head"><b>Link</b><code>.vcs-link</code></div>
+        <div class="comp__body">
+          <table class="smx"><thead><tr><th>Kind</th><th>Default</th><th>Hover</th><th>Focus</th><th>Use</th></tr></thead><tbody>
+            <tr><td>Inline</td><td><a class="vcs-link" href="#actions">Thai Poly Chem</a></td><td><a class="vcs-link is-hover" href="#actions">Thai Poly Chem</a></td><td><a class="vcs-link is-focus" href="#actions">Thai Poly Chem</a></td><td style="white-space:normal">Names of related records inside text and meta lines</td></tr>
+            <tr><td>Section "see all"</td><td><a class="vcs-link vcs-link--more" href="#actions">See all 12 <i data-i="chevron:16"></i></a></td><td><a class="vcs-link vcs-link--more is-hover" href="#actions">See all 12 <i data-i="chevron:16"></i></a></td><td><a class="vcs-link vcs-link--more is-focus" href="#actions">See all 12 <i data-i="chevron:16"></i></a></td><td style="white-space:normal">End of a short list on Account 360 or a project</td></tr>
+            <tr><td>File</td><td><a class="vcs-link vcs-link--file" href="#actions"><i data-i="doc:16"></i>QUO69054-R2.pdf</a></td><td><a class="vcs-link vcs-link--file is-hover" href="#actions"><i data-i="doc:16"></i>QUO69054-R2.pdf</a></td><td><a class="vcs-link vcs-link--file is-focus" href="#actions"><i data-i="doc:16"></i>QUO69054-R2.pdf</a></td><td style="white-space:normal">Documents; opens or downloads the file</td></tr>
+          </tbody></table>
+          <p class="cap">Visited links keep the same colour (a CRM revisits records all day). A whole list row that opens a record is a <b>row</b>, not a link; it comes in 2.4 Data display.</p>
+        </div>
+      </div>
+
+      <!-- Quick create -->
+      <div class="comp">
+        <div class="comp__head"><b>+ New (quick create)</b><code>.vcs-menu · .vcs-sheet</code></div>
+        <div class="comp__body">
+          <p style="margin-top:0">One entry point to create anything (flows doc §2). Opened from a project or account page, the new item is <b>pre-linked</b> to it. Each form asks for at most three fields (principle 1).</p>
+          <div class="stage" style="align-items:flex-start;gap:var(--space-6)">
+            <div>
+              <div class="cmp__lbl">Desktop: top of the full rail (click it)</div>
+              <div class="rail-demo"><div class="qc-wrap">
+                <button type="button" class="vcs-btn vcs-btn--primary" id="qc-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="qc-menu" style="width:192px"><i data-i="plus:16"></i>New</button>
+                <div class="vcs-menu" id="qc-menu" role="menu" aria-label="Create new"><button type="button" class="vcs-menu__item" role="menuitem"><i data-i="folder:20"></i><span>Project<small>Account, name, type</small></span></button><button type="button" class="vcs-menu__item" role="menuitem"><i data-i="quote:20"></i><span>Quotation<small>Desktop only: opens the builder</small></span></button><button type="button" class="vcs-menu__item" role="menuitem"><i data-i="tasks:20"></i><span>Task<small>Title and due date</small></span></button><button type="button" class="vcs-menu__item" role="menuitem"><i data-i="calendar:20"></i><span>Meeting<small>Visit type, date, account</small></span></button><button type="button" class="vcs-menu__item" role="menuitem"><i data-i="check:20"></i><span>Order (PO)<small>PO number, amount, date</small></span></button><button type="button" class="vcs-menu__item" role="menuitem"><i data-i="doc:20"></i><span>Document<small>Upload to a project</small></span></button><div class="vcs-menu__sep"></div><div class="vcs-menu__hint">↑ ↓ to move · Enter to open · Esc to close</div></div>
+              </div><div style="height:12px"></div><div style="height:10px;margin:10px 4px;border-radius:3px;background:#c9d4e5;opacity:.35;width:110px"></div><div style="height:10px;margin:10px 4px;border-radius:3px;background:#c9d4e5;opacity:.35;width:90px"></div><div style="height:10px;margin:10px 4px;border-radius:3px;background:#c9d4e5;opacity:.35;width:120px"></div><div style="height:10px;margin:10px 4px;border-radius:3px;background:#c9d4e5;opacity:.35;width:100px"></div></div>
+              <div class="cmp__lbl" style="margin-top:var(--space-3)">Tablet: the compact rail shows the same button as an icon</div>
+              <div style="background:var(--brand-navy);border-radius:6px;width:64px;padding:10px 0;display:flex;justify-content:center"><button type="button" class="vcs-iconbtn vcs-iconbtn--dark" aria-label="New" ><i data-i="plus:22"></i><span class="vcs-tip">New</span></button></div>
+            </div>
+            <div>
+              <div class="cmp__lbl">Phone: <b>+</b> in the header opens a bottom sheet</div>
+              <div class="qc-phone">
+                <div class="vcs-mhead"><button type="button" class="vcs-iconbtn vcs-iconbtn--dark" aria-label="Menu"><i data-i="menu:22"></i></button><h4>My Tasks</h4><button type="button" class="vcs-iconbtn vcs-iconbtn--dark is-active" aria-label="Create new"><i data-i="plus:22"></i></button></div>
+                <div style="padding:10px;display:flex;flex-direction:column;gap:8px"><div class="mp-row"></div><div class="mp-row"></div><div class="mp-row"></div></div>
+                <div class="mp-scrim"></div>
+                <div class="vcs-sheet" role="menu" aria-label="Create new"><div class="vcs-sheet__grab"></div><div class="vcs-sheet__title">Create new</div><button type="button" class="vcs-menu__item" role="menuitem"><i data-i="folder:20"></i><span>Project</span></button><button type="button" class="vcs-menu__item" role="menuitem"><i data-i="tasks:20"></i><span>Task</span></button><button type="button" class="vcs-menu__item" role="menuitem"><i data-i="calendar:20"></i><span>Meeting</span></button><button type="button" class="vcs-menu__item" role="menuitem"><i data-i="check:20"></i><span>Order (PO)</span></button><button type="button" class="vcs-menu__item" role="menuitem"><i data-i="doc:20"></i><span>Document</span></button></div>
+              </div>
+            </div>
+          </div>
+          <div class="note"><b>Quotation is left out on phone:</b> the builder is desktop-only (flows doc §C). Item order is the same on every device (decided 2026-12-05).</div>
+        </div>
+      </div>
+    </section>
+
+
   </div></main>
 </div>
 
@@ -780,7 +1005,7 @@ pre.code{background:var(--brand-navy);color:#dfe7f3;border-radius:var(--radius-l
   }).join('');
 
   /* Scroll-spy: highlight the nav item for the section in view */
-  var ids = ['overview','review','colour','type','spacing','radius','interaction','icons','breakpoints','tokens'];
+  var ids = ['overview','review','colour','type','spacing','radius','interaction','icons','breakpoints','tokens','actions'];
   var navLinks = document.querySelectorAll('.side a[href^="#"]:not(.todo), .topnav a[href^="#"]');
   var current = null;
   function setActive(id){
@@ -807,6 +1032,31 @@ pre.code{background:var(--brand-navy);color:#dfe7f3;border-radius:var(--radius-l
   window.addEventListener('scroll', function(){ if (!ticking) { ticking = true; requestAnimationFrame(function(){ ticking = false; spy(); }); } }, { passive: true });
   window.addEventListener('resize', spy);
   spy();
+
+  /* Fill <i data-i="name:size"> placeholders with icons */
+  document.querySelectorAll('i[data-i]').forEach(function(el){
+    var p = el.getAttribute('data-i').split(':');
+    el.outerHTML = svg(p[0], +p[1] || 16);
+  });
+
+  /* + New menu: click, arrow keys, Esc, click outside */
+  (function(){
+    var btn = document.getElementById('qc-btn'), menu = document.getElementById('qc-menu');
+    if (!btn) return;
+    var items = function(){ return [].slice.call(menu.querySelectorAll('.vcs-menu__item')); };
+    function open(focusFirst){ menu.classList.add('is-open'); btn.setAttribute('aria-expanded','true'); if (focusFirst) items()[0].focus(); }
+    function close(refocus){ menu.classList.remove('is-open'); btn.setAttribute('aria-expanded','false'); if (refocus) btn.focus(); }
+    btn.addEventListener('click', function(){ menu.classList.contains('is-open') ? close() : open(false); });
+    btn.addEventListener('keydown', function(e){ if (e.key === 'ArrowDown') { e.preventDefault(); open(true); } });
+    menu.addEventListener('keydown', function(e){
+      var list = items(), i = list.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); list[(i+1) % list.length].focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); list[(i-1+list.length) % list.length].focus(); }
+      else if (e.key === 'Escape') { close(true); }
+    });
+    menu.addEventListener('click', function(e){ if (e.target.closest('.vcs-menu__item')) close(true); });
+    document.addEventListener('click', function(e){ if (!e.target.closest('.qc-wrap')) close(); });
+  })();
 
   /* Token source: print the first :root rule of this page */
   var src = '';

@@ -359,6 +359,72 @@ table.t{width:100%;border-collapse:collapse;font:var(--text-body)}
 .vcs-cal__d.is-out{color:var(--ink-disabled)}
 .vcs-cal__d.is-today{box-shadow:inset 0 0 0 1px var(--brand-blue);color:var(--brand-blue)}
 .vcs-cal__d.is-on{background:var(--brand-blue);color:#fff}
+/* Tag / status badge */
+.vcs-tag{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:var(--radius-sm);font:600 12px/1 var(--font-sans);white-space:nowrap;box-sizing:border-box;border:1px solid transparent;vertical-align:middle}
+.vcs-tag--grey{background:var(--neutral-tag);color:var(--ink-muted)}
+.vcs-tag--outline{border-color:var(--blue-border);color:var(--brand-blue);background:var(--surface-card)}
+.vcs-tag--info{background:var(--blue-tint);color:var(--brand-blue)}
+.vcs-tag--success{background:var(--green-tint);color:var(--success-green)}
+.vcs-tag--warn{background:var(--amber-tint);color:var(--warn-amber)}
+.vcs-tag--alert-soft{background:var(--red-tint);color:var(--signal-red)}
+.vcs-tag--alert,.vcs-tag--neutral{padding:0;height:auto;font-weight:600}
+.vcs-tag--alert{color:var(--signal-red)}
+.vcs-tag--neutral{color:var(--ink-muted);font-weight:500}
+.vcs-tag s{text-decoration-thickness:1px}
+/* Count badge */
+.vcs-count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:var(--radius-pill);font:600 12px/1 var(--font-sans);font-variant-numeric:tabular-nums;box-sizing:border-box}
+.vcs-count--blue{background:var(--blue-tint);color:var(--brand-blue)}
+.vcs-count--red{background:var(--signal-red);color:#fff}
+.vcs-count--onDark{background:var(--brand-navy-700);color:#fff}
+/* Progress */
+.vcs-progress{display:inline-flex;align-items:center;gap:8px;font:400 13px/18px var(--font-sans);white-space:nowrap}
+.vcs-progress__bar{display:inline-block;width:64px;height:6px;border-radius:3px;background:var(--divider);box-shadow:inset 0 0 0 1px var(--border);overflow:hidden;flex:none}
+.vcs-progress__fill{display:block;height:100%;background:var(--brand-blue)}
+.vcs-progress__text b{font-weight:600;font-variant-numeric:tabular-nums}
+.vcs-progress--frozen .vcs-progress__fill{background:var(--ink-disabled)}
+.vcs-progress--frozen{color:var(--ink-muted)}
+/* Banner */
+.vcs-banner{display:flex;align-items:flex-start;gap:12px;padding:12px 16px;border-radius:var(--radius-lg);border:1px solid;font:var(--text-body)}
+.vcs-banner > svg{flex:none;margin-top:2px}
+.vcs-banner__text{flex:1;display:flex;flex-direction:column;gap:2px;color:var(--ink);min-width:0}
+.vcs-banner__text b{font-weight:600}
+.vcs-banner .vcs-btn{align-self:center;flex:none}
+.vcs-banner--info{background:var(--blue-tint);border-color:var(--blue-border);color:var(--brand-blue)}
+.vcs-banner--success{background:var(--green-tint);border-color:var(--green-border);color:var(--success-green)}
+.vcs-banner--warn{background:var(--amber-tint);border-color:var(--amber-border);color:var(--warn-amber)}
+.vcs-banner--alert{background:var(--red-tint);border-color:var(--red-border);color:var(--signal-red)}
+@media (max-width:599px){ .vcs-banner{flex-wrap:wrap} .vcs-banner .vcs-btn{margin-left:32px} }
+/* Toast */
+.vcs-toast{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 8px 0 16px;background:var(--ink);color:#fff;border-radius:var(--radius-lg);font:var(--text-body);box-shadow:var(--shadow-popover);box-sizing:border-box;max-width:440px}
+.vcs-toast__msg{flex:1}
+.vcs-toast .vcs-btn--ghost{color:#9fc1f2}
+.vcs-toast .vcs-btn--ghost:hover{background:var(--brand-navy-700)}
+.vcs-toast .vcs-iconbtn{color:#c9d4e5;width:36px;height:36px}
+.vcs-toast .vcs-iconbtn:hover{background:var(--brand-navy-700)}
+.toast-live{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;z-index:50;width:calc(100% - 32px)}
+.toast-live.is-shown{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast-live .vcs-toast{margin:0 auto}
+@media (prefers-reduced-motion:reduce){ .toast-live{transition:none} }
+/* Dialog */
+.vcs-dlg{background:var(--surface-card);border-radius:var(--radius-lg);box-shadow:var(--shadow-popover);width:440px;max-width:100%;box-sizing:border-box}
+.vcs-dlg__body{padding:20px 20px 4px}
+.vcs-dlg__title{margin:0 0 8px;font:600 17px/24px var(--font-sans)}
+.vcs-dlg__body p{margin:0 0 12px;color:var(--ink-muted)}
+.vcs-dlg__foot{display:flex;justify-content:flex-end;gap:8px;padding:12px 20px 20px}
+.dlg-frame{position:relative;background:var(--surface-page);border-radius:var(--radius-md);padding:32px 16px;display:flex;justify-content:center;overflow:hidden}
+.dlg-frame::before{content:"";position:absolute;inset:0;background:var(--scrim)}
+.dlg-frame > *{position:relative}
+.dlg-live{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:16px}
+.dlg-live.is-open{display:flex}
+.dlg-live__scrim{position:absolute;inset:0;background:var(--scrim);border:0}
+@media (max-width:599px){
+  .dlg-live{align-items:flex-end;padding:0}
+  .dlg-live .vcs-dlg{width:100%;border-radius:14px 14px 0 0;box-shadow:var(--shadow-sheet)}
+  .dlg-live .vcs-dlg__foot{flex-direction:column-reverse}
+  .dlg-live .vcs-dlg__foot .vcs-btn{width:100%;height:48px}
+}
+.dict td:nth-child(2){white-space:normal}
+.dict .vcs-tag{margin:2px 4px 2px 0}
 /* Review cards */
 .rvs{display:flex;flex-direction:column;gap:var(--space-3)}
 .rv{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:var(--space-5);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-4);background:var(--surface-card)}
@@ -520,8 +586,10 @@ pre.code{background:var(--brand-navy);color:#dfe7f3;border-radius:var(--radius-l
 </style>
 </head>
 <body>
+<div class="toast-live" id="toast" aria-live="polite"><div class="vcs-toast"><span class="vcs-toast__msg"></span><button type="button" class="vcs-btn vcs-btn--ghost" data-undo>Undo</button><button type="button" class="vcs-iconbtn" aria-label="Dismiss" data-x><i data-i="x:16"></i></button></div></div>
+<div class="dlg-live" id="dlg"><button type="button" class="dlg-live__scrim" aria-label="Close" tabindex="-1"></button><div class="vcs-dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t" aria-describedby="dlg-d"><div class="vcs-dlg__body"><h4 class="vcs-dlg__title" id="dlg-t">Void QUO69054?</h4><p id="dlg-d">It stays on the project, struck through, and no longer counts in the forecast. This cannot be undone.</p></div><div class="vcs-dlg__foot"><button type="button" class="vcs-btn vcs-btn--secondary" data-close>Cancel</button><button type="button" class="vcs-btn vcs-btn--danger" data-close data-done>Void QUO69054</button></div></div></div>
 <nav class="topnav" aria-label="Sections">
-  <a href="#overview">Overview</a><a href="#review">Review</a><a href="#colour">Colour</a><a href="#type">Type</a><a href="#spacing">Spacing</a><a href="#radius">Radius &amp; elevation</a><a href="#interaction">Interaction</a><a href="#icons">Icons</a><a href="#breakpoints">Breakpoints</a><a href="#tokens">Token source</a><a href="#actions">Actions</a><a href="#inputs">Inputs</a>
+  <a href="#overview">Overview</a><a href="#review">Review</a><a href="#colour">Colour</a><a href="#type">Type</a><a href="#spacing">Spacing</a><a href="#radius">Radius &amp; elevation</a><a href="#interaction">Interaction</a><a href="#icons">Icons</a><a href="#breakpoints">Breakpoints</a><a href="#tokens">Token source</a><a href="#actions">Actions</a><a href="#inputs">Inputs</a><a href="#feedback">Feedback</a>
 </nav>
 <div class="layout">
   <aside class="side" aria-label="Sections">
@@ -540,7 +608,7 @@ pre.code{background:var(--brand-navy);color:#dfe7f3;border-radius:var(--radius-l
     <div class="side__group">2 · Components</div>
     <a href="#actions">Actions</a>
     <a href="#inputs">Form inputs</a>
-    <a class="todo" href="#overview">Status &amp; feedback</a>
+    <a href="#feedback">Status &amp; feedback</a>
     <a class="todo" href="#overview">Data display</a>
     <a class="todo" href="#overview">Navigation</a>
     <div class="side__group">3 · Layout patterns</div>
@@ -555,7 +623,7 @@ pre.code{background:var(--brand-navy);color:#dfe7f3;border-radius:var(--radius-l
       <p class="lead">The UI master for the VCS CRM. <b>Change the design here first</b>; <code>src/components/vcs/vcs.css</code> and the React components follow it. Built from the Phase 1 prototype (<a href="prototype/vcs-crm-ds-prototype.html">prototype/</a>) and corrected to current decisions (<a href="decisions/0053-owner-answers-visibility-edit-rights-scope.md">ADR-0053</a>).</p>
       <div class="status-grid">
         <div class="status-card"><b>1 · Foundations</b><span class="pill pill--done">Accepted 2026-12-05</span></div>
-        <div class="status-card"><b>2 · Components</b><span class="pill pill--proposed">In progress: 2 of 5 groups accepted</span></div>
+        <div class="status-card"><b>2 · Components</b><span class="pill pill--proposed">In progress: 3 of 5 groups accepted</span></div>
         <div class="status-card"><b>3 · Layout patterns</b><span class="pill pill--todo">Not started</span></div>
       </div>
       <div class="note">
@@ -1086,6 +1154,105 @@ pre.code{background:var(--brand-navy);color:#dfe7f3;border-radius:var(--radius-l
       </div>
     </section>
 
+    <!-- ═════════════ 2.3 STATUS & FEEDBACK ═════════════ -->
+    <section class="ds" id="feedback">
+      <div class="sec-head"><h2>Status &amp; feedback</h2><span class="sec-num">2.3 · <span class="pill pill--done">Accepted 2026-12-06</span></span></div>
+      <p class="lead">How the app says what state something is in, and how it answers when you do something. Colours follow the signal rules in 1.1: <b>red needs attention, amber needs a look, green is done, blue is information, grey is history</b>, and every colour carries a word.</p>
+
+      <div class="chg"><b>Changes from the current code</b> (accepted 2026-12-06; to be applied to <code>vcs.css</code> and the tag calls):
+        <ul>
+          <li><b>One status dictionary</b> (below) fixes the colour of every status. Code changes: Lost reason and Void go from red to grey; Expired quotation from red to amber.</li>
+          <li>Tag colours go from 9 to 8: <code>alert-solid</code> (white on red) is dropped; nothing needs a louder signal than red text.</li>
+          <li>A <b>warning (amber) banner</b> is added; today there is info, success and alert only. The success banner uses the new <code>--green-border</code> instead of a hard-coded colour.</li>
+          <li><b>Read-only banner</b> on records you do not own (ADR-0053).</li>
+          <li><b>Toast</b> rules: one at a time, 6 s (10 s when it has Undo), above the phone tab bar, announced to screen readers.</li>
+          <li><b>Confirm dialog</b>: the button names the action and the thing (“Void QUO69054”), focus starts on Cancel, and on phone it becomes a bottom sheet.</li>
+        </ul>
+      </div>
+
+      <!-- Dictionary -->
+      <div class="comp">
+        <div class="comp__head"><b>Status dictionary</b><code>&lt;Tag tone&gt; · &lt;StatusBadge&gt;</code></div>
+        <div class="comp__body">
+          <p style="margin-top:0">Every status in the app and its colour. A new status is added here first.</p>
+          <div class="scroll-x"><table class="t dict"><thead><tr><th>Record</th><th>Statuses</th><th>Why</th></tr></thead><tbody><tr><td><b>Project</b></td><td><span class="vcs-tag vcs-tag--outline">Open</span><span class="vcs-tag vcs-tag--success">Won</span><span class="vcs-tag vcs-tag--grey">Lost</span></td><td style="white-space:normal;color:var(--ink-muted)">Lost is an outcome, not an alarm: grey, with the reason as text (“Lost · price”), never red.</td></tr><tr><td><b>Quotation</b></td><td><span class="vcs-tag vcs-tag--warn">Draft</span><span class="vcs-tag vcs-tag--info">Issued</span><span class="vcs-tag vcs-tag--success">Accepted</span><span class="vcs-tag vcs-tag--grey">Superseded</span><span class="vcs-tag vcs-tag--warn">Expired</span><span class="vcs-tag vcs-tag--grey"><s>Void</s></span></td><td style="white-space:normal;color:var(--ink-muted)">Draft and Expired need a look (amber). Superseded and Void are history (grey; Void struck through).</td></tr><tr><td><b>Waiting for client</b></td><td><span class="vcs-tag vcs-tag--grey">5 days</span><span class="vcs-tag vcs-tag--alert-soft">9 days</span></td><td style="white-space:normal;color:var(--ink-muted)">Issued quotations on My Tasks: grey up to 7 days, red after (flows §A).</td></tr><tr><td><b>Task</b></td><td><span class="vcs-tag vcs-tag--alert"><i data-i="alert:13"></i>2 days late</span><span class="vcs-tag vcs-tag--warn">Today</span><span class="vcs-tag vcs-tag--neutral">Fri 12 Dec</span><span class="vcs-tag vcs-tag--info"><i data-i="repeat:13"></i>Auto follow-up</span><span class="vcs-tag vcs-tag--grey">Paused</span><span class="vcs-tag vcs-tag--success">Done</span><span class="vcs-tag vcs-tag--grey">Cancelled</span></td><td style="white-space:normal;color:var(--ink-muted)">Late is red text with the icon (no box) so a list of late tasks stays calm to read. An open task with a later date shows just the date.</td></tr><tr><td><b>Meeting</b></td><td><span class="vcs-tag vcs-tag--info">Planned</span><span class="vcs-tag vcs-tag--success">Completed</span><span class="vcs-tag vcs-tag--warn">Not updated</span><span class="vcs-tag vcs-tag--grey">Cancelled</span><span class="vcs-tag vcs-tag--grey">No-show</span></td><td style="white-space:normal;color:var(--ink-muted)">Not updated = planned, and the date has passed (flows §G).</td></tr><tr><td><b>Order (PO)</b></td><td><span class="vcs-tag vcs-tag--info">Ordered</span><span class="vcs-tag vcs-tag--success">Delivered</span><span class="vcs-tag vcs-tag--grey">Invoiced</span></td><td style="white-space:normal;color:var(--ink-muted)">Invoiced is the closed end of the order, so grey.</td></tr><tr><td><b>Account</b></td><td><span class="vcs-tag vcs-tag--success">Active</span><span class="vcs-tag vcs-tag--info">Prospect</span><span class="vcs-tag vcs-tag--grey">Inactive</span></td><td style="white-space:normal;color:var(--ink-muted)"></td></tr><tr><td><b>Project type</b></td><td><span class="vcs-tag vcs-tag--grey">Equipment</span><span class="vcs-tag vcs-tag--grey">Consumable</span><span class="vcs-tag vcs-tag--grey">Spare part</span><span class="vcs-tag vcs-tag--grey">Service</span></td><td style="white-space:normal;color:var(--ink-muted)">Types are labels, not states: always grey.</td></tr></tbody></table></div>
+          <h3>Tag shapes</h3>
+          <div class="stage"><span class="vcs-tag vcs-tag--grey">Grey</span><span class="vcs-tag vcs-tag--outline">Outline</span><span class="vcs-tag vcs-tag--info">Info</span><span class="vcs-tag vcs-tag--success">Success</span><span class="vcs-tag vcs-tag--warn">Warn</span><span class="vcs-tag vcs-tag--alert-soft">Alert soft</span><span class="vcs-tag vcs-tag--alert"><i data-i="alert:13"></i>Alert text</span><span class="vcs-tag vcs-tag--neutral">Neutral text</span></div>
+          <p class="cap">22 px tall, 12 px semibold, 3 px corners. Text-only tones (alert, neutral) sit inside meta lines; boxed tones sit beside titles.</p>
+        </div>
+      </div>
+
+      <!-- Counts & progress -->
+      <div class="comp">
+        <div class="comp__head"><b>Count badge and progress</b><code>&lt;CountBadge&gt; · &lt;Progress&gt;</code></div>
+        <div class="comp__body">
+          <div class="inputs-grid">
+            <div><div class="st-cap">Count badge</div><div class="stage">
+              <span style="display:inline-flex;align-items:center;gap:6px">My Tasks <span class="vcs-count vcs-count--blue">12</span></span>
+              <span style="display:inline-flex;align-items:center;gap:6px">Late <span class="vcs-count vcs-count--red" aria-label="3 late">3</span></span>
+              <span style="display:inline-flex;align-items:center;gap:6px;background:var(--brand-navy);color:#fff;padding:6px 10px;border-radius:4px">Projects <span class="vcs-count vcs-count--onDark">48</span></span>
+            </div><p class="cap">Red only for things that are late. Above 99 shows “99+”.</p></div>
+            <div><div class="st-cap">Progress</div><div class="stage" style="flex-direction:column;align-items:flex-start">
+              <span class="vcs-progress"><span class="vcs-progress__bar"><span class="vcs-progress__fill" style="width:50%"></span></span><span class="vcs-progress__text"><b>50%</b> Quoted</span></span>
+              <span class="vcs-progress"><span class="vcs-progress__bar"><span class="vcs-progress__fill" style="width:80%"></span></span><span class="vcs-progress__text"><b>80%</b> Final terms agreed</span></span>
+              <span class="vcs-progress vcs-progress--frozen"><span class="vcs-progress__bar"><span class="vcs-progress__fill" style="width:60%"></span></span><span class="vcs-progress__text">Lost at <b>60%</b> Client reviewing</span></span>
+            </div><p class="cap">Always the number and the stage label (ADR-0053 §7). A lost project keeps its frozen value in grey: that is the lost-at-stage data.</p></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Banners -->
+      <div class="comp">
+        <div class="comp__head"><b>Banner</b><code>&lt;Banner tone title actionLabel&gt;</code></div>
+        <div class="comp__body">
+          <p style="margin-top:0">A message about <b>this page</b> that stays until the situation changes. Goes at the top of the content (or of the section it is about), never floating.</p>
+          <div style="display:flex;flex-direction:column;gap:var(--space-3)">
+            <div class="vcs-banner vcs-banner--info" role="status"><i data-i="lock:18"></i><div class="vcs-banner__text"><b>You can view this project, not edit it</b><span>Owned by K.Anan. Ask K.Anan or a manager to make changes.</span></div></div>
+            <div class="vcs-banner vcs-banner--warn" role="status"><i data-i="alert:18"></i><div class="vcs-banner__text"><b>Add the account address before issuing</b><span>Thai Poly Chem has no billing address yet. It prints on the quotation.</span></div><button type="button" class="vcs-btn vcs-btn--secondary">Add address</button></div>
+            <div class="vcs-banner vcs-banner--success" role="status"><i data-i="check:18"></i><div class="vcs-banner__text"><b>QUO69054 issued</b><span>The PDF is filed to the project. Progress moved to 50% Quoted.</span></div><button type="button" class="vcs-btn vcs-btn--secondary">Download PDF</button></div>
+            <div class="vcs-banner vcs-banner--alert" role="alert"><i data-i="alert:18"></i><div class="vcs-banner__text"><b>Could not save the meeting</b><span>No connection. Your notes are kept on this page; try again when you are back online.</span></div><button type="button" class="vcs-btn vcs-btn--secondary">Try again</button></div>
+          </div>
+          <p class="cap">Title says what happened; the line below says what to do. At most one action. Errors use <code>role="alert"</code>, the rest <code>role="status"</code>.</p>
+        </div>
+      </div>
+
+      <!-- Toast -->
+      <div class="comp">
+        <div class="comp__head"><b>Toast</b><code>.vcs-toast</code></div>
+        <div class="comp__body">
+          <p style="margin-top:0">A short confirmation that <b>an action you just took worked</b>. It disappears by itself. Reversible actions get <b>Undo</b> instead of an “Are you sure?” (principle 5). Try it:</p>
+          <div class="stage">
+            <button type="button" class="vcs-btn vcs-btn--secondary js-toast" data-msg="Task done · Follow up reorder" data-undo="1"><i data-i="check:16"></i>Tick a task</button>
+            <button type="button" class="vcs-btn vcs-btn--secondary js-toast" data-msg="Meeting saved">Save a meeting</button>
+          </div>
+          <div class="stage" style="margin-top:var(--space-3);background:var(--surface-card);border:1px dashed var(--border-strong)">
+            <div class="vcs-toast" role="status"><span class="vcs-toast__msg">Task done · Follow up reorder</span><button type="button" class="vcs-btn vcs-btn--ghost">Undo</button><button type="button" class="vcs-iconbtn" aria-label="Dismiss"><i data-i="x:16"></i></button></div>
+          </div>
+          <table class="t" style="margin-top:var(--space-3)"><tbody>
+            <tr><td><b>Where</b></td><td>Bottom centre; on phone just above the tab bar. Never covers the primary button of a sheet.</td></tr>
+            <tr><td><b>How long</b></td><td>6 s; 10 s when it has Undo. Hovering or focusing it pauses the timer.</td></tr>
+            <tr><td><b>How many</b></td><td>One. A new toast replaces the old one.</td></tr>
+            <tr><td><b>Not for</b></td><td>Errors (they stay as a banner or a field error until fixed) and anything the user must read.</td></tr>
+          </tbody></table>
+        </div>
+      </div>
+
+      <!-- Confirm -->
+      <div class="comp">
+        <div class="comp__head"><b>Confirm dialog</b><code>&lt;Sheet variant="dialog"&gt;</code></div>
+        <div class="comp__body">
+          <p style="margin-top:0">Only for what cannot be undone: <b>Issue, Void, Mark lost</b> (principle 5). The title is the question, the text says what will happen, the button repeats the action and the thing.</p>
+          <div class="inputs-grid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">
+            <div><div class="st-cap">Not destructive: primary button</div><div class="dlg-frame"><div class="vcs-dlg" role="dialog" aria-label="Issue QUO69054?"><div class="vcs-dlg__body"><h4 class="vcs-dlg__title">Issue QUO69054?</h4><p>The number, prices and PDF are fixed after this. To change anything later you make a revision (R2).</p></div><div class="vcs-dlg__foot"><button type="button" class="vcs-btn vcs-btn--secondary">Cancel</button><button type="button" class="vcs-btn vcs-btn--primary">Issue QUO69054</button></div></div></div></div>
+            <div><div class="st-cap">Destructive: danger button</div><div class="dlg-frame"><div class="vcs-dlg" role="dialog" aria-label="Void QUO69054?"><div class="vcs-dlg__body"><h4 class="vcs-dlg__title">Void QUO69054?</h4><p>It stays on the project, struck through, and no longer counts in the forecast. This cannot be undone.</p></div><div class="vcs-dlg__foot"><button type="button" class="vcs-btn vcs-btn--secondary">Cancel</button><button type="button" class="vcs-btn vcs-btn--danger">Void QUO69054</button></div></div></div></div>
+          </div>
+          <div class="stage" style="margin-top:var(--space-3)"><button type="button" class="vcs-btn vcs-btn--secondary" id="dlg-open">Void…</button><span class="cap" style="margin:0">Opens the real dialog: Esc or Cancel closes it, focus starts on Cancel. On a narrow window it becomes a bottom sheet.</span></div>
+          <p class="cap">Mark lost is a form, not a plain confirm: it asks for the reason (required), competitor and note (flows §F).</p>
+        </div>
+      </div>
+    </section>
+
+
 
 
   </div></main>
@@ -1229,7 +1396,7 @@ pre.code{background:var(--brand-navy);color:#dfe7f3;border-radius:var(--radius-l
   }).join('');
 
   /* Scroll-spy: highlight the nav item for the section in view */
-  var ids = ['overview','review','colour','type','spacing','radius','interaction','icons','breakpoints','tokens','actions','inputs'];
+  var ids = ['overview','review','colour','type','spacing','radius','interaction','icons','breakpoints','tokens','actions','inputs','feedback'];
   var navLinks = document.querySelectorAll('.side a[href^="#"]:not(.todo), .topnav a[href^="#"]');
   var current = null;
   function setActive(id){
@@ -1362,6 +1529,29 @@ pre.code{background:var(--brand-navy);color:#dfe7f3;border-radius:var(--radius-l
       else if (e.key === 'Enter' && act > -1) { e.preventDefault(); pick(opts()[act]); } else if (e.key === 'Escape') { box.classList.remove('is-open'); } });
     list.addEventListener('mousedown', function(e){ var o = e.target.closest('.vcs-combo__opt'); if (o) { e.preventDefault(); pick(o); } });
     inp.addEventListener('blur', function(){ box.classList.remove('is-open'); inp.setAttribute('aria-expanded','false'); });
+  })();
+
+  /* 2.3 toast + dialog */
+  (function(){
+    var t = document.getElementById('toast'), msg = t.querySelector('.vcs-toast__msg'), undo = t.querySelector('[data-undo]'), timer = null, left = 0, started = 0;
+    function hide(){ t.classList.remove('is-shown'); clearTimeout(timer); }
+    function run(ms){ clearTimeout(timer); left = ms; started = Date.now(); timer = setTimeout(hide, ms); }
+    function show(text, withUndo){ msg.textContent = text; undo.hidden = !withUndo; t.classList.add('is-shown'); run(withUndo ? 10000 : 6000); }
+    document.querySelectorAll('.js-toast').forEach(function(b){ b.addEventListener('click', function(){ show(b.dataset.msg, !!b.dataset.undo); }); });
+    undo.addEventListener('click', function(){ show('Task back to open', false); });
+    t.querySelector('[data-x]').addEventListener('click', hide);
+    t.addEventListener('mouseenter', function(){ clearTimeout(timer); left -= Date.now() - started; });
+    t.addEventListener('mouseleave', function(){ if (t.classList.contains('is-shown')) run(Math.max(left, 1500)); });
+    var d = document.getElementById('dlg'), opener = document.getElementById('dlg-open'), last = null;
+    function close(){ d.classList.remove('is-open'); if (last) last.focus(); }
+    opener.addEventListener('click', function(){ last = opener; d.classList.add('is-open'); d.querySelector('[data-close]').focus(); });
+    d.querySelectorAll('[data-close]').forEach(function(b){ b.addEventListener('click', function(){ close(); if (b.hasAttribute('data-done')) show('QUO69054 voided', false); }); });
+    d.querySelector('.dlg-live__scrim').addEventListener('click', close);
+    d.addEventListener('keydown', function(e){
+      if (e.key === 'Escape') close();
+      if (e.key === 'Tab') { var f = d.querySelectorAll('.vcs-dlg button'), a = f[0], z = f[f.length-1];
+        if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } }
+    });
   })();
 
   /* Token source: print the first :root rule of this page */

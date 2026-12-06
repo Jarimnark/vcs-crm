@@ -1,6 +1,6 @@
 # ADR-0031: Quotation template, numbering, and dates — from the live samples
 
-- **Status:** Accepted
+- **Status:** Accepted. The *Dates* part is superseded by [ADR-0055](0055-buddhist-era-years-in-the-app.md) (2026-12-06)
 - **Date:** 2026-08-11
 - **Deciders:** Client, via `quotation-template-spec.md` and `phase1-design-handoff.md` Part A
 - **Phase:** Domain model / Product

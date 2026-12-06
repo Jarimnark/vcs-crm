@@ -60,7 +60,7 @@ The condition that should make us reopen this.
 | [0028](0028-progress-and-status-are-independent.md) | Progress % and Status are two independent fields | Accepted | 2026-08-11 | Domain model |
 | [0029](0029-project-types-and-repeat-orders.md) | Four project types; consumables continue across repeat orders | Accepted | 2026-08-11 | Domain model |
 | [0030](0030-order-record-per-po.md) | An Order record per purchase order | Accepted | 2026-08-11 | Domain model |
-| [0031](0031-quotation-template-and-numbering.md) | Quotation template, numbering, and dates — from the live samples | Accepted | 2026-08-11 | Domain model / Product |
+| [0031](0031-quotation-template-and-numbering.md) | Quotation template, numbering, and dates — from the live samples | Accepted; dates superseded by [0055](0055-buddhist-era-years-in-the-app.md) | 2026-08-11 | Domain model / Product |
 | [0032](0032-product-master-deferred-to-phase-2.md) | No product master in Phase 1 — typed lines with autocomplete | Accepted | 2026-08-11 | Domain model |
 | [0033](0033-expenses-deferred-to-phase-2.md) | Expense capture deferred to Phase 2 | ✅ Live again — [0039](0039-minimal-expense-capture-reinstated.md)'s reversal undone by [0053](0053-owner-answers-visibility-edit-rights-scope.md) | 2026-08-11 | Product |
 | [0034](0034-principal-folded-into-account-types.md) | `Principal` is not an entity — Account carries multiple roles | Accepted | 2026-08-11 | Domain model |
@@ -81,6 +81,7 @@ The condition that should make us reopen this.
 | [0052](0052-backend-aligned-to-phase-1-prototype.md) | Backend aligned to the Phase 1 prototype — data model v1.2 and the server API (`07-api.md`) | Accepted 2026-12-03 — amended by [0053](0053-owner-answers-visibility-edit-rights-scope.md) | 2026-11-22 | Domain model / Implementation |
 | [0053](0053-owner-answers-visibility-edit-rights-scope.md) | **Owner answers:** read flat, edit by owner + manager · project number · audit log · meetings keep visit type · expenses out of Phase 1 · later data import | Accepted | 2026-12-03 | Product / Domain model / Security |
 | [0054](0054-design-system-html-is-the-ui-master.md) | `docs/design-system.html` is the UI master; breakpoints <600 / 600–1023 / ≥1024; tablet icon rail | Accepted | 2026-12-05 | Product / UI |
+| [0055](0055-buddhist-era-years-in-the-app.md) | Buddhist-era years on screen and in project numbers; the PDF follows its language (Thai B.E., English C.E.); storage and exports stay C.E. ISO | Accepted | 2026-12-06 | Domain model / UI |
 
 **Earlier records (2026-07-29).** Kept in full — the reversals are part of the context.
 

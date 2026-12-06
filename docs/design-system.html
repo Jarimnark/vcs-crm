@@ -248,6 +248,117 @@ table.t{width:100%;border-collapse:collapse;font:var(--text-body)}
 .vcs-sheet__title{font:600 16px/22px var(--font-sans);padding:4px 10px 8px}
 
 .cap{font:var(--text-meta);color:var(--ink-muted);margin:8px 0 0}
+/* Field */
+.vcs-field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.vcs-field__label{font:600 13px/18px var(--font-sans);color:var(--ink)}
+.vcs-field__req{font-weight:700;color:var(--signal-red);margin-left:2px}
+.vcs-field__opt{font-weight:400;color:var(--ink-muted);margin-left:4px}
+.vcs-field__hint{font:400 12.5px/17px var(--font-sans);color:var(--ink-muted)}
+.vcs-field__error{display:flex;align-items:flex-start;gap:4px;font:500 12.5px/17px var(--font-sans);color:var(--signal-red)}
+.vcs-field__error svg{flex:none;margin-top:1px}
+/* Input box (text, number, money, date, select, picker share it) */
+.vcs-input,.vcs-picker,.vcs-select__el,.vcs-textarea{box-sizing:border-box;width:100%;border:1px solid var(--border-strong);border-radius:var(--radius-md);background:var(--surface-card);color:var(--ink);font:400 16px/22px var(--font-sans);transition:border-color .12s}
+.vcs-input{display:flex;align-items:center;gap:8px;height:var(--tap-min);padding:0 12px}
+.vcs-input__el{flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;color:inherit;padding:0;height:100%}
+.vcs-input__el::placeholder,.vcs-textarea::placeholder{color:var(--ink-muted);opacity:1}
+.vcs-input__affix{color:var(--ink-muted);font-weight:500;flex:none}
+.vcs-input--num .vcs-input__el{text-align:right;font-variant-numeric:tabular-nums}
+.vcs-textarea{display:block;padding:10px 12px;min-height:96px;resize:vertical}
+.vcs-picker{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;height:var(--tap-min);padding:0 12px;border:1px solid var(--border-strong);border-radius:var(--radius-md);background:var(--surface-card);font:400 16px/22px var(--font-sans);color:var(--ink);cursor:pointer}
+.vcs-picker.is-empty .vcs-picker__v{color:var(--ink-muted)}
+.vcs-picker svg{color:var(--ink-muted);flex:none}
+.vcs-select{position:relative;display:flex;align-items:center}
+.vcs-select__el{appearance:none;-webkit-appearance:none;height:var(--tap-min);padding:0 36px 0 12px;cursor:pointer}
+.vcs-select > svg{position:absolute;right:12px;pointer-events:none;color:var(--ink-muted)}
+/* hover */
+.vcs-input:hover,.vcs-input.is-hover,.vcs-picker:hover,.vcs-picker.is-hover,.vcs-select__el:hover,.vcs-textarea:hover{border-color:var(--ink-muted)}
+/* focus: blue border + soft blue ring (foundations 1.5) */
+.vcs-input:focus-within,.vcs-input.is-focus,.vcs-picker:focus-visible,.vcs-picker.is-focus,.vcs-select__el:focus,.vcs-textarea:focus{border-color:var(--brand-blue);outline:2px solid var(--blue-tint);outline-offset:0}
+/* error */
+.vcs-field.has-error .vcs-input,.vcs-field.has-error .vcs-picker,.vcs-field.has-error .vcs-select__el,.vcs-field.has-error .vcs-textarea{border-color:var(--signal-red)}
+.vcs-field.has-error .vcs-input:focus-within,.vcs-field.has-error .vcs-input.is-focus{outline-color:var(--red-tint)}
+/* disabled */
+.vcs-input.is-disabled,.vcs-picker:disabled,.vcs-select__el:disabled,.vcs-textarea:disabled{background:var(--surface-subtle);border-color:var(--border);color:var(--ink-disabled);cursor:not-allowed}
+.vcs-input.is-disabled .vcs-input__affix{color:var(--ink-disabled)}
+/* read-only: shown as text, not as a box */
+.vcs-field__value{font:var(--text-body);color:var(--ink);min-height:22px;padding:2px 0}
+.vcs-field__value.is-empty{color:var(--ink-muted)}
+.inputs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:var(--space-5) var(--space-4)}
+.st-cap{font:var(--text-section-label);text-transform:uppercase;letter-spacing:.05em;color:var(--ink-muted);margin-bottom:6px}
+.form-demo{background:var(--surface-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-4);display:flex;flex-direction:column;gap:var(--space-4);max-width:420px}
+/* Segmented */
+.vcs-seg{display:flex;gap:6px}
+.vcs-seg__opt{flex:1 1 0;min-width:0;height:var(--tap-min);padding:0 10px;border:1px solid var(--border-strong);border-radius:var(--radius-md);background:var(--surface-card);font:500 14px/1 var(--font-sans);color:var(--ink);cursor:pointer}
+.vcs-seg__opt:hover{border-color:var(--brand-blue);color:var(--brand-blue)}
+.vcs-seg__opt.is-on{background:var(--brand-navy);border-color:var(--brand-navy);color:#fff}
+.vcs-seg__opt:focus-visible{outline:2px solid var(--brand-blue);outline-offset:2px}
+.vcs-seg__opt:disabled{background:var(--surface-subtle);color:var(--ink-disabled);border-color:var(--border);cursor:not-allowed}
+/* Checkbox */
+.vcs-check{display:flex;align-items:flex-start;gap:10px;min-height:var(--tap-min);padding:11px 0;box-sizing:border-box;cursor:pointer;font:var(--text-body)}
+.vcs-check input{appearance:none;-webkit-appearance:none;flex:none;width:20px;height:20px;margin:0;border:1.5px solid var(--ink-muted);border-radius:var(--radius-sm);background:var(--surface-card) center/14px no-repeat;cursor:pointer}
+.vcs-check input:hover{border-color:var(--brand-blue)}
+.vcs-check input:checked{background-color:var(--brand-blue);border-color:var(--brand-blue);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E")}
+.vcs-check input:focus-visible{outline:2px solid var(--brand-blue);outline-offset:2px}
+.vcs-check input:disabled{background-color:var(--surface-subtle);border-color:var(--border-strong);cursor:not-allowed}
+.vcs-check input:disabled:checked{background-color:var(--ink-disabled);border-color:var(--ink-disabled)}
+.vcs-check.is-disabled{color:var(--ink-disabled);cursor:not-allowed}
+.vcs-check small{display:block;color:var(--ink-muted);font:var(--text-meta)}
+.vcs-check input[aria-invalid="true"]{border-color:var(--signal-red)}
+/* Stepper */
+.vcs-stepper{display:inline-flex;align-items:stretch;border:1px solid var(--border-strong);border-radius:var(--radius-md);background:var(--surface-card);overflow:hidden}
+.vcs-stepper__b{width:var(--tap-min);height:var(--tap-min);border:0;background:transparent;color:var(--brand-blue);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.vcs-stepper__b:hover{background:var(--blue-tint)}
+.vcs-stepper__b:disabled{color:var(--ink-disabled);background:transparent;cursor:not-allowed}
+.vcs-stepper__b:focus-visible{outline:2px solid var(--brand-blue);outline-offset:-2px}
+.vcs-stepper__v{min-width:72px;display:inline-flex;align-items:center;justify-content:center;border-left:1px solid var(--divider);border-right:1px solid var(--divider);font:600 15px/1 var(--font-sans);font-variant-numeric:tabular-nums}
+/* Progress ladder */
+.vcs-ladder{display:flex;flex-direction:column;gap:8px;max-width:520px}
+.vcs-ladder__steps{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+@media (max-width:599px){ .vcs-ladder__steps{grid-template-columns:repeat(5,minmax(0,1fr))} }
+.vcs-ladder__s{height:var(--tap-min);border:1px solid var(--border-strong);border-radius:var(--radius-md);background:var(--surface-card);font:600 13px/1 var(--font-sans);color:var(--ink-muted);cursor:pointer;font-variant-numeric:tabular-nums}
+.vcs-ladder__s:hover{border-color:var(--brand-blue)}
+.vcs-ladder__s.is-fill{background:var(--blue-tint);border-color:var(--blue-border);color:var(--brand-blue)}
+.vcs-ladder__s.is-on{background:var(--brand-blue);border-color:var(--brand-blue);color:#fff}
+.vcs-ladder__s:focus-visible{outline:2px solid var(--brand-blue);outline-offset:2px}
+.vcs-ladder.is-readonly .vcs-ladder__s{cursor:default;pointer-events:none}
+.vcs-ladder__label{font:var(--text-body)}
+/* Tokens (multi-pick) */
+.vcs-tokens{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.vcs-token{display:inline-flex;align-items:center;gap:4px;height:36px;padding:0 4px 0 12px;border-radius:18px;background:var(--blue-tint);color:var(--brand-navy);font:500 14px/1 var(--font-sans);border:1px solid transparent}
+.vcs-token__x{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border:0;border-radius:16px;background:transparent;color:inherit;cursor:pointer}
+.vcs-token__x:hover{background:#ffffff99}
+.vcs-token__x:focus-visible{outline:2px solid var(--brand-blue)}
+.vcs-token--add{padding:0 12px 0 8px;background:var(--surface-card);border:1px solid var(--border-strong);color:var(--brand-blue);cursor:pointer}
+.vcs-token--add:hover{border-color:var(--brand-blue)}
+/* Combobox (searchable picker) */
+.vcs-combo{position:relative}
+.vcs-combo__list{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:4;background:var(--surface-card);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-popover);padding:4px;max-height:280px;overflow:auto;display:none;margin:0;list-style:none}
+.vcs-combo.is-open .vcs-combo__list{display:block}
+.vcs-combo__opt{display:flex;flex-direction:column;justify-content:center;min-height:44px;padding:4px 10px;border-radius:var(--radius-md);cursor:pointer;font:var(--text-body)}
+.vcs-combo__opt small{color:var(--ink-muted);font:var(--text-meta)}
+.vcs-combo__opt mark{background:none;color:inherit;font-weight:600}
+.vcs-combo__opt.is-active{background:var(--blue-tint)}
+.vcs-combo__opt--new{flex-direction:row;align-items:center;gap:8px;color:var(--brand-blue);font-weight:500;border-top:1px solid var(--divider);margin-top:4px;border-radius:0 0 var(--radius-md) var(--radius-md)}
+.vcs-combo__empty{padding:10px;color:var(--ink-muted);font:var(--text-meta)}
+.pair{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:end}
+.pair__or{padding-bottom:12px;color:var(--ink-muted);font:var(--text-meta)}
+
+/* Date field (B.E.) */
+.vcs-date{position:relative}
+.vcs-date .vcs-input{padding-right:0}
+.vcs-date__open{width:44px;height:42px;color:var(--ink-muted)}
+.vcs-cal{position:absolute;top:calc(100% + 4px);left:0;z-index:4;width:308px;max-width:calc(100vw - 48px);box-sizing:border-box;background:var(--surface-card);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-popover);padding:8px;display:none}
+.vcs-date.is-open .vcs-cal{display:block}
+.vcs-cal__head{display:flex;align-items:center;justify-content:space-between}
+.vcs-cal__title{font:600 15px/20px var(--font-sans)}
+.vcs-cal__grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-top:4px}
+.vcs-cal__dow{font:600 11px/28px var(--font-sans);color:var(--ink-muted);text-align:center;text-transform:uppercase}
+.vcs-cal__d{all:unset;box-sizing:border-box;height:40px;border-radius:var(--radius-md);text-align:center;font:500 14px/40px var(--font-sans);font-variant-numeric:tabular-nums;cursor:pointer;color:var(--ink)}
+.vcs-cal__d:hover{background:var(--blue-tint)}
+.vcs-cal__d:focus-visible{outline:2px solid var(--brand-blue);outline-offset:-2px}
+.vcs-cal__d.is-out{color:var(--ink-disabled)}
+.vcs-cal__d.is-today{box-shadow:inset 0 0 0 1px var(--brand-blue);color:var(--brand-blue)}
+.vcs-cal__d.is-on{background:var(--brand-blue);color:#fff}
 /* Review cards */
 .rvs{display:flex;flex-direction:column;gap:var(--space-3)}
 .rv{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:var(--space-5);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-4);background:var(--surface-card)}
@@ -410,7 +521,7 @@ pre.code{background:var(--brand-navy);color:#dfe7f3;border-radius:var(--radius-l
 </head>
 <body>
 <nav class="topnav" aria-label="Sections">
-  <a href="#overview">Overview</a><a href="#review">Review</a><a href="#colour">Colour</a><a href="#type">Type</a><a href="#spacing">Spacing</a><a href="#radius">Radius &amp; elevation</a><a href="#interaction">Interaction</a><a href="#icons">Icons</a><a href="#breakpoints">Breakpoints</a><a href="#tokens">Token source</a><a href="#actions">Actions</a>
+  <a href="#overview">Overview</a><a href="#review">Review</a><a href="#colour">Colour</a><a href="#type">Type</a><a href="#spacing">Spacing</a><a href="#radius">Radius &amp; elevation</a><a href="#interaction">Interaction</a><a href="#icons">Icons</a><a href="#breakpoints">Breakpoints</a><a href="#tokens">Token source</a><a href="#actions">Actions</a><a href="#inputs">Inputs</a>
 </nav>
 <div class="layout">
   <aside class="side" aria-label="Sections">
@@ -428,7 +539,7 @@ pre.code{background:var(--brand-navy);color:#dfe7f3;border-radius:var(--radius-l
     <a href="#tokens">Token source</a>
     <div class="side__group">2 · Components</div>
     <a href="#actions">Actions</a>
-    <a class="todo" href="#overview">Form inputs</a>
+    <a href="#inputs">Form inputs</a>
     <a class="todo" href="#overview">Status &amp; feedback</a>
     <a class="todo" href="#overview">Data display</a>
     <a class="todo" href="#overview">Navigation</a>
@@ -444,7 +555,7 @@ pre.code{background:var(--brand-navy);color:#dfe7f3;border-radius:var(--radius-l
       <p class="lead">The UI master for the VCS CRM. <b>Change the design here first</b>; <code>src/components/vcs/vcs.css</code> and the React components follow it. Built from the Phase 1 prototype (<a href="prototype/vcs-crm-ds-prototype.html">prototype/</a>) and corrected to current decisions (<a href="decisions/0053-owner-answers-visibility-edit-rights-scope.md">ADR-0053</a>).</p>
       <div class="status-grid">
         <div class="status-card"><b>1 · Foundations</b><span class="pill pill--done">Accepted 2026-12-05</span></div>
-        <div class="status-card"><b>2 · Components</b><span class="pill pill--proposed">In progress: 1 of 5 groups accepted</span></div>
+        <div class="status-card"><b>2 · Components</b><span class="pill pill--proposed">In progress: 2 of 5 groups accepted</span></div>
         <div class="status-card"><b>3 · Layout patterns</b><span class="pill pill--todo">Not started</span></div>
       </div>
       <div class="note">
@@ -863,6 +974,119 @@ pre.code{background:var(--brand-navy);color:#dfe7f3;border-radius:var(--radius-l
       </div>
     </section>
 
+    <!-- ═════════════ 2.2 FORM INPUTS ═════════════ -->
+    <section class="ds" id="inputs">
+      <div class="sec-head"><h2>Form inputs</h2><span class="sec-num">2.2 · <span class="pill pill--done">Accepted 2026-12-06</span></span></div>
+      <p class="lead">Every control that takes a value. All boxes share one look: <b>44 px tall at every size</b>, 16 px text (smaller text makes iPhones zoom the page on focus), grey border, blue border + soft ring on focus, red border on error. Most examples below are live: type, click and tab through them.</p>
+
+      <div class="chg"><b>Changes from the current code</b> (accepted 2026-12-06; to be applied to <code>vcs.css</code>):
+        <ul>
+          <li><b>Hover</b> darkens the border; today inputs have no hover.</li>
+          <li><b>Disabled</b> fields get a grey fill and <code>--ink-disabled</code> text, and should say why in the hint.</li>
+          <li><b>Read-only</b> (you are not the owner) shows the value as plain text with no box, so nobody tries to type into it (ADR-0053).</li>
+          <li><b>Money and number</b> fields are right-aligned with tabular digits, the currency as a prefix, and thousands separators added when you leave the field.</li>
+          <li><b>Searchable picker</b> for accounts, people and projects, with “Create … as new account” at the bottom. Today <code>PickerField</code> opens a separate dialog per screen.</li>
+          <li><b>Date field</b>: our own field and calendar in Buddhist-era years, replacing the browser date input (ADR-0055).</li>
+          <li><b>Checkbox</b> gets a styled 20 px box in a 44 px row; today it is the browser default.</li>
+          <li>Optional fields are labelled “(optional)” only on forms where most fields are required; otherwise the red * on required ones is enough.</li>
+        </ul>
+      </div>
+
+      <!-- Field + text input -->
+      <div class="comp">
+        <div class="comp__head"><b>Field and text input</b><code>&lt;Field label required hint error&gt; + &lt;TextInput&gt;</code></div>
+        <div class="comp__body">
+          <p style="margin-top:0">A field is <b>label → control → hint or error</b>. The label is always visible above the box (never only a placeholder, which disappears as you type). The error replaces the hint and says how to fix it.</p>
+          <div class="inputs-grid"><div><div class="st-cap">Default</div><div class="vcs-field"><label class="vcs-field__label">Project name<span class="vcs-field__req" aria-hidden="true">*</span></label><div class="vcs-input "><input class="vcs-input__el" value="" placeholder="e.g. AD4950 trial"></div></div></div><div><div class="st-cap">Hover</div><div class="vcs-field"><label class="vcs-field__label">Project name<span class="vcs-field__req" aria-hidden="true">*</span></label><div class="vcs-input is-hover"><input class="vcs-input__el" value="" placeholder="e.g. AD4950 trial"></div></div></div><div><div class="st-cap">Focus</div><div class="vcs-field"><label class="vcs-field__label">Project name<span class="vcs-field__req" aria-hidden="true">*</span></label><div class="vcs-input is-focus"><input class="vcs-input__el" value="AD4950 trial" placeholder=""></div></div></div><div><div class="st-cap">Filled</div><div class="vcs-field"><label class="vcs-field__label">Project name<span class="vcs-field__req" aria-hidden="true">*</span></label><div class="vcs-input "><input class="vcs-input__el" value="AD4950 trial" placeholder=""></div></div></div><div><div class="st-cap">With hint</div><div class="vcs-field"><label class="vcs-field__label">PO number</label><div class="vcs-input "><input class="vcs-input__el" value="" placeholder="As printed on the PO"></div><div class="vcs-field__hint">The customer’s number, not ours</div></div></div><div><div class="st-cap">Error</div><div class="vcs-field has-error"><label class="vcs-field__label">Project name<span class="vcs-field__req" aria-hidden="true">*</span></label><div class="vcs-input "><input class="vcs-input__el" value="" placeholder=""></div><div class="vcs-field__error"><i data-i="alert:14"></i>Enter a project name</div></div></div><div><div class="st-cap">Disabled</div><div class="vcs-field"><label class="vcs-field__label">Currency</label><div class="vcs-input  is-disabled"><input class="vcs-input__el" value="THB" placeholder="" disabled></div><div class="vcs-field__hint">Locked: quotation lines exist (F1)</div></div></div><div><div class="st-cap">Read-only (not owner)</div><div class="vcs-field"><span class="vcs-field__label">Project name</span><div class="vcs-field__value">AD4950 trial</div></div></div></div>
+          <div class="dos">
+            <div class="do"><b>Error says what to do</b><div class="vcs-field has-error"><label class="vcs-field__label">Valid until</label><div class="vcs-input "><input class="vcs-input__el" value="31/02/2570" placeholder=""></div><div class="vcs-field__error"><i data-i="alert:14"></i>Not a real date. Use the calendar or type 28/02/2570</div></div></div>
+            <div class="dont"><b>Error only blames</b><div class="vcs-field has-error"><label class="vcs-field__label">Valid until</label><div class="vcs-input "><input class="vcs-input__el" value="31/02/2570" placeholder=""></div><div class="vcs-field__error"><i data-i="alert:14"></i>Invalid input</div></div></div>
+          </div>
+          <p class="cap">Check a field when the user leaves it and when they submit, never while they are still typing. On submit, move focus to the first field with an error.</p>
+        </div>
+      </div>
+
+      <!-- Numbers & money -->
+      <div class="comp">
+        <div class="comp__head"><b>Number and money</b><code>&lt;TextInput inputMode="decimal" prefix suffix&gt;</code></div>
+        <div class="comp__body">
+          <div class="inputs-grid">
+            <div class="vcs-field"><label class="vcs-field__label">Unit price<span class="vcs-field__req" aria-hidden="true">*</span></label><div class="vcs-input vcs-input--num js-money"><span class="vcs-input__affix">฿</span><input class="vcs-input__el" value="48500.5" placeholder=""></div><div class="vcs-field__hint">Leave the field to see it formatted</div></div>
+            <div class="vcs-field"><label class="vcs-field__label">Unit price</label><div class="vcs-input vcs-input--num js-money"><span class="vcs-input__affix">USD</span><input class="vcs-input__el" value="1250" placeholder=""></div><div class="vcs-field__hint">The prefix is the quotation currency</div></div>
+            <div class="vcs-field"><label class="vcs-field__label">Quantity</label><div class="vcs-input vcs-input--num "><input class="vcs-input__el" value="13" placeholder=""><span class="vcs-input__affix">ea</span></div></div>
+            <div class="vcs-field"><label class="vcs-field__label">Margin warning</label><div class="vcs-input vcs-input--num "><input class="vcs-input__el" value="15" placeholder=""><span class="vcs-input__affix">%</span></div><div class="vcs-field__hint">Admin setting, 0–100</div></div>
+          </div>
+          <h3>Linked pair: discount as amount or percent (B3)</h3>
+          <p style="margin-top:0">Type either one; the other is worked out from the subtotal <b class="mono">฿ 120,000.00</b>. The one you typed is the one that is saved.</p>
+          <div class="pair" style="max-width:460px">
+            <div class="vcs-field"><label class="vcs-field__label">Discount</label><div class="vcs-input vcs-input--num js-disc-amt"><span class="vcs-input__affix">฿</span><input class="vcs-input__el" value="" placeholder=""></div></div><span class="pair__or">or</span><div class="vcs-field"><label class="vcs-field__label">&nbsp;</label><div class="vcs-input vcs-input--num js-disc-pct"><input class="vcs-input__el" value="" placeholder=""><span class="vcs-input__affix">%</span></div></div>
+          </div>
+          <p class="cap">Phones get the number keyboard (<code>inputMode="decimal"</code>). Money is stored as an exact decimal (<code>decimal.js</code>); the field never rounds what was typed beyond 2 decimals.</p>
+        </div>
+      </div>
+
+      <!-- Choosing -->
+      <div class="comp">
+        <div class="comp__head"><b>Choosing from options</b><code>&lt;Segmented&gt; · &lt;Select&gt; · searchable picker · &lt;Checkbox&gt;</code></div>
+        <div class="comp__body">
+          <table class="t"><thead><tr><th>Options</th><th>Use</th><th>Example</th></tr></thead><tbody>
+            <tr><td>2–4, short labels, all worth seeing</td><td><b>Segmented</b></td><td>Status Open / Won / Lost · Meeting status</td></tr>
+            <tr><td>5–15, a fixed list</td><td><b>Select</b> (native list, best on phones)</td><td>Project type · Currency · Visit type · Document type</td></tr>
+            <tr><td>Many, or grows over time</td><td><b>Searchable picker</b></td><td>Account · Person · Project · Assignee</td></tr>
+            <tr><td>Several at once</td><td><b>Tokens</b> + picker</td><td>Meeting attendees · linked projects</td></tr>
+            <tr><td>A single yes/no</td><td><b>Checkbox</b></td><td>Pause reorder follow-ups</td></tr>
+          </tbody></table>
+
+          <div class="inputs-grid" style="margin-top:var(--space-5)">
+            <div style="grid-column:1/-1;max-width:420px"><div class="vcs-field"><label class="vcs-field__label">Status</label><div class="vcs-seg js-seg" role="radiogroup" aria-label="Status"><button type="button" class="vcs-seg__opt is-on" role="radio" aria-checked="true">Open</button><button type="button" class="vcs-seg__opt" role="radio" aria-checked="false">Won</button><button type="button" class="vcs-seg__opt" role="radio" aria-checked="false">Lost</button></div><div class="vcs-field__hint">Won asks for the won amount; Lost asks for a reason</div></div></div>
+            <div class="vcs-field"><label class="vcs-field__label">Project type<span class="vcs-field__req" aria-hidden="true">*</span></label><div class="vcs-select"><select class="vcs-select__el"><option>Equipment</option><option>Consumable</option><option>Spare part</option><option>Service</option></select><i data-i="down:16"></i></div></div>
+            <div class="vcs-field"><label class="vcs-field__label">Currency</label><div class="vcs-select"><select class="vcs-select__el" disabled><option>THB</option></select><i data-i="down:16"></i></div><div class="vcs-field__hint">Locked: quotation lines exist</div></div>
+            <div class="vcs-field has-error"><label class="vcs-field__label">Account<span class="vcs-field__req" aria-hidden="true">*</span></label><button type="button" class="vcs-picker is-empty"><span class="vcs-picker__v">Choose an account…</span><i data-i="down:16"></i></button><div class="vcs-field__error"><i data-i="alert:14"></i>Choose or create an account</div></div>
+          </div>
+
+          <h3>Searchable picker, live</h3>
+          <p style="margin-top:0">Type <b>thai</b>, <b>glass</b> or a name that does not exist yet. ↑ ↓ and Enter work. A missing account is created inline from its name alone (principle 3); the address is added later.</p>
+          <div style="max-width:420px"><div class="vcs-field"><label class="vcs-field__label">Account<span class="vcs-field__req" aria-hidden="true">*</span></label><div class="vcs-combo" id="acc-combo"><div class="vcs-input"><i data-i="search:16"></i><input class="vcs-input__el" id="acc-in" role="combobox" aria-expanded="false" aria-controls="acc-list" aria-autocomplete="list" autocomplete="off" placeholder="Search or type a new name"></div><ul class="vcs-combo__list" id="acc-list" role="listbox"></ul></div></div></div>
+          <p class="cap">On phone the same picker opens full-screen with the search box at the top, so the list is not hidden under the keyboard.</p>
+
+          <h3>Tokens: several values</h3>
+          <div style="max-width:520px"><div class="vcs-field"><label class="vcs-field__label">Attendees (customer)</label><div class="vcs-tokens js-tokens"><span class="vcs-token">K.Somchai<button type="button" class="vcs-token__x" aria-label="Remove K.Somchai"><i data-i="x:16"></i></button></span><span class="vcs-token">K.Nida (QA)<button type="button" class="vcs-token__x" aria-label="Remove K.Nida"><i data-i="x:16"></i></button></span><button type="button" class="vcs-token vcs-token--add"><i data-i="plus:16"></i>Add person</button></div></div></div>
+
+          <h3>Checkbox</h3>
+          <div style="display:flex;flex-wrap:wrap;gap:0 var(--space-6)">
+            <label class="vcs-check"><input type="checkbox"><span>Pause reorder follow-ups<small>The account is dormant; nothing is lost</small></span></label>
+            <label class="vcs-check"><input type="checkbox" checked><span>Show on the quotation</span></label>
+            <label class="vcs-check is-disabled"><input type="checkbox" checked disabled><span>Issued (locked)</span></label>
+          </div>
+          <p class="cap">The whole row is clickable, not only the box. No on/off switches: one control for yes/no keeps forms predictable.</p>
+        </div>
+      </div>
+
+      <!-- Dates, text, specialised -->
+      <div class="comp">
+        <div class="comp__head"><b>Date, long text and special inputs</b><code>&lt;DateField&gt; · &lt;TextArea&gt; · &lt;Stepper&gt; · &lt;ProgressLadder&gt;</code></div>
+        <div class="comp__body">
+          <div class="inputs-grid">
+            <div><div class="vcs-field"><label class="vcs-field__label" for="due-in">Due date<span class="vcs-field__req" aria-hidden="true">*</span></label><div class="vcs-date js-datefield"><div class="vcs-input"><input class="vcs-input__el" id="due-in" inputmode="numeric" placeholder="DD/MM/YYYY" autocomplete="off"><button type="button" class="vcs-iconbtn vcs-date__open" aria-label="Open calendar" aria-haspopup="dialog" aria-expanded="false"><i data-i="calendar:20"></i></button></div><div class="vcs-cal" role="dialog" aria-label="Choose date"><div class="vcs-cal__head"><button type="button" class="vcs-iconbtn" data-m="-1" aria-label="Previous month"><i data-i="back:18"></i></button><b class="vcs-cal__title"></b><button type="button" class="vcs-iconbtn" data-m="1" aria-label="Next month"><i data-i="chevron:18"></i></button></div><div class="vcs-cal__grid" role="grid"></div></div></div><div class="vcs-field__hint js-date-read">&nbsp;</div></div><div class="vcs-tokens" style="margin-top:8px"><button type="button" class="vcs-token vcs-token--add js-date" data-d="0">Today</button><button type="button" class="vcs-token vcs-token--add js-date" data-d="1">Tomorrow</button><button type="button" class="vcs-token vcs-token--add js-date" data-d="7">+1 week</button></div></div>
+            <div class="vcs-field"><label class="vcs-field__label">Start</label><div class="vcs-input"><input class="vcs-input__el" type="time" value="14:00"></div></div>
+            <div class="vcs-field"><label class="vcs-field__label">Duration</label><div class="vcs-stepper js-step" role="group" aria-label="Duration"><button type="button" class="vcs-stepper__b" aria-label="Less"><i data-i="minus:18"></i></button><output class="vcs-stepper__v">1.5 h</output><button type="button" class="vcs-stepper__b" aria-label="More"><i data-i="plus:18"></i></button></div><div class="vcs-field__hint">0.5 h steps; counted once per meeting</div></div>
+          </div>
+          <p class="cap"><b>Years are Buddhist era (B.E.) on every screen</b> (ADR-0055). The field takes <b>DD/MM/YYYY</b>; a year typed as 2026 is understood and shown as 2569. The calendar is our own, because the browser’s date input follows the phone’s calendar and would show 2026. Lists show <b>8 Dec 2569</b> or “Today / Tomorrow / 2 days late”. Quick chips only where a near date is usual (task due date). The PDF shows 2569 in Thai and 2026 in English; CSV exports stay ISO <code>2026-12-08</code>.</p>
+          <div style="margin-top:var(--space-5);max-width:520px"><div class="vcs-field"><label class="vcs-field__label">Outcome<span class="vcs-field__opt">(optional)</span></label><textarea class="vcs-textarea" placeholder="What was agreed, next step, who does it"></textarea><div class="vcs-field__hint">No character limit</div></div></div>
+
+          <h3>Progress ladder</h3>
+          <p style="margin-top:0">Progress is a 10–100 % step with its stage label (ADR-0053 §7). Click a step; it can go backwards. Five per row on phone.</p>
+          <div class="vcs-ladder js-ladder">
+            <div class="vcs-ladder__steps" role="radiogroup" aria-label="Progress"><button type="button" class="vcs-ladder__s" role="radio" data-v="10">10</button><button type="button" class="vcs-ladder__s" role="radio" data-v="20">20</button><button type="button" class="vcs-ladder__s" role="radio" data-v="30">30</button><button type="button" class="vcs-ladder__s" role="radio" data-v="40">40</button><button type="button" class="vcs-ladder__s" role="radio" data-v="50">50</button><button type="button" class="vcs-ladder__s" role="radio" data-v="60">60</button><button type="button" class="vcs-ladder__s" role="radio" data-v="70">70</button><button type="button" class="vcs-ladder__s" role="radio" data-v="80">80</button><button type="button" class="vcs-ladder__s" role="radio" data-v="90">90</button><button type="button" class="vcs-ladder__s" role="radio" data-v="100">100</button></div>
+            <div class="vcs-ladder__label"><b class="js-ladder-v">50%</b> · <span class="js-ladder-l">Quoted</span></div>
+          </div>
+          <div class="st-cap" style="margin-top:var(--space-4)">Read-only (not owner)</div>
+          <div class="vcs-ladder__label"><b>50%</b> · Quoted <span class="cap" style="margin-left:6px">Owned by K.Anan</span></div>
+        </div>
+      </div>
+    </section>
+
+
 
   </div></main>
 </div>
@@ -1005,7 +1229,7 @@ pre.code{background:var(--brand-navy);color:#dfe7f3;border-radius:var(--radius-l
   }).join('');
 
   /* Scroll-spy: highlight the nav item for the section in view */
-  var ids = ['overview','review','colour','type','spacing','radius','interaction','icons','breakpoints','tokens','actions'];
+  var ids = ['overview','review','colour','type','spacing','radius','interaction','icons','breakpoints','tokens','actions','inputs'];
   var navLinks = document.querySelectorAll('.side a[href^="#"]:not(.todo), .topnav a[href^="#"]');
   var current = null;
   function setActive(id){
@@ -1056,6 +1280,88 @@ pre.code{background:var(--brand-navy);color:#dfe7f3;border-radius:var(--radius-l
     });
     menu.addEventListener('click', function(e){ if (e.target.closest('.vcs-menu__item')) close(true); });
     document.addEventListener('click', function(e){ if (!e.target.closest('.qc-wrap')) close(); });
+  })();
+
+  /* 2.2 demos */
+  (function(){
+    function fmt(n){ return n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+    function num(v){ var n = parseFloat(String(v).replace(/,/g,'')); return isNaN(n) ? null : n; }
+    document.querySelectorAll('.js-money input').forEach(function(el){
+      function out(){ var n = num(el.value); if (n !== null) el.value = fmt(n); }
+      el.addEventListener('blur', out); el.addEventListener('focus', function(){ var n = num(el.value); if (n !== null) el.value = String(n); }); out();
+    });
+    var SUB = 120000, amt = document.querySelector('.js-disc-amt input'), pct = document.querySelector('.js-disc-pct input');
+    if (amt) {
+      amt.addEventListener('input', function(){ var n = num(amt.value); pct.value = n === null ? '' : (n / SUB * 100).toFixed(2); });
+      pct.addEventListener('input', function(){ var n = num(pct.value); amt.value = n === null ? '' : fmt(SUB * n / 100); });
+      amt.addEventListener('blur', function(){ var n = num(amt.value); if (n !== null) amt.value = fmt(n); });
+    }
+    document.querySelectorAll('.js-seg').forEach(function(g){ g.addEventListener('click', function(e){ var b = e.target.closest('.vcs-seg__opt'); if (!b) return;
+      g.querySelectorAll('.vcs-seg__opt').forEach(function(o){ o.classList.toggle('is-on', o === b); o.setAttribute('aria-checked', o === b ? 'true' : 'false'); }); }); });
+    document.querySelectorAll('.js-tokens').forEach(function(g){ g.addEventListener('click', function(e){ var x = e.target.closest('.vcs-token__x'); if (x) x.parentElement.remove(); }); });
+    document.querySelectorAll('.js-step').forEach(function(g){ var v = g.querySelector('output'), b = g.querySelectorAll('button'), h = 1.5;
+      function show(){ v.textContent = h + ' h'; b[0].disabled = h <= 0.5; b[1].disabled = h >= 12; }
+      b[0].addEventListener('click', function(){ h = Math.max(0.5, h - 0.5); show(); }); b[1].addEventListener('click', function(){ h = Math.min(12, h + 0.5); show(); }); show(); });
+    /* Buddhist-era date field (ADR-0055): stores ISO C.E., shows DD/MM/YYYY B.E. */
+    var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    var MONL = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    function pad(n){ return (n < 10 ? '0' : '') + n; }
+    function today(){ var d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+    function showBE(d){ return pad(d.getDate()) + '/' + pad(d.getMonth()+1) + '/' + (d.getFullYear() + 543); }
+    function parseBE(t){ var m = String(t).trim().match(/^(\d{1,2})[\/\-. ](\d{1,2})[\/\-. ](\d{4})$/); if (!m) return null;
+      var y = +m[3]; if (y > 2400) y -= 543; var d = new Date(y, +m[2]-1, +m[1]);
+      return (d.getMonth() === +m[2]-1 && d.getDate() === +m[1]) ? d : null; }
+    function rel(d){ var n = Math.round((d - today()) / 864e5); return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n === -1 ? 'Yesterday' : n < 0 ? (-n) + ' days late' : 'in ' + n + ' days'; }
+    document.querySelectorAll('.js-datefield').forEach(function(box){
+      var inp = box.querySelector('input'), btn = box.querySelector('.vcs-date__open'), grid = box.querySelector('.vcs-cal__grid'), title = box.querySelector('.vcs-cal__title');
+      var field = box.closest('.vcs-field'), read = field.querySelector('.js-date-read'), val = null, view = today();
+      function set(d){ val = d; view = new Date(d.getFullYear(), d.getMonth(), 1); inp.value = showBE(d); field.classList.remove('has-error');
+        read.innerHTML = 'Shown in lists as <b>' + d.getDate() + ' ' + MON[d.getMonth()] + ' ' + (d.getFullYear()+543) + '</b> · ' + rel(d) + ' · saved as <code>' + d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()) + '</code>'; }
+      function draw(){ title.textContent = MONL[view.getMonth()] + ' ' + (view.getFullYear() + 543);
+        var first = new Date(view.getFullYear(), view.getMonth(), 1), start = new Date(first); start.setDate(1 - ((first.getDay() + 6) % 7));
+        var h = ['Mo','Tu','We','Th','Fr','Sa','Su'].map(function(x){ return '<span class="vcs-cal__dow">' + x + '</span>'; }).join(''), t = today();
+        for (var i = 0; i < 42; i++) { var d = new Date(start); d.setDate(start.getDate() + i);
+          var c = 'vcs-cal__d' + (d.getMonth() !== view.getMonth() ? ' is-out' : '') + (+d === +t ? ' is-today' : '') + (val && +d === +val ? ' is-on' : '');
+          h += '<button type="button" class="' + c + '" data-t="' + (+d) + '" aria-label="' + d.getDate() + ' ' + MONL[d.getMonth()] + ' ' + (d.getFullYear()+543) + '">' + d.getDate() + '</button>'; }
+        grid.innerHTML = h; }
+      function open(){ box.classList.add('is-open'); btn.setAttribute('aria-expanded','true'); draw(); }
+      function close(){ box.classList.remove('is-open'); btn.setAttribute('aria-expanded','false'); }
+      btn.addEventListener('click', function(){ box.classList.contains('is-open') ? close() : open(); });
+      box.querySelectorAll('[data-m]').forEach(function(b){ b.addEventListener('click', function(){ view = new Date(view.getFullYear(), view.getMonth() + +b.dataset.m, 1); draw(); }); });
+      grid.addEventListener('click', function(e){ var b = e.target.closest('.vcs-cal__d'); if (b) { set(new Date(+b.dataset.t)); close(); inp.focus(); } });
+      box.addEventListener('keydown', function(e){ if (e.key === 'Escape') { close(); inp.focus(); } });
+      document.addEventListener('click', function(e){ if (!box.contains(e.target)) close(); });
+      inp.addEventListener('blur', function(){ if (!inp.value.trim()) return; var d = parseBE(inp.value);
+        if (d) set(d); else { field.classList.add('has-error'); read.innerHTML = '<span style="color:var(--signal-red)">Not a real date. Type DD/MM/YYYY, e.g. ' + showBE(today()) + '</span>'; } });
+      field.parentElement.querySelectorAll('.js-date').forEach(function(c){ c.addEventListener('click', function(){ var d = today(); d.setDate(d.getDate() + +c.dataset.d); set(d); }); });
+      var d0 = today(); d0.setDate(d0.getDate() + 2); set(d0);
+    });
+    var STAGES = {10:'Lead received',20:'Inquiry captured',30:'Spec review',40:'Proposal / spec confirmed',50:'Quoted',60:'Client reviewing',70:'Negotiation',80:'Final terms agreed',90:'PO imminent',100:'PO received'}; /* 00-product-concept §progress; consumables read 90 Won, 100 Repeat ordering */
+    document.querySelectorAll('.js-ladder').forEach(function(l){ var steps = l.querySelectorAll('.vcs-ladder__s');
+      function set(v){ steps.forEach(function(s){ var n = +s.dataset.v; s.classList.toggle('is-fill', n < v); s.classList.toggle('is-on', n === v); s.setAttribute('aria-checked', n === v ? 'true' : 'false'); });
+        l.querySelector('.js-ladder-v').textContent = v + '%'; l.querySelector('.js-ladder-l').textContent = STAGES[v]; }
+      l.addEventListener('click', function(e){ var s = e.target.closest('.vcs-ladder__s'); if (s) set(+s.dataset.v); }); set(50); });
+    /* searchable account picker */
+    var ACC = [['Thai Poly Chem Co., Ltd.','บริษัท ไทยโพลีเคม จำกัด · Rayong'],['Bangkok Glass PCL','Pathum Thani'],['Thai Plastic Industrial','Samut Prakan'],['Siam Coating Works','Chonburi'],['Glass Line Asia','Ayutthaya']];
+    var inp = document.getElementById('acc-in'); if (!inp) return;
+    var box = document.getElementById('acc-combo'), list = document.getElementById('acc-list'), act = -1;
+    function esc(t){ return t.replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+    function render(){
+      var q = inp.value.trim(), ql = q.toLowerCase(), hits = ACC.filter(function(a){ return !q || (a[0]+' '+a[1]).toLowerCase().indexOf(ql) > -1; });
+      var html = hits.map(function(a,i){ var name = esc(a[0]); if (q) { var k = a[0].toLowerCase().indexOf(ql); if (k > -1) name = esc(a[0].slice(0,k))+'<mark>'+esc(a[0].slice(k,k+q.length))+'</mark>'+esc(a[0].slice(k+q.length)); }
+        return '<li class="vcs-combo__opt" role="option" id="acc-o'+i+'" data-v="'+esc(a[0])+'">'+name+'<small>'+esc(a[1])+'</small></li>'; }).join('');
+      if (!hits.length && !q) html = '<li class="vcs-combo__empty">No accounts yet</li>';
+      if (q && !ACC.some(function(a){ return a[0].toLowerCase() === ql; })) html += '<li class="vcs-combo__opt vcs-combo__opt--new" role="option" id="acc-new" data-v="'+esc(q)+'" data-new="1">'+svg('plus',16)+'Create “'+esc(q)+'” as new account</li>';
+      list.innerHTML = html; act = -1; box.classList.add('is-open'); inp.setAttribute('aria-expanded','true');
+    }
+    function opts(){ return [].slice.call(list.querySelectorAll('.vcs-combo__opt')); }
+    function hi(i){ var o = opts(); if (!o.length) return; act = (i + o.length) % o.length; o.forEach(function(x,k){ x.classList.toggle('is-active', k === act); }); inp.setAttribute('aria-activedescendant', o[act].id); o[act].scrollIntoView({block:'nearest'}); }
+    function pick(o){ inp.value = o.dataset.v + (o.dataset.new ? '  (new)' : ''); box.classList.remove('is-open'); inp.setAttribute('aria-expanded','false'); }
+    inp.addEventListener('focus', render); inp.addEventListener('input', render);
+    inp.addEventListener('keydown', function(e){ if (e.key === 'ArrowDown') { e.preventDefault(); hi(act + 1); } else if (e.key === 'ArrowUp') { e.preventDefault(); hi(act - 1); }
+      else if (e.key === 'Enter' && act > -1) { e.preventDefault(); pick(opts()[act]); } else if (e.key === 'Escape') { box.classList.remove('is-open'); } });
+    list.addEventListener('mousedown', function(e){ var o = e.target.closest('.vcs-combo__opt'); if (o) { e.preventDefault(); pick(o); } });
+    inp.addEventListener('blur', function(){ box.classList.remove('is-open'); inp.setAttribute('aria-expanded','false'); });
   })();
 
   /* Token source: print the first :root rule of this page */

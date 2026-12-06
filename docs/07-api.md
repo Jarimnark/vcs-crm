@@ -220,7 +220,7 @@ type MeetingRow = { id; title; accountShort?; visitType?; date; start?; hours?; 
 |---|---|---|
 | quotation | `quotation_no` (partial: "QUO6905") | project, Quotes tab |
 | account | name, tax ID | account |
-| project | name, `project_no` (partial: "PRJ-2026-00") | project |
+| project | name, `project_no` (partial: "PRJ-2569-00") | project |
 | person | name, phone, mobile | their account |
 | item | line `item_code` / `item_name` → the QUO numbers it appears on | narrows search to that QUO |
 | document | `original_filename` | project, Documents tab |

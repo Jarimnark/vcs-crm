@@ -127,7 +127,7 @@ Everything that prints on a document.
 | `date_format` | VARCHAR(20) | | One enforced format — the samples are inconsistent |
 | `margin_warn_pct` | NUMERIC(5,2) | | **v1.2.** Default `15.00`. Margin bar turns amber below this. **Warn, never block** (flow F3) |
 | `project_number_prefix` | VARCHAR(10) | | **v1.3.** `PRJ` |
-| `project_number_year` | SMALLINT | | **v1.3.** Year the counter belongs to (C.E.) |
+| `project_number_year` | SMALLINT | | **v1.3.** Year the counter belongs to (C.E.; the number itself shows B.E., [ADR-0055](decisions/0055-buddhist-era-years-in-the-app.md)) |
 | `project_number_next` | INTEGER | | **v1.3.** Resets to 1 when the year changes (§6.5) |
 
 > `company` is the only place bilingual field pairs survive ([ADR-0016](decisions/0016-bilingual-thai-english.md), narrowed). Everywhere else, labels are template constants and entered content is English.
@@ -264,7 +264,7 @@ CREATE UNIQUE INDEX person_one_primary_per_account
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
-| `project_no` | VARCHAR(20) | | **v1.3.** `PRJ-2026-0001`. Yearly sequence, allocated at create (§6.5). `UNIQUE`. Searchable, **not printed on the quotation** |
+| `project_no` | VARCHAR(20) | | **v1.3.** `PRJ-2569-0001` (Buddhist-era year, [ADR-0055](decisions/0055-buddhist-era-years-in-the-app.md)). Yearly sequence, allocated at create (§6.5). `UNIQUE`. Searchable, **not printed on the quotation** |
 | `name` | VARCHAR(255) | | |
 | `description` | TEXT | ✓ | **v1.2.** What the customer wants and what success looks like. Shown in the project's *About* card |
 | `account_id` | FK → account | | PROTECT |
@@ -507,7 +507,7 @@ A single-row `UPDATE … RETURNING` inside the issue transaction. The row lock s
 1. `SELECT project_number_year, project_number_next FROM company WHERE id = 1 FOR UPDATE`
 2. If `project_number_year` ≠ the current year (Asia/Bangkok), treat `next` as 1 and set the year.
 3. Use `next`, write back `next + 1`.
-4. Format `PRJ-2026-0001` (`prefix-year-lpad(n, 4)`).
+4. Format `PRJ-2569-0001` (`prefix-(year + 543)-lpad(n, 4)`).
 
 Unlike the quotation counter, **no seed** is needed: it starts at 1 each year.
 

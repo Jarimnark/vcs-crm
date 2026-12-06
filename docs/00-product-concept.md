@@ -132,7 +132,7 @@ Pipeline value = `Σ (COALESCE(quoted_value, expected_amount) × progress ÷ 100
 
 **Accounts & people** — Account with **multi-select types** (client / supplier / manufacturer / service provider / logistics) — a company plays as many roles as it plays ([ADR-0034](decisions/0034-principal-folded-into-account-types.md)). People with position, channel, and decision role.
 
-**Projects** — **own reference number** (`PRJ-2026-0001`, yearly sequence, not printed on quotations), type, progress, status, lost reason, expected and won amount, currency, expected close date, owner, lead source, follow-up interval, optional parent equipment project, full change history.
+**Projects** — **own reference number** (`PRJ-2569-0001`, Buddhist-era year, yearly sequence, not printed on quotations), type, progress, status, lost reason, expected and won amount, currency, expected close date, owner, lead source, follow-up interval, optional parent equipment project, full change history.
 
 **Quotation** — the centrepiece ([ADR-0012](decisions/0012-quotation-is-phase-1-core.md)):
 - Manually typed line items with **autocomplete from previously entered items** — no product master ([ADR-0032](decisions/0032-product-master-deferred-to-phase-2.md))

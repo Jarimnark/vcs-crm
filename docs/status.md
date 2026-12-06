@@ -28,6 +28,7 @@
 | 7 | **Task assignee picker** | task form, `createTask` |
 | 8 | **Manager password reset** in Admin → Users | admin, auth |
 | 9 | **`docs/design-system.html`**: the UI master. Foundations v0.1 accepted 2026-12-05; next components, then layout patterns ([ADR-0054](decisions/0054-design-system-html-is-the-ui-master.md)) | docs |
+| 10 | **Buddhist-era dates** ([ADR-0055](decisions/0055-buddhist-era-years-in-the-app.md)): `lib/format/date.ts` formatter, own `DateField` with B.E. calendar, `PRJ-2569-` numbers, PDF year by language | ui, pdf, projects |
 
 ---
 

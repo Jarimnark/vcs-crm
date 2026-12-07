@@ -425,6 +425,131 @@ table.t{width:100%;border-collapse:collapse;font:var(--text-body)}
 }
 .dict td:nth-child(2){white-space:normal}
 .dict .vcs-tag{margin:2px 4px 2px 0}
+/* Panel (section of a page) */
+.vcs-panel{background:var(--surface-card);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden}
+.vcs-panel__head{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--divider);font:var(--text-section-label);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-muted)}
+.vcs-panel__aside{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:400}
+.vcs-panel--alert{border-color:var(--red-border)}
+.vcs-panel--alert .vcs-panel__head{background:var(--red-tint);color:var(--signal-red)}
+.vcs-panel__foot{display:flex;align-items:center;min-height:40px;padding:0 16px;border-top:1px solid var(--divider);font:500 13px/18px var(--font-sans)}
+/* Rows */
+.vcs-taskrow,.vcs-listrow{container-type:inline-size;border-bottom:1px solid var(--divider);position:relative;transition:background-color .12s}
+.vcs-panel__body > :last-child{border-bottom:0}
+.vcs-taskrow:hover,.vcs-listrow:hover,.vcs-taskrow.is-hover{background:var(--surface-subtle)}
+.vcs-row__grid{display:grid;grid-template-columns:auto minmax(0,1fr) auto 32px;grid-template-areas:"check main side chev";align-items:center;column-gap:12px;min-height:var(--row-min);padding:4px 8px 4px 16px}
+.vcs-listrow .vcs-row__grid{grid-template-columns:minmax(0,1fr) auto 32px;grid-template-areas:"main side chev"}
+.vcs-row__check{grid-area:check;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;margin-left:-5px;cursor:pointer;position:relative;z-index:1}
+.vcs-row__check input{appearance:none;-webkit-appearance:none;width:20px;height:20px;margin:0;border:1.5px solid var(--ink-muted);border-radius:50%;background:var(--surface-card) center/13px no-repeat;cursor:pointer}
+.vcs-row__check input:hover{border-color:var(--success-green)}
+.vcs-row__check input:checked{background-color:var(--success-green);border-color:var(--success-green);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E")}
+.vcs-row__check input:focus-visible{outline:2px solid var(--brand-blue);outline-offset:2px}
+.vcs-row__main{grid-area:main;min-width:0;padding:4px 0}
+.vcs-row__title{display:block;font:500 14px/20px var(--font-sans);color:var(--ink);text-decoration:none;overflow-wrap:anywhere}
+.vcs-row__title::after{content:"";position:absolute;inset:0}
+.vcs-row__title:focus-visible{outline:none}
+.vcs-row__title:focus-visible::after{outline:2px solid var(--brand-blue);outline-offset:-2px;border-radius:2px}
+.vcs-taskrow:hover .vcs-row__title,.vcs-listrow:hover .vcs-row__title{color:var(--brand-blue)}
+.vcs-row__ctx{font:var(--text-meta);color:var(--ink-muted);overflow-wrap:anywhere}
+.vcs-row__auto{display:inline-flex;align-items:center;gap:4px;color:var(--brand-blue);font-weight:500}
+.vcs-row__side{grid-area:side;display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.vcs-row__chev{grid-area:chev;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;color:var(--ink-muted)}
+.vcs-taskrow .vcs-row__side{min-width:112px}
+.vcs-taskrow.is-done .vcs-row__title{color:var(--ink-muted);text-decoration:line-through}
+@container (max-width:520px){
+  .vcs-row__grid{grid-template-columns:44px minmax(0,1fr) 28px;grid-template-areas:"check main chev" "check side chev";align-items:start;padding:8px 8px 10px 12px;min-height:64px}
+  .vcs-listrow .vcs-row__grid{grid-template-columns:minmax(0,1fr) 28px;grid-template-areas:"main chev" "side chev";padding-left:16px}
+  .vcs-row__check{width:44px;height:44px;margin:-4px 0 0 -6px}
+  .vcs-row__check input{width:24px;height:24px}
+  .vcs-row__title{font:var(--text-row-title-mobile)}
+  .vcs-row__main{padding:6px 0 2px}
+  .vcs-row__side{justify-content:flex-start;min-width:0}
+  .vcs-taskrow .vcs-row__side{min-width:0}
+  .vcs-row__chev{align-self:center}
+}
+.rows-cmp{display:grid;grid-template-columns:minmax(0,1fr) 375px;gap:var(--space-4);align-items:start}
+@media (max-width:1099px){ .rows-cmp{grid-template-columns:1fr} }
+.rows-cmp > :last-child{max-width:375px;width:100%}
+/* Table */
+.vcs-table__wrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--surface-card)}
+.vcs-table{width:100%;border-collapse:collapse;font:var(--text-body);min-width:640px}
+.vcs-table th{padding:0 16px;height:40px;background:var(--surface-subtle);border-bottom:1px solid var(--border);font:600 12.5px/1 var(--font-sans);color:var(--ink-muted);text-align:left;white-space:nowrap}
+.vcs-table th.num,.vcs-table td.num{text-align:right;font-variant-numeric:tabular-nums}
+.vcs-table td{padding:0 16px;height:var(--row-min);border-bottom:1px solid var(--divider);vertical-align:middle}
+.vcs-table tbody tr:last-child td{border-bottom:0}
+.vcs-table tr.is-link{cursor:pointer}
+.vcs-table tr.is-link:hover td{background:var(--surface-subtle)}
+.vcs-table tr.is-link:hover .vcs-table__strong{color:var(--brand-blue)}
+.vcs-table tr.is-link:focus-visible{outline:2px solid var(--brand-blue);outline-offset:-2px}
+.vcs-table__strong{font-weight:500;color:var(--ink)}
+.vcs-table__sub{display:block;font:var(--text-meta);color:var(--ink-muted)}
+.vcs-sort{all:unset;display:inline-flex;align-items:center;gap:4px;cursor:pointer;color:inherit;height:40px}
+.vcs-sort:hover{color:var(--ink)}
+.vcs-sort:focus-visible{outline:2px solid var(--brand-blue);outline-offset:2px}
+.vcs-sort svg{opacity:0;transition:transform .12s}
+.vcs-sort[aria-sort] svg{opacity:1;color:var(--brand-blue)}
+th[aria-sort="ascending"] .vcs-sort svg{transform:rotate(180deg)}
+th[aria-sort] .vcs-sort{color:var(--ink)}
+th.num .vcs-sort{flex-direction:row-reverse}
+.vcs-table tfoot td{font-weight:600;background:var(--surface-subtle);border-top:1px solid var(--border);border-bottom:0}
+/* Pager */
+.vcs-pager{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 0;font:var(--text-body);color:var(--ink-muted)}
+.vcs-pager__range{font-variant-numeric:tabular-nums}
+.vcs-pager__pages{display:flex;align-items:center;gap:4px;margin-left:auto}
+.vcs-pager__btn{min-width:36px;height:36px;padding:0 8px;border:1px solid var(--border-strong);border-radius:var(--radius-md);background:var(--surface-card);font:400 14px/1 var(--font-sans);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+.vcs-pager__btn:hover:not(:disabled){border-color:var(--brand-blue);color:var(--brand-blue)}
+.vcs-pager__btn.is-on{background:var(--brand-blue);border-color:var(--brand-blue);color:#fff;font-weight:600}
+.vcs-pager__btn:disabled{color:var(--ink-disabled);background:var(--surface-subtle);border-color:var(--border);cursor:not-allowed}
+/* Money */
+.vcs-money{display:inline-flex;flex-direction:column;align-items:flex-end;line-height:1.25}
+.vcs-money__v{font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.vcs-money__basis{font:400 12px/16px var(--font-sans);color:var(--ink-muted)}
+.vcs-stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.vcs-stat{display:flex;flex-direction:column;gap:2px;padding:12px 14px;background:var(--surface-card);border:1px solid var(--border);border-radius:var(--radius-lg);min-width:0}
+.vcs-stat__label{font:var(--text-section-label);letter-spacing:.04em;text-transform:uppercase;color:var(--ink-muted)}
+.vcs-stat__v{font:600 20px/28px var(--font-sans);font-variant-numeric:tabular-nums}
+.vcs-stat__basis{font:400 12.5px/17px var(--font-sans);color:var(--ink-muted)}
+.vcs-stat.is-muted .vcs-stat__v{color:var(--ink-muted)}
+.vcs-stat.is-warn{border-color:var(--amber-border)}
+.vcs-stat.is-warn .vcs-stat__v{color:var(--warn-amber)}
+/* Field list */
+.vcs-fields{margin:0;display:grid;grid-template-columns:minmax(110px,auto) 1fr;gap:10px 16px;font:var(--text-body)}
+.vcs-fields dt{color:var(--ink-muted)}
+.vcs-fields dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.vcs-fields dd.is-empty{color:var(--ink-muted)}
+@media (max-width:599px){ .vcs-fields{grid-template-columns:1fr;gap:2px} .vcs-fields dd{margin-bottom:10px} }
+/* Owner line */
+.vcs-owner{display:inline-flex;align-items:center;gap:8px;font:var(--text-meta);color:var(--ink-muted);flex-wrap:wrap}
+.vcs-owner b{color:var(--ink);font-weight:500}
+.vcs-avatar{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:14px;background:var(--brand-blue);color:#fff;font:600 12px/1 var(--font-sans);flex:none}
+.vcs-avatar--sm{width:22px;height:22px;font-size:11px}
+.vcs-avatar--lg{width:40px;height:40px;border-radius:20px;font-size:16px;background:var(--blue-tint);color:var(--brand-blue)}
+/* Contact */
+.vcs-contact--compact{display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;border-bottom:1px solid var(--divider)}
+.vcs-contact__txt{flex:1;min-width:0}
+.vcs-contact__name{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font:600 15px/20px var(--font-sans)}
+.vcs-contact__icons{display:flex;gap:2px}
+/* Timeline */
+.vcs-tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.vcs-tl__i{position:relative;display:flex;gap:12px;padding-bottom:16px}
+.vcs-tl__i:not(:last-child)::before{content:"";position:absolute;left:13px;top:28px;bottom:0;width:2px;background:var(--divider)}
+.vcs-tl__dot{flex:none;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:14px;background:var(--blue-tint);color:var(--brand-blue)}
+.vcs-tl__i.is-warn .vcs-tl__dot{background:var(--amber-tint);color:var(--warn-amber)}
+.vcs-tl__i.is-success .vcs-tl__dot{background:var(--green-tint);color:var(--success-green)}
+.vcs-tl__i.is-grey .vcs-tl__dot{background:var(--neutral-tag);color:var(--ink-muted)}
+.vcs-tl__body{min-width:0;padding-top:3px}
+.vcs-tl__meta{font:400 12.5px/17px var(--font-sans);color:var(--ink-muted)}
+.vcs-tl__title{font:500 14px/20px var(--font-sans)}
+.vcs-tl__detail{margin-top:2px;font:var(--text-body);white-space:pre-wrap}
+/* Empty + loading */
+.vcs-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:32px 16px;color:var(--ink-muted)}
+.vcs-empty__ic{width:48px;height:48px;border-radius:24px;background:var(--surface-subtle);display:grid;place-items:center;color:var(--ink-muted)}
+.vcs-empty b{color:var(--ink);font:600 15px/22px var(--font-sans)}
+.vcs-empty p{margin:0 0 4px;max-width:340px}
+.vcs-skel{display:block;height:12px;border-radius:3px;background:linear-gradient(90deg,var(--divider) 25%,var(--surface-subtle) 50%,var(--divider) 75%);background-size:300% 100%;animation:vcs-skel 1.4s ease-in-out infinite}
+@keyframes vcs-skel{from{background-position:100% 0}to{background-position:0 0}}
+@media (prefers-reduced-motion:reduce){ .vcs-skel{animation:none} }
+.skel-row{display:flex;align-items:center;gap:12px;min-height:var(--row-min);padding:8px 16px;border-bottom:1px solid var(--divider)}
+.skel-row > div{flex:1;display:flex;flex-direction:column;gap:6px}
 /* Review cards */
 .rvs{display:flex;flex-direction:column;gap:var(--space-3)}
 .rv{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:var(--space-5);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-4);background:var(--surface-card)}
@@ -589,7 +714,7 @@ pre.code{background:var(--brand-navy);color:#dfe7f3;border-radius:var(--radius-l
 <div class="toast-live" id="toast" aria-live="polite"><div class="vcs-toast"><span class="vcs-toast__msg"></span><button type="button" class="vcs-btn vcs-btn--ghost" data-undo>Undo</button><button type="button" class="vcs-iconbtn" aria-label="Dismiss" data-x><i data-i="x:16"></i></button></div></div>
 <div class="dlg-live" id="dlg"><button type="button" class="dlg-live__scrim" aria-label="Close" tabindex="-1"></button><div class="vcs-dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t" aria-describedby="dlg-d"><div class="vcs-dlg__body"><h4 class="vcs-dlg__title" id="dlg-t">Void QUO69054?</h4><p id="dlg-d">It stays on the project, struck through, and no longer counts in the forecast. This cannot be undone.</p></div><div class="vcs-dlg__foot"><button type="button" class="vcs-btn vcs-btn--secondary" data-close>Cancel</button><button type="button" class="vcs-btn vcs-btn--danger" data-close data-done>Void QUO69054</button></div></div></div>
 <nav class="topnav" aria-label="Sections">
-  <a href="#overview">Overview</a><a href="#review">Review</a><a href="#colour">Colour</a><a href="#type">Type</a><a href="#spacing">Spacing</a><a href="#radius">Radius &amp; elevation</a><a href="#interaction">Interaction</a><a href="#icons">Icons</a><a href="#breakpoints">Breakpoints</a><a href="#tokens">Token source</a><a href="#actions">Actions</a><a href="#inputs">Inputs</a><a href="#feedback">Feedback</a>
+  <a href="#overview">Overview</a><a href="#review">Review</a><a href="#colour">Colour</a><a href="#type">Type</a><a href="#spacing">Spacing</a><a href="#radius">Radius &amp; elevation</a><a href="#interaction">Interaction</a><a href="#icons">Icons</a><a href="#breakpoints">Breakpoints</a><a href="#tokens">Token source</a><a href="#actions">Actions</a><a href="#inputs">Inputs</a><a href="#feedback">Feedback</a><a href="#data">Data</a>
 </nav>
 <div class="layout">
   <aside class="side" aria-label="Sections">
@@ -609,7 +734,7 @@ pre.code{background:var(--brand-navy);color:#dfe7f3;border-radius:var(--radius-l
     <a href="#actions">Actions</a>
     <a href="#inputs">Form inputs</a>
     <a href="#feedback">Status &amp; feedback</a>
-    <a class="todo" href="#overview">Data display</a>
+    <a href="#data">Data display</a>
     <a class="todo" href="#overview">Navigation</a>
     <div class="side__group">3 · Layout patterns</div>
     <a class="todo" href="#overview">After components</a>
@@ -623,7 +748,7 @@ pre.code{background:var(--brand-navy);color:#dfe7f3;border-radius:var(--radius-l
       <p class="lead">The UI master for the VCS CRM. <b>Change the design here first</b>; <code>src/components/vcs/vcs.css</code> and the React components follow it. Built from the Phase 1 prototype (<a href="prototype/vcs-crm-ds-prototype.html">prototype/</a>) and corrected to current decisions (<a href="decisions/0053-owner-answers-visibility-edit-rights-scope.md">ADR-0053</a>).</p>
       <div class="status-grid">
         <div class="status-card"><b>1 · Foundations</b><span class="pill pill--done">Accepted 2026-12-05</span></div>
-        <div class="status-card"><b>2 · Components</b><span class="pill pill--proposed">In progress: 3 of 5 groups accepted</span></div>
+        <div class="status-card"><b>2 · Components</b><span class="pill pill--proposed">In progress: 4 of 5 groups accepted</span></div>
         <div class="status-card"><b>3 · Layout patterns</b><span class="pill pill--todo">Not started</span></div>
       </div>
       <div class="note">
@@ -1252,6 +1377,139 @@ pre.code{background:var(--brand-navy);color:#dfe7f3;border-radius:var(--radius-l
       </div>
     </section>
 
+    <!-- ═════════════ 2.4 DATA DISPLAY ═════════════ -->
+    <section class="ds" id="data">
+      <div class="sec-head"><h2>Data display</h2><span class="sec-num">2.4 · <span class="pill pill--done">Accepted 2026-12-07</span></span></div>
+      <p class="lead">How records are listed and read: rows, the table, money, record details, the activity timeline, people, and what shows when there is nothing yet or the data is still loading.</p>
+
+      <div class="chg"><b>Changes from the current code</b> (accepted 2026-12-07; to be applied to <code>vcs.css</code>):
+        <ul>
+          <li><b>Whole row is the link</b> (title link stretched over the row), so the tap target is the full 48 / 64 px row, not just the title text. The task tick stays a separate target.</li>
+          <li><b>Task tick</b> is a round 20 px check that turns green; today it is the browser checkbox at 18 px. A task you may not tick (not assignee or creator, ADR-0053) shows no tick.</li>
+          <li><b>Rows hover</b> with a light fill; today only the title changes colour.</li>
+          <li><b>Table</b>: sortable headers with an arrow, numbers right-aligned, an optional total row; header height 40, rows 48 (the dense 36 px row is not used yet).</li>
+          <li><b>Money</b> always shows 2 decimals (today <code>฿48,500.5</code> can appear); stats and table totals round to whole baht. Currencies other than THB show their code (<code>USD 1,250.00</code>), not <code>$</code>.</li>
+          <li><b>Field list</b> links follow the link style from 2.1 (underline on hover), and an empty value says “Not set” instead of a blank.</li>
+          <li><b>Owner line</b> on every record (ADR-0053), <b>empty states</b> with one next step, and <b>skeleton rows</b> while loading.</li>
+        </ul>
+      </div>
+
+      <!-- Rows -->
+      <div class="comp">
+        <div class="comp__head"><b>Section panel and rows</b><code>&lt;SectionPanel&gt; · &lt;TaskRow&gt; · &lt;ListRow&gt;</code></div>
+        <div class="comp__body">
+          <p style="margin-top:0">The everyday list. Title (what), meta line (where: account · project · date), side (state), chevron. <b>The same row adapts by its own width</b>: below 520 px the state drops under the title and the title grows to 16 px. Left: desktop width. Right: a 375 px phone. Tick a task to try it.</p>
+          <div class="rows-cmp js-rows"><div><div class="vcs-panel vcs-panel--alert"><div class="vcs-panel__head">Late <span class="vcs-count vcs-count--red">2</span><span class="vcs-panel__aside"></span></div><div class="vcs-panel__body"><div class="vcs-taskrow "><div class="vcs-row__grid"><label class="vcs-row__check"><input type="checkbox" aria-label="Mark done: Call K.Somchai about AD4950 spec"></label><div class="vcs-row__main"><a class="vcs-row__title" href="#data">Call K.Somchai about AD4950 spec</a><div class="vcs-row__ctx">Thai Poly Chem · AD4950 trial</div></div><div class="vcs-row__side"><span class="vcs-tag vcs-tag--alert"><i data-i="alert:13"></i>2 days late</span></div><span class="vcs-row__chev" aria-hidden="true"><i data-i="chevron:16"></i></span></div></div><div class="vcs-taskrow "><div class="vcs-row__grid"><label class="vcs-row__check"><input type="checkbox" aria-label="Mark done: Follow up reorder"></label><div class="vcs-row__main"><a class="vcs-row__title" href="#data">Follow up reorder</a><div class="vcs-row__ctx"><span class="vcs-row__auto"><i data-i="repeat:13"></i>Auto follow-up</span> · Bangkok Glass · Dispensing consumables</div></div><div class="vcs-row__side"><span class="vcs-tag vcs-tag--alert"><i data-i="alert:13"></i>5 days late</span></div><span class="vcs-row__chev" aria-hidden="true"><i data-i="chevron:16"></i></span></div></div></div></div><div style="height:12px"></div><div class="vcs-panel"><div class="vcs-panel__head">Today <span class="vcs-count vcs-count--blue">3</span><span class="vcs-panel__aside"></span></div><div class="vcs-panel__body"><div class="vcs-taskrow "><div class="vcs-row__grid"><label class="vcs-row__check"><input type="checkbox" aria-label="Mark done: Send revised drawing"></label><div class="vcs-row__main"><a class="vcs-row__title" href="#data">Send revised drawing</a><div class="vcs-row__ctx">Siam Coating · Line 3 retrofit</div></div><div class="vcs-row__side"><span class="vcs-tag vcs-tag--warn">Today</span></div><span class="vcs-row__chev" aria-hidden="true"><i data-i="chevron:16"></i></span></div></div><div class="vcs-taskrow  is-done"><div class="vcs-row__grid"><label class="vcs-row__check"><input type="checkbox" checked aria-label="Mark done: Check PO arrived"></label><div class="vcs-row__main"><a class="vcs-row__title" href="#data">Check PO arrived</a><div class="vcs-row__ctx">Glass Line Asia</div></div><div class="vcs-row__side"><span class="vcs-tag vcs-tag--success"><i data-i="check:13"></i>Done</span></div><span class="vcs-row__chev" aria-hidden="true"><i data-i="chevron:16"></i></span></div></div><div class="vcs-taskrow "><div class="vcs-row__grid"><span class="vcs-row__check" aria-hidden="true"></span><div class="vcs-row__main"><a class="vcs-row__title" href="#data">Prepare demo kit</a><div class="vcs-row__ctx">Thai Plastic · Mixing head · assigned to K.Anan</div></div><div class="vcs-row__side"><span class="vcs-tag vcs-tag--neutral">Fri 12 Dec</span></div><span class="vcs-row__chev" aria-hidden="true"><i data-i="chevron:16"></i></span></div></div></div></div></div><div><div class="vcs-panel vcs-panel--alert"><div class="vcs-panel__head">Late <span class="vcs-count vcs-count--red">2</span><span class="vcs-panel__aside"></span></div><div class="vcs-panel__body"><div class="vcs-taskrow "><div class="vcs-row__grid"><label class="vcs-row__check"><input type="checkbox" aria-label="Mark done: Call K.Somchai about AD4950 spec"></label><div class="vcs-row__main"><a class="vcs-row__title" href="#data">Call K.Somchai about AD4950 spec</a><div class="vcs-row__ctx">Thai Poly Chem · AD4950 trial</div></div><div class="vcs-row__side"><span class="vcs-tag vcs-tag--alert"><i data-i="alert:13"></i>2 days late</span></div><span class="vcs-row__chev" aria-hidden="true"><i data-i="chevron:16"></i></span></div></div><div class="vcs-taskrow "><div class="vcs-row__grid"><label class="vcs-row__check"><input type="checkbox" aria-label="Mark done: Follow up reorder"></label><div class="vcs-row__main"><a class="vcs-row__title" href="#data">Follow up reorder</a><div class="vcs-row__ctx"><span class="vcs-row__auto"><i data-i="repeat:13"></i>Auto follow-up</span> · Bangkok Glass · Dispensing consumables</div></div><div class="vcs-row__side"><span class="vcs-tag vcs-tag--alert"><i data-i="alert:13"></i>5 days late</span></div><span class="vcs-row__chev" aria-hidden="true"><i data-i="chevron:16"></i></span></div></div></div></div><div style="height:12px"></div><div class="vcs-panel"><div class="vcs-panel__head">Today <span class="vcs-count vcs-count--blue">3</span><span class="vcs-panel__aside"></span></div><div class="vcs-panel__body"><div class="vcs-taskrow "><div class="vcs-row__grid"><label class="vcs-row__check"><input type="checkbox" aria-label="Mark done: Send revised drawing"></label><div class="vcs-row__main"><a class="vcs-row__title" href="#data">Send revised drawing</a><div class="vcs-row__ctx">Siam Coating · Line 3 retrofit</div></div><div class="vcs-row__side"><span class="vcs-tag vcs-tag--warn">Today</span></div><span class="vcs-row__chev" aria-hidden="true"><i data-i="chevron:16"></i></span></div></div><div class="vcs-taskrow  is-done"><div class="vcs-row__grid"><label class="vcs-row__check"><input type="checkbox" checked aria-label="Mark done: Check PO arrived"></label><div class="vcs-row__main"><a class="vcs-row__title" href="#data">Check PO arrived</a><div class="vcs-row__ctx">Glass Line Asia</div></div><div class="vcs-row__side"><span class="vcs-tag vcs-tag--success"><i data-i="check:13"></i>Done</span></div><span class="vcs-row__chev" aria-hidden="true"><i data-i="chevron:16"></i></span></div></div><div class="vcs-taskrow "><div class="vcs-row__grid"><span class="vcs-row__check" aria-hidden="true"></span><div class="vcs-row__main"><a class="vcs-row__title" href="#data">Prepare demo kit</a><div class="vcs-row__ctx">Thai Plastic · Mixing head · assigned to K.Anan</div></div><div class="vcs-row__side"><span class="vcs-tag vcs-tag--neutral">Fri 12 Dec</span></div><span class="vcs-row__chev" aria-hidden="true"><i data-i="chevron:16"></i></span></div></div></div></div></div></div>
+          <div class="note">The third “Today” task belongs to K.Anan, so it has no tick for you (ADR-0053). Late and Today panels follow the status dictionary; empty sections are hidden on My Tasks (flows §A).</div>
+          <h3>Other lists use the same row</h3>
+          <div class="rows-cmp"><div class="vcs-panel"><div class="vcs-panel__body"><div class="vcs-listrow"><div class="vcs-row__grid"><div class="vcs-row__main"><a class="vcs-row__title" href="#data">AD4950 trial</a><div class="vcs-row__ctx">Thai Poly Chem · PRJ-2569-0042 · Consumable</div></div><div class="vcs-row__side"><span class="vcs-progress"><span class="vcs-progress__bar"><span class="vcs-progress__fill" style="width:50%"></span></span><span class="vcs-progress__text"><b>50%</b> Quoted</span></span><span class="vcs-tag vcs-tag--outline">Open</span></div><span class="vcs-row__chev" aria-hidden="true"><i data-i="chevron:16"></i></span></div></div><div class="vcs-listrow"><div class="vcs-row__grid"><div class="vcs-row__main"><a class="vcs-row__title" href="#data">Site visit · Rayong plant</a><div class="vcs-row__ctx">Thai Poly Chem · Visit · 8 Dec 2569 · 1.5 h</div></div><div class="vcs-row__side"><span class="vcs-tag vcs-tag--warn">Not updated</span></div><span class="vcs-row__chev" aria-hidden="true"><i data-i="chevron:16"></i></span></div></div><div class="vcs-listrow"><div class="vcs-row__grid"><div class="vcs-row__main"><a class="vcs-row__title" href="#data">QUO69054-R2</a><div class="vcs-row__ctx">AD4950 trial · issued 2 Dec 2569</div></div><div class="vcs-row__side"><span class="vcs-money"><span class="vcs-money__v">฿1,217,703.00</span><span class="vcs-money__basis">net, excl. VAT</span></span><span class="vcs-tag vcs-tag--info">Issued</span></div><span class="vcs-row__chev" aria-hidden="true"><i data-i="chevron:16"></i></span></div></div><div class="vcs-listrow"><div class="vcs-row__grid"><div class="vcs-row__main"><a class="vcs-row__title" href="#data">Bangkok Glass PCL</a><div class="vcs-row__ctx">Pathum Thani · 6 projects · last visit 14 Nov 2569</div></div><div class="vcs-row__side"><span class="vcs-tag vcs-tag--success">Active</span></div><span class="vcs-row__chev" aria-hidden="true"><i data-i="chevron:16"></i></span></div></div></div></div><div class="vcs-panel"><div class="vcs-panel__body"><div class="vcs-listrow"><div class="vcs-row__grid"><div class="vcs-row__main"><a class="vcs-row__title" href="#data">AD4950 trial</a><div class="vcs-row__ctx">Thai Poly Chem · PRJ-2569-0042 · Consumable</div></div><div class="vcs-row__side"><span class="vcs-progress"><span class="vcs-progress__bar"><span class="vcs-progress__fill" style="width:50%"></span></span><span class="vcs-progress__text"><b>50%</b> Quoted</span></span><span class="vcs-tag vcs-tag--outline">Open</span></div><span class="vcs-row__chev" aria-hidden="true"><i data-i="chevron:16"></i></span></div></div><div class="vcs-listrow"><div class="vcs-row__grid"><div class="vcs-row__main"><a class="vcs-row__title" href="#data">Site visit · Rayong plant</a><div class="vcs-row__ctx">Thai Poly Chem · Visit · 8 Dec 2569 · 1.5 h</div></div><div class="vcs-row__side"><span class="vcs-tag vcs-tag--warn">Not updated</span></div><span class="vcs-row__chev" aria-hidden="true"><i data-i="chevron:16"></i></span></div></div><div class="vcs-listrow"><div class="vcs-row__grid"><div class="vcs-row__main"><a class="vcs-row__title" href="#data">QUO69054-R2</a><div class="vcs-row__ctx">AD4950 trial · issued 2 Dec 2569</div></div><div class="vcs-row__side"><span class="vcs-money"><span class="vcs-money__v">฿1,217,703.00</span><span class="vcs-money__basis">net, excl. VAT</span></span><span class="vcs-tag vcs-tag--info">Issued</span></div><span class="vcs-row__chev" aria-hidden="true"><i data-i="chevron:16"></i></span></div></div><div class="vcs-listrow"><div class="vcs-row__grid"><div class="vcs-row__main"><a class="vcs-row__title" href="#data">Bangkok Glass PCL</a><div class="vcs-row__ctx">Pathum Thani · 6 projects · last visit 14 Nov 2569</div></div><div class="vcs-row__side"><span class="vcs-tag vcs-tag--success">Active</span></div><span class="vcs-row__chev" aria-hidden="true"><i data-i="chevron:16"></i></span></div></div></div></div></div>
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div class="comp">
+        <div class="comp__head"><b>Table</b><code>.vcs-table · &lt;Pagination&gt;</code></div>
+        <div class="comp__body">
+          <p style="margin-top:0">For comparing many records on <b>desktop and tablet</b>: Projects, Accounts, Reports. On phone the page shows rows instead (layout patterns, section 3). Click the headers to sort.</p>
+          <div class="vcs-table__wrap"><table class="vcs-table" id="demo-table"><thead><tr><th aria-sort="ascending"><button type="button" class="vcs-sort" data-k="0">Project<i data-i="down:14"></i></button></th><th><button type="button" class="vcs-sort" data-k="1">Account<i data-i="down:14"></i></button></th><th>Progress</th><th>Status</th><th>Owner</th><th class="num"><button type="button" class="vcs-sort" data-k="5">Expected value<i data-i="down:14"></i></button></th></tr></thead><tbody><tr class="is-link" tabindex="0" data-v="1217703"><td><span class="vcs-table__strong">AD4950 trial</span><span class="vcs-table__sub">PRJ-2569-0042</span></td><td>Thai Poly Chem</td><td><span class="vcs-progress"><span class="vcs-progress__bar"><span class="vcs-progress__fill" style="width:50%"></span></span><span class="vcs-progress__text"><b>50%</b></span></span></td><td><span class="vcs-tag vcs-tag--outline">Open</span></td><td>K.Anan</td><td class="num">฿1,217,703</td></tr><tr class="is-link" tabindex="0" data-v="3480000"><td><span class="vcs-table__strong">Dispensing system Line 3</span><span class="vcs-table__sub">PRJ-2569-0031</span></td><td>Bangkok Glass</td><td><span class="vcs-progress"><span class="vcs-progress__bar"><span class="vcs-progress__fill" style="width:80%"></span></span><span class="vcs-progress__text"><b>80%</b></span></span></td><td><span class="vcs-tag vcs-tag--outline">Open</span></td><td>K.Ploy</td><td class="num">฿3,480,000</td></tr><tr class="is-link" tabindex="0" data-v="612500"><td><span class="vcs-table__strong">Mixing head retrofit</span><span class="vcs-table__sub">PRJ-2569-0017</span></td><td>Thai Plastic Industrial</td><td><span class="vcs-progress"><span class="vcs-progress__bar"><span class="vcs-progress__fill" style="width:100%"></span></span><span class="vcs-progress__text"><b>100%</b></span></span></td><td><span class="vcs-tag vcs-tag--success">Won</span></td><td>K.Anan</td><td class="num">฿612,500</td></tr><tr class="is-link" tabindex="0" data-v="890000"><td><span class="vcs-table__strong">Coating line upgrade</span><span class="vcs-table__sub">PRJ-2568-0102</span></td><td>Siam Coating Works</td><td><span class="vcs-progress"><span class="vcs-progress__bar"><span class="vcs-progress__fill" style="width:60%"></span></span><span class="vcs-progress__text"><b>60%</b></span></span></td><td><span class="vcs-tag vcs-tag--grey">Lost</span></td><td>K.Ploy</td><td class="num">฿890,000</td></tr></tbody><tfoot><tr><td colspan="5">4 projects</td><td class="num">฿6,200,203</td></tr></tfoot></table></div>
+<div class="vcs-pager"><span class="vcs-pager__range">1–4 of 48</span><span class="vcs-pager__pages"><button type="button" class="vcs-pager__btn" disabled aria-label="Previous page"><i data-i="back:16"></i></button><button type="button" class="vcs-pager__btn is-on" aria-current="page">1</button><button type="button" class="vcs-pager__btn">2</button><button type="button" class="vcs-pager__btn">3</button><span>…</span><button type="button" class="vcs-pager__btn">12</button><button type="button" class="vcs-pager__btn" aria-label="Next page"><i data-i="chevron:16"></i></button></span></div>
+          <table class="t" style="margin-top:var(--space-3)"><tbody>
+            <tr><td><b>Columns</b></td><td>First column is the record (name + number underneath). Text left, numbers and money right. At most 7 columns; extra detail lives on the record.</td></tr>
+            <tr><td><b>Sorting</b></td><td>Click a header; click again to reverse. The sorted column shows the arrow. Default sort is set per page (Projects: last activity).</td></tr>
+            <tr><td><b>Rows</b></td><td>The whole row opens the record (mouse or Enter). No row checkboxes in Phase 1: there are no bulk actions.</td></tr>
+            <tr><td><b>Too wide</b></td><td>The table scrolls sideways inside its box; the page never does.</td></tr>
+            <tr><td><b>Paging</b></td><td>25 rows a page; the page number is in the address so Back returns to it.</td></tr>
+          </tbody></table>
+        </div>
+      </div>
+
+      <!-- Money -->
+      <div class="comp">
+        <div class="comp__head"><b>Money and figures</b><code>&lt;Money amount currency basis&gt; · &lt;MoneyStat&gt;</code></div>
+        <div class="comp__body">
+          <p style="margin-top:0">Every amount shows its currency <b>and which figure it is</b> (principle 6): expected, quoted, ordered, won. An unlabelled number is a defect.</p>
+          <div class="vcs-stats">
+            <div class="vcs-stat "><span class="vcs-stat__label">Expected</span><span class="vcs-stat__v">฿1,250,000</span><span class="vcs-stat__basis">Set on the project</span></div>
+            <div class="vcs-stat "><span class="vcs-stat__label">Quoted</span><span class="vcs-stat__v">฿1,217,703</span><span class="vcs-stat__basis">QUO69054-R2 · net, excl. VAT</span></div>
+            <div class="vcs-stat is-muted"><span class="vcs-stat__label">Ordered</span><span class="vcs-stat__v">฿0</span><span class="vcs-stat__basis">No PO yet</span></div>
+            <div class="vcs-stat is-warn"><span class="vcs-stat__label">Margin</span><span class="vcs-stat__v">12.4%</span><span class="vcs-stat__basis">Below the 15% warning</span></div>
+          </div>
+          <table class="t" style="margin-top:var(--space-4)"><thead><tr><th>Where</th><th>Shows</th><th>Example</th></tr></thead><tbody>
+            <tr><td>Quotation builder, record details, PDF</td><td>2 decimals</td><td class="mono">฿48,500.50 · USD 1,250.00</td></tr>
+            <tr><td>Lists, table cells, stats, totals</td><td>Whole baht (rounded)</td><td class="mono">฿1,217,703</td></tr>
+            <tr><td>Other currencies</td><td>ISO code before the amount</td><td class="mono">EUR 9,800.00</td></tr>
+            <tr><td>Nothing yet</td><td>฿0 in grey with the reason</td><td class="mono">฿0 · No PO yet</td></tr>
+            <tr><td>Negative (credit, discount)</td><td>Minus sign, never brackets or red</td><td class="mono">−฿6,000.00</td></tr>
+          </tbody></table>
+          <p class="cap">Cost and margin are internal: they appear in the builder and on desktop project pages only, never on the PDF or on phone screens (principle 4).</p>
+        </div>
+      </div>
+
+      <!-- Record details -->
+      <div class="comp">
+        <div class="comp__head"><b>Record details, owner and people</b><code>&lt;FieldList&gt; · owner line · &lt;ContactCard&gt;</code></div>
+        <div class="comp__body">
+          <div class="inputs-grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:var(--space-6)">
+            <div>
+              <div class="st-cap">Owner line (top of every record)</div>
+              <div style="display:flex;flex-direction:column;gap:10px">
+                <span class="vcs-owner"><span class="vcs-avatar vcs-avatar--sm">A</span>Owner <b>K.Anan</b> · you can edit</span>
+                <span class="vcs-owner"><span class="vcs-avatar vcs-avatar--sm" style="background:var(--ink-muted)">P</span>Owner <b>K.Ploy</b> · <i data-i="lock:13"></i> view only</span>
+              </div>
+              <p class="cap">Records you cannot edit also get the read-only banner from 2.3 and no edit buttons. Managers see “Reassign” next to the owner.</p>
+              <div class="st-cap" style="margin-top:var(--space-5)">Field list</div>
+              <dl class="vcs-fields">
+                <dt>Account</dt><dd><a class="vcs-link" href="#data">Thai Poly Chem</a></dd>
+                <dt>Project no.</dt><dd class="mono">PRJ-2569-0042</dd>
+                <dt>Type</dt><dd>Consumable</dd>
+                <dt>Expected close</dt><dd>31 Jan 2570</dd>
+                <dt>Reorder every</dt><dd>90 days</dd>
+                <dt>Competitor</dt><dd class="is-empty">Not set</dd>
+              </dl>
+              <p class="cap">Label left, value right on desktop; label above value on phone.</p>
+            </div>
+            <div>
+              <div class="st-cap">People</div>
+              <div class="vcs-panel">
+                <div class="vcs-contact--compact"><span class="vcs-avatar vcs-avatar--lg">S</span><div class="vcs-contact__txt"><div class="vcs-contact__name">K.Somchai <span class="vcs-tag vcs-tag--info">Main contact</span></div><div class="vcs-row__ctx">Purchasing manager</div></div><div class="vcs-contact__icons"><a class="vcs-iconbtn" href="#data" aria-label="Call K.Somchai"><i data-i="phone:20"></i></a><a class="vcs-iconbtn" href="#data" aria-label="Email K.Somchai"><i data-i="mail:20"></i></a></div></div>
+                <div class="vcs-contact--compact" style="border-bottom:0"><span class="vcs-avatar vcs-avatar--lg">N</span><div class="vcs-contact__txt"><div class="vcs-contact__name">K.Nida</div><div class="vcs-row__ctx">QA engineer</div></div><div class="vcs-contact__icons"><a class="vcs-iconbtn" href="#data" aria-label="Call K.Nida"><i data-i="phone:20"></i></a></div></div>
+              </div>
+              <p class="cap">Call and email open the phone dialler and mail app. Missing phone or email: the button is not shown.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Timeline -->
+      <div class="comp">
+        <div class="comp__head"><b>Activity timeline</b><code>&lt;Timeline&gt;</code></div>
+        <div class="comp__body">
+          <p style="margin-top:0">History on a project, account or person: newest first, date · who, then what happened. Dates in Buddhist era (ADR-0055).</p>
+          <ol class="vcs-tl" style="max-width:560px">
+            <li class="vcs-tl__i"><span class="vcs-tl__dot"><i data-i="quote:14"></i></span><div class="vcs-tl__body"><div class="vcs-tl__meta">2 Dec 2569 · K.Anan</div><div class="vcs-tl__title">Issued QUO69054-R2</div><div class="vcs-tl__detail">Net ฿1,217,703.00, 30-day validity. Progress 40% → 50%.</div></div></li>
+            <li class="vcs-tl__i is-success"><span class="vcs-tl__dot"><i data-i="calendar:14"></i></span><div class="vcs-tl__body"><div class="vcs-tl__meta">28 Nov 2569 · K.Anan · Site visit · 1.5 h</div><div class="vcs-tl__title">Meeting with K.Somchai</div><div class="vcs-tl__detail">Trial result OK. Asked for a second price with 13 ea.</div></div></li>
+            <li class="vcs-tl__i is-warn"><span class="vcs-tl__dot"><i data-i="alert:14"></i></span><div class="vcs-tl__body"><div class="vcs-tl__meta">20 Nov 2569 · K.Ploy</div><div class="vcs-tl__title">Progress moved back 70% → 50%</div></div></li>
+            <li class="vcs-tl__i is-grey"><span class="vcs-tl__dot"><i data-i="folder:14"></i></span><div class="vcs-tl__body"><div class="vcs-tl__meta">3 Nov 2569 · K.Anan</div><div class="vcs-tl__title">Project created</div></div></li>
+          </ol>
+        </div>
+      </div>
+
+      <!-- Empty + loading -->
+      <div class="comp">
+        <div class="comp__head"><b>Empty and loading</b><code>.vcs-empty · .vcs-skel</code></div>
+        <div class="comp__body">
+          <div class="inputs-grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">
+            <div><div class="st-cap">Nothing yet</div><div class="vcs-panel"><div class="vcs-empty"><span class="vcs-empty__ic"><i data-i="folder:22"></i></span><b>No projects yet</b><p>Start one from a phone call: account, name and type are enough.</p><button type="button" class="vcs-btn vcs-btn--primary"><i data-i="plus:16"></i>New project</button></div></div></div>
+            <div><div class="st-cap">Filters hide everything</div><div class="vcs-panel"><div class="vcs-empty"><span class="vcs-empty__ic"><i data-i="search:22"></i></span><b>No projects match</b><p>Mine · Won · Equipment. Try fewer filters.</p><button type="button" class="vcs-btn vcs-btn--secondary">Clear filters</button></div></div></div>
+            <div><div class="st-cap">All done (My Tasks)</div><div class="vcs-panel"><div class="vcs-empty"><span class="vcs-empty__ic" style="background:var(--green-tint);color:var(--success-green)"><i data-i="check:22"></i></span><b>Nothing due this week</b><p>Late, Today and This week are clear.</p></div></div></div>
+            <div><div class="st-cap">Loading</div><div class="vcs-panel"><div class="skel-row"><div><span class="vcs-skel" style="width:70%"></span><span class="vcs-skel" style="width:45%;height:10px"></span></div><span class="vcs-skel" style="width:64px"></span></div><div class="skel-row"><div><span class="vcs-skel" style="width:55%"></span><span class="vcs-skel" style="width:60%;height:10px"></span></div><span class="vcs-skel" style="width:64px"></span></div><div class="skel-row"><div><span class="vcs-skel" style="width:80%"></span><span class="vcs-skel" style="width:40%;height:10px"></span></div><span class="vcs-skel" style="width:64px"></span></div></div></div>
+          </div>
+          <p class="cap">An empty state says why it is empty and offers one next step. Loading shows grey rows shaped like the real ones (no spinner for lists), and only after 300 ms so fast pages do not flicker.</p>
+        </div>
+      </div>
+    </section>
+
+
 
 
 
@@ -1396,7 +1654,7 @@ pre.code{background:var(--brand-navy);color:#dfe7f3;border-radius:var(--radius-l
   }).join('');
 
   /* Scroll-spy: highlight the nav item for the section in view */
-  var ids = ['overview','review','colour','type','spacing','radius','interaction','icons','breakpoints','tokens','actions','inputs','feedback'];
+  var ids = ['overview','review','colour','type','spacing','radius','interaction','icons','breakpoints','tokens','actions','inputs','feedback','data'];
   var navLinks = document.querySelectorAll('.side a[href^="#"]:not(.todo), .topnav a[href^="#"]');
   var current = null;
   function setActive(id){
@@ -1552,6 +1810,22 @@ pre.code{background:var(--brand-navy);color:#dfe7f3;border-radius:var(--radius-l
       if (e.key === 'Tab') { var f = d.querySelectorAll('.vcs-dlg button'), a = f[0], z = f[f.length-1];
         if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } }
     });
+  })();
+
+  /* 2.4 rows + table */
+  (function(){
+    document.querySelectorAll('.js-rows').forEach(function(w){ w.addEventListener('change', function(e){
+      var c = e.target; if (!c.matches('.vcs-row__check input')) return; var row = c.closest('.vcs-taskrow'); row.classList.toggle('is-done', c.checked);
+      if (c.checked) { var t = document.getElementById('toast'); t.querySelector('.vcs-toast__msg').textContent = 'Task done · ' + row.querySelector('.vcs-row__title').textContent; t.querySelector('[data-undo]').hidden = false; t.classList.add('is-shown'); setTimeout(function(){ t.classList.remove('is-shown'); }, 4000); }
+    }); });
+    var tbl = document.getElementById('demo-table'); if (!tbl) return;
+    tbl.querySelectorAll('.vcs-sort').forEach(function(b){ b.addEventListener('click', function(){
+      var th = b.closest('th'), k = +b.dataset.k, asc = th.getAttribute('aria-sort') !== 'ascending';
+      tbl.querySelectorAll('th').forEach(function(h){ h.removeAttribute('aria-sort'); }); th.setAttribute('aria-sort', asc ? 'ascending' : 'descending');
+      var body = tbl.tBodies[0], rows = [].slice.call(body.rows);
+      rows.sort(function(a,b){ var x = k === 5 ? +a.dataset.v : a.cells[k].textContent, y = k === 5 ? +b.dataset.v : b.cells[k].textContent;
+        return (x > y ? 1 : x < y ? -1 : 0) * (asc ? 1 : -1); }).forEach(function(r){ body.appendChild(r); });
+    }); });
   })();
 
   /* Token source: print the first :root rule of this page */

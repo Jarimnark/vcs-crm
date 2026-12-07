@@ -4,16 +4,16 @@
 // per project.
 import 'server-only'
 import { and, count, desc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm'
-import { db } from '@/lib/db'
+import { db, type Tx } from '@/lib/db'
 import {
   accounts,
   meetingAttendees,
   meetingProjects,
   meetings,
   people,
+  picklists,
   projects,
   users,
-  type MeetingMode,
   type MeetingStatus,
 } from '@/db/schema'
 import { likePattern, offsetFor, PAGE_SIZE, paged, type Paged } from '@/lib/list'
@@ -28,7 +28,9 @@ export interface MeetingDto {
   meetingDate: string
   startTime: string | null
   durationHours: string | null
-  mode: MeetingMode
+  visitTypeId: number | null
+  visitType: string | null // picklist label
+  ownerUserId: string
   location: string | null
   agenda: string | null
   outcomeNotes: string | null
@@ -46,7 +48,9 @@ const baseSelect = {
   meetingDate: meetings.meetingDate,
   startTime: meetings.startTime,
   durationHours: meetings.durationHours,
-  mode: meetings.mode,
+  visitTypeId: meetings.visitTypeId,
+  visitType: picklists.label,
+  ownerUserId: meetings.ownerUserId,
   location: meetings.location,
   agenda: meetings.agenda,
   outcomeNotes: meetings.outcomeNotes,
@@ -123,7 +127,8 @@ export async function listMeetings(f: MeetingFilters = {}): Promise<Paged<Meetin
     .select(baseSelect)
     .from(meetings)
     .leftJoin(accounts, eq(meetings.accountId, accounts.id))
-    .leftJoin(users, eq(meetings.createdById, users.id))
+    .leftJoin(users, eq(meetings.ownerUserId, users.id))
+    .leftJoin(picklists, eq(meetings.visitTypeId, picklists.id))
     .where(where)
     .orderBy(desc(meetings.meetingDate), desc(meetings.id))
     .limit(PAGE_SIZE)
@@ -147,7 +152,8 @@ export async function getMeeting(id: number): Promise<MeetingDetailDto | null> {
     .select(baseSelect)
     .from(meetings)
     .leftJoin(accounts, eq(meetings.accountId, accounts.id))
-    .leftJoin(users, eq(meetings.createdById, users.id))
+    .leftJoin(users, eq(meetings.ownerUserId, users.id))
+    .leftJoin(picklists, eq(meetings.visitTypeId, picklists.id))
     .where(eq(meetings.id, id))
     .limit(1)
   if (!rows[0]) return null
@@ -172,7 +178,8 @@ export async function listMeetingsForAccount(accountId: number): Promise<Meeting
     .select(baseSelect)
     .from(meetings)
     .leftJoin(accounts, eq(meetings.accountId, accounts.id))
-    .leftJoin(users, eq(meetings.createdById, users.id))
+    .leftJoin(users, eq(meetings.ownerUserId, users.id))
+    .leftJoin(picklists, eq(meetings.visitTypeId, picklists.id))
     .where(eq(meetings.accountId, accountId))
     .orderBy(desc(meetings.meetingDate), desc(meetings.id))
   return attachRelations(rows)
@@ -194,7 +201,7 @@ export interface MeetingInput {
   meetingDate: string
   startTime?: string | null
   durationHours?: string | null
-  mode?: MeetingMode
+  visitTypeId?: number | null
   location?: string | null
   agenda?: string | null
   outcomeNotes?: string | null
@@ -203,7 +210,6 @@ export interface MeetingInput {
   attendeeUserIds?: string[]
 }
 
-type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
 async function writeRelations(tx: Tx, meetingId: number, input: MeetingInput): Promise<void> {
   const projectIds = [...new Set(input.projectIds ?? [])]
@@ -243,10 +249,11 @@ export async function createMeeting(session: AppSession, input: MeetingInput): P
         meetingDate: input.meetingDate,
         startTime: input.startTime ?? null,
         durationHours: input.durationHours ?? null,
-        mode: input.mode ?? 'client_site',
+        visitTypeId: input.visitTypeId ?? null,
         location: input.location ?? null,
         agenda: input.agenda ?? null,
         outcomeNotes: input.outcomeNotes ?? null,
+        ownerUserId: session.userId,
         createdById: session.userId,
         updatedById: session.userId,
       })
@@ -274,7 +281,7 @@ export async function updateMeeting(
         meetingDate: input.meetingDate,
         startTime: input.startTime ?? null,
         durationHours: input.durationHours ?? null,
-        mode: input.mode ?? 'client_site',
+        visitTypeId: input.visitTypeId ?? null,
         location: input.location ?? null,
         agenda: input.agenda ?? null,
         outcomeNotes: input.outcomeNotes ?? null,

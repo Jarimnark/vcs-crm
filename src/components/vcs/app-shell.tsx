@@ -26,7 +26,6 @@ const NAV: Entry[] = [
   { label: 'Projects', href: '/projects', icon: 'folder', onTabBar: true },
   { label: 'Accounts', href: '/accounts', icon: 'phone', onTabBar: true },
   { label: 'Meetings', href: '/meetings', icon: 'calendar', onTabBar: true },
-  { label: 'Expenses', href: '/expenses', icon: 'doc' },
   { label: 'Reports', href: '/reports', icon: 'flag' },
   { label: 'Search', href: '/search', icon: 'search' },
   { label: 'Admin', href: '/admin', icon: 'edit', bottom: true },

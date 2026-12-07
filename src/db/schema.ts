@@ -7,7 +7,8 @@
 // - VARCHAR + TypeScript union, NOT Postgres enums (enum ALTER needs a lock).
 // - Money NUMERIC(15,2) as string + decimal.js; `mode: 'number'` is banned
 //   on money (G3). Rates NUMERIC(14,6). Currency CHAR(3).
-// - TIMESTAMPTZ UTC; DATE Gregorian, Christian era on output.
+// - TIMESTAMPTZ UTC; DATE Gregorian (C.E.) in storage. Screens show the
+//   Buddhist-era year (ADR-0055) via lib/format/date.ts.
 // - Audit: created_by_id / updated_by_id ON DELETE SET NULL on tables users
 //   edit; created_at / updated_at everywhere.
 // - Physical name `purchase_order` (ORDER is a reserved word, 02 §7).
@@ -20,14 +21,18 @@ import {
   char,
   check,
   date,
+  foreignKey,
   index,
   integer,
+  jsonb,
   numeric,
+  primaryKey,
   pgTable,
   smallint,
   text,
   time,
   timestamp,
+  unique,
   uniqueIndex,
   varchar,
 } from 'drizzle-orm/pg-core'
@@ -47,6 +52,7 @@ export type PicklistKind =
   | 'document_type'
   | 'task_type'
   | 'lead_source' // NOTE: no 'lost_reason' — ADR-0046 B9: free text, no codes
+  | 'visit_type' // v1.3: meeting visit type, maintained by managers
 export type SnippetCategory = 'lead_time' | 'regulatory' | 'terms' | 'other'
 export type ProjectType = 'consumable' | 'equipment' | 'part' | 'service'
 export type ProjectStatus = 'open' | 'won' | 'lost'
@@ -55,9 +61,9 @@ export type DiscountType = 'amount' | 'percent'
 export type OrderStatus = 'ordered' | 'delivered' | 'invoiced'
 export type TaskStatus = 'open' | 'in_progress' | 'done' | 'cancelled'
 export type MeetingStatus = 'planned' | 'completed' | 'cancelled' | 'no_show'
-export type MeetingMode = 'client_site' | 'office' | 'online' | 'phone'
 export type DocumentStatus = 'draft' | 'sent' | 'accepted' | 'superseded'
-export type ExpenseCategory = 'travel' | 'fuel' | 'accommodation' | 'entertainment' | 'other'
+export type ProjectHistoryField = 'progress' | 'status' | 'followup' | 'details'
+export type AuditAction = 'insert' | 'update' | 'delete'
 
 export const PROGRESS_STEPS = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100] as const
 
@@ -75,7 +81,7 @@ export const users = pgTable('user', {
   // Prints in the quotation Sales Person column — required (form-enforced)
   // for anyone issuing quotations.
   phoneMobile: varchar('phone_mobile', { length: 50 }),
-  // Stored, not enforced in Phase 1 (ADR-0006) — except expenses (02 §9a).
+  // v1.3: enforced in one place — edit rights (lib/permissions.ts, ADR-0053).
   role: varchar('role', { length: 20 }).$type<UserRole>().notNull().default('sales_engineer'),
   active: boolean('is_active').notNull().default(true),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -150,6 +156,12 @@ export const company = pgTable(
     // Seed from VCS's current counter (B5 — placeholder until it arrives).
     quotationNumberNext: integer('quotation_number_next').notNull(),
     dateFormat: varchar('date_format', { length: 20 }).notNull().default('DD/MM/YYYY'),
+    // v1.2: margin bar turns amber below this. Warn, never block (flow F3).
+    marginWarnPct: numeric('margin_warn_pct', { precision: 5, scale: 2 }).notNull().default('15.00'),
+    // v1.3: PRJ-2569-0001. Year is C.E. (0 = never used); resets yearly (02 §6.5).
+    projectNumberPrefix: varchar('project_number_prefix', { length: 10 }).notNull().default('PRJ'),
+    projectNumberYear: smallint('project_number_year').notNull().default(0),
+    projectNumberNext: integer('project_number_next').notNull().default(1),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [check('company_single_row', sql`${t.id} = 1`)],
@@ -200,6 +212,8 @@ export const accounts = pgTable(
     // (review round 1; not in 02, added on KK's request).
     phone: varchar('phone', { length: 50 }),
     address: text('address'),
+    province: varchar('province', { length: 100 }), // v1.2: lists and the filter
+    mapUrl: varchar('map_url', { length: 500 }), // v1.2: optional Google Maps link
     industry: varchar('industry', { length: 100 }),
     countryId: bigint('country_id', { mode: 'number' }).references(() => picklists.id),
     defaultCurrency: char('default_currency', { length: 3 }).notNull().default('THB'),
@@ -214,6 +228,10 @@ export const accounts = pgTable(
   (t) => [
     index('account_types_gin').using('gin', t.types),
     index('account_status_owner_idx').on(t.status, t.ownerUserId),
+    index('account_province_idx').on(t.province),
+    // v1.2: the New account form refuses a duplicate name; so does the DB.
+    uniqueIndex('account_name_ci').on(sql`lower(${t.name})`),
+    check('account_map_url_https', sql`${t.mapUrl} IS NULL OR ${t.mapUrl} ~ '^https://'`),
   ],
 )
 
@@ -253,8 +271,10 @@ export const projects = pgTable(
   'project',
   {
     id: bigserial('id', { mode: 'number' }).primaryKey(),
-    projectNo: varchar('project_no', { length: 30 }), // open question N7
+    // v1.3: PRJ-2569-0001 (B.E. year, ADR-0055), allocated at create (02 §6.5).
+    projectNo: varchar('project_no', { length: 20 }).notNull(),
     name: varchar('name', { length: 255 }).notNull(),
+    description: text('description'), // v1.2: the About card
     accountId: bigint('account_id', { mode: 'number' })
       .notNull()
       .references(() => accounts.id, { onDelete: 'restrict' }),
@@ -304,6 +324,18 @@ export const projects = pgTable(
       'project_interval_consumable_only',
       sql`${t.followupIntervalDays} IS NULL OR ${t.type} = 'consumable'`,
     ),
+    // v1.2: Won + consumable carries an interval (asked at Won); 5–365 days.
+    check(
+      'project_won_consumable_interval',
+      sql`NOT (${t.status} = 'won' AND ${t.type} = 'consumable') OR ${t.followupIntervalDays} IS NOT NULL`,
+    ),
+    check(
+      'project_interval_range',
+      sql`${t.followupIntervalDays} IS NULL OR ${t.followupIntervalDays} BETWEEN 5 AND 365`,
+    ),
+    // v1.2: lets task carry a composite FK (project_id, account_id).
+    unique('project_id_account_uq').on(t.id, t.accountId),
+    uniqueIndex('project_no_uq').on(t.projectNo),
     index('project_pipeline_idx').on(t.status, t.progress),
     index('project_owner_idx').on(t.ownerUserId, t.status),
     index('project_account_idx').on(t.accountId),
@@ -320,7 +352,7 @@ export const projectHistory = pgTable(
     projectId: bigint('project_id', { mode: 'number' })
       .notNull()
       .references(() => projects.id, { onDelete: 'cascade' }),
-    field: varchar('field', { length: 20 }).$type<'progress' | 'status'>().notNull(),
+    field: varchar('field', { length: 20 }).$type<ProjectHistoryField>().notNull(),
     fromValue: varchar('from_value', { length: 20 }),
     toValue: varchar('to_value', { length: 20 }).notNull(),
     changedById: text('changed_by_id').references(() => users.id, { onDelete: 'set null' }),
@@ -347,7 +379,7 @@ export const quotations = pgTable(
     quotationNo: varchar('quotation_no', { length: 30 }),
     revision: smallint('revision').notNull().default(1),
     status: varchar('status', { length: 20 }).$type<QuotationStatus>().notNull().default('draft'),
-    quotationDate: date('quotation_date').notNull(),
+    quotationDate: date('quotation_date'), // v1.2: set at issue
     issuedAt: timestamp('issued_at', { withTimezone: true }),
     // Client snapshot — copied at issue, never joined live (02 §6.1).
     billToName: varchar('bill_to_name', { length: 255 }),
@@ -398,6 +430,18 @@ export const quotations = pgTable(
     check('quotation_issued_has_no', sql`${t.status} = 'draft' OR ${t.quotationNo} IS NOT NULL`),
     check('quotation_issued_has_ts', sql`${t.status} = 'draft' OR ${t.issuedAt} IS NOT NULL`),
     check('quotation_totals_nonneg', sql`${t.subtotal} >= 0 AND ${t.grandTotal} >= 0`),
+    // v1.2: everything that prints must exist once issued.
+    check(
+      'quotation_issued_printables',
+      sql`${t.status} = 'draft' OR (${t.quotationDate} IS NOT NULL AND ${t.billToName} IS NOT NULL AND ${t.billToAddress} IS NOT NULL)`,
+    ),
+    // v1.2: Revise re-opens the open draft; at most one new draft per project.
+    uniqueIndex('quotation_one_open_revision')
+      .on(t.quotationNo)
+      .where(sql`${t.status} = 'draft' AND ${t.quotationNo} IS NOT NULL`),
+    uniqueIndex('quotation_one_new_draft_per_project')
+      .on(t.projectId)
+      .where(sql`${t.status} = 'draft' AND ${t.quotationNo} IS NULL`),
     index('quotation_project_status_idx').on(t.projectId, t.status),
     index('quotation_awaiting_idx').on(t.status, t.issuedAt),
     index('quotation_no_idx').on(t.quotationNo),
@@ -515,7 +559,7 @@ export const tasks = pgTable(
     description: text('description'),
     typeId: bigint('type_id', { mode: 'number' }).references(() => picklists.id),
     status: varchar('status', { length: 20 }).$type<TaskStatus>().notNull().default('open'),
-    dueDate: date('due_date'),
+    dueDate: date('due_date').notNull(), // v1.2: new task defaults to today
     completedDate: date('completed_date'),
     assigneeUserId: text('assignee_user_id')
       .notNull()
@@ -535,7 +579,19 @@ export const tasks = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    check('task_done_has_date', sql`${t.status} <> 'done' OR ${t.completedDate} IS NOT NULL`),
+    // v1.2: both directions — un-ticking clears completion.
+    check('task_done_iff_date', sql`(${t.status} = 'done') = (${t.completedDate} IS NOT NULL)`),
+    // v1.2: a project-linked task's account is the project's (MATCH SIMPLE).
+    foreignKey({
+      name: 'task_project_account_fk',
+      columns: [t.projectId, t.accountId],
+      foreignColumns: [projects.id, projects.accountId],
+    }),
+    uniqueIndex('task_one_open_followup')
+      .on(t.projectId)
+      .where(sql`${t.isAutoGenerated} AND ${t.status} IN ('open', 'in_progress')`),
+    index('task_status_due_idx').on(t.status, t.dueDate),
+    index('task_account_due_idx').on(t.accountId, t.dueDate).where(sql`${t.accountId} IS NOT NULL`),
     check(
       'task_no_self_recurrence',
       sql`${t.recurrenceParentTaskId} IS NULL OR ${t.recurrenceParentTaskId} <> ${t.id}`,
@@ -560,18 +616,26 @@ export const meetings = pgTable(
     meetingDate: date('meeting_date').notNull(),
     startTime: time('start_time'),
     durationHours: numeric('duration_hours', { precision: 4, scale: 2 }),
-    mode: varchar('mode', { length: 20 }).$type<MeetingMode>().notNull().default('client_site'),
+    // v1.3: picklist kind visit_type (replaces the fixed `mode`).
+    visitTypeId: bigint('visit_type_id', { mode: 'number' }).references(() => picklists.id),
     location: varchar('location', { length: 255 }),
     // No project_id — a meeting may cover several projects or none (02 §8.2).
     accountId: bigint('account_id', { mode: 'number' }).references(() => accounts.id),
+    // v1.2: who logged it — list scope and edit rights (ADR-0053).
+    ownerUserId: text('owner_user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
     createdById: text('created_by_id').references(() => users.id, { onDelete: 'set null' }),
     updatedById: text('updated_by_id').references(() => users.id, { onDelete: 'set null' }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
+    check('meeting_duration_positive', sql`${t.durationHours} IS NULL OR ${t.durationHours} > 0`),
     index('meeting_date_idx').on(t.meetingDate),
     index('meeting_account_date_idx').on(t.accountId, t.meetingDate),
+    index('meeting_owner_date_idx').on(t.ownerUserId, t.meetingDate),
+    index('meeting_status_date_idx').on(t.status, t.meetingDate),
   ],
 )
 
@@ -623,9 +687,11 @@ export const documents = pgTable(
   'document',
   {
     id: bigserial('id', { mode: 'number' }).primaryKey(),
-    projectId: bigint('project_id', { mode: 'number' })
+    // v1.4 (ADR-0056): always on an account; optionally on one of its projects.
+    accountId: bigint('account_id', { mode: 'number' })
       .notNull()
-      .references(() => projects.id, { onDelete: 'cascade' }),
+      .references(() => accounts.id, { onDelete: 'restrict' }),
+    projectId: bigint('project_id', { mode: 'number' }).references(() => projects.id, { onDelete: 'cascade' }),
     docTypeId: bigint('doc_type_id', { mode: 'number' })
       .notNull()
       .references(() => picklists.id),
@@ -645,7 +711,9 @@ export const documents = pgTable(
   },
   (t) => [
     check('document_generated_has_source', sql`NOT ${t.isGenerated} OR ${t.sourceQuotationId} IS NOT NULL`),
+    check('document_generated_on_project', sql`NOT ${t.isGenerated} OR ${t.projectId} IS NOT NULL`),
     index('document_project_type_idx').on(t.projectId, t.docTypeId, t.issueDate),
+    index('document_account_type_idx').on(t.accountId, t.docTypeId, t.issueDate),
     index('document_source_quotation_idx')
       .on(t.sourceQuotationId)
       .where(sql`${t.sourceQuotationId} IS NOT NULL`),
@@ -653,33 +721,38 @@ export const documents = pgTable(
 )
 
 // ---------------------------------------------------------------------------
-// Expense (02 §9a) — the ONLY table with an enforced permission rule in
-// Phase 1. Access ONLY through lib/data/expenses.ts, which exports no
-// unscoped query. Visible to incurred_by and sales_manager/ceo roles.
+// Settings and audit (02 §3.5, §3.6)
 // ---------------------------------------------------------------------------
 
-export const expenses = pgTable(
-  'expense',
+// v1.2: remembered list state per person. Validated on read, never trusted.
+export const userSettings = pgTable(
+  'user_setting',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    key: varchar('key', { length: 60 }).notNull(), // e.g. list.projects
+    value: jsonb('value').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.key] })],
+)
+
+// v1.3: who changed or deleted what (ADR-0053 N10). Written by
+// lib/data/audit.ts in the same transaction as the change. Never updated or
+// deleted. row_id is text so user rows (text ids) can be audited too.
+export const auditLog = pgTable(
+  'audit_log',
   {
     id: bigserial('id', { mode: 'number' }).primaryKey(),
-    expenseDate: date('expense_date').notNull(),
-    // No per-diem — VCS pays none, so every expense is receipt-backed.
-    category: varchar('category', { length: 20 }).$type<ExpenseCategory>().notNull(),
-    amount: numeric('amount', { precision: 15, scale: 2 }).notNull(),
-    currency: char('currency', { length: 3 }).notNull().default('THB'),
-    receiptImage: varchar('receipt_image', { length: 255 }),
-    note: varchar('note', { length: 255 }),
-    incurredByUserId: text('incurred_by_user_id')
-      .notNull()
-      .references(() => users.id, { onDelete: 'restrict' }),
-    projectId: bigint('project_id', { mode: 'number' }).references(() => projects.id),
-    meetingId: bigint('meeting_id', { mode: 'number' }).references(() => meetings.id), // the visit that incurred it
-    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+    tableName: varchar('table_name', { length: 40 }).notNull(),
+    rowId: varchar('row_id', { length: 64 }).notNull(),
+    action: varchar('action', { length: 10 }).$type<AuditAction>().notNull(),
+    changes: jsonb('changes'), // update: {"col": [old, new]}; delete: identifying fields
+    changedById: text('changed_by_id').references(() => users.id, { onDelete: 'set null' }),
+    changedAt: timestamp('changed_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    check('expense_amount_positive', sql`${t.amount} > 0`),
-    index('expense_user_date_idx').on(t.incurredByUserId, t.expenseDate),
-    index('expense_project_idx').on(t.projectId).where(sql`${t.projectId} IS NOT NULL`),
+    index('audit_log_row_idx').on(t.tableName, t.rowId, t.changedAt),
+    index('audit_log_user_idx').on(t.changedById, t.changedAt),
   ],
 )

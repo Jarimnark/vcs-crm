@@ -22,8 +22,15 @@ const SEED_PICKLISTS: Record<string, { code: string; label: string }[]> = {
     'Service Report',
     'Delivery Note',
     'Invoice',
+    // Account-level papers (ADR-0056): filed to an account without a project.
+    'Company registration',
+    'VAT certificate',
+    'NDA',
+    'Vendor registration',
+    'Credit application',
+    'Price agreement',
     'Other',
-  ].map((c) => ({ code: c, label: c })), // final list pending N6
+  ].map((c) => ({ code: c, label: c })), // final list pending N6 / M1.18
   task_type: [
     { code: 'call', label: 'Call' },
     { code: 'email', label: 'Email' },
@@ -39,6 +46,13 @@ const SEED_PICKLISTS: Record<string, { code: string; label: string }[]> = {
     { code: 'principal_lead', label: 'Principal lead' },
     { code: 'exhibition', label: 'Exhibition' },
     { code: 'website', label: 'Website' },
+  ],
+  // v1.3: meeting visit type (migration 0003 seeds the same four codes).
+  visit_type: [
+    { code: 'client_site', label: 'Client site' },
+    { code: 'office', label: 'Office' },
+    { code: 'online', label: 'Online' },
+    { code: 'phone', label: 'Phone' },
   ],
   // NOTE: no lost_reason kind — free text per ADR-0046 B9.
 }

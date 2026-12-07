@@ -12,7 +12,7 @@
 // hold.
 import 'server-only'
 import { sql } from 'drizzle-orm'
-import type { Db } from '@/lib/db'
+import type { Tx } from '@/lib/db'
 import { company } from '@/db/schema'
 
 export function formatQuotationNumber(prefix: string, n: number): string {
@@ -20,7 +20,7 @@ export function formatQuotationNumber(prefix: string, n: number): string {
 }
 
 /** Call inside the transaction that issues the quotation (testing priority 5). */
-export async function allocateQuotationNumber(tx: Db): Promise<string> {
+export async function allocateQuotationNumber(tx: Tx): Promise<string> {
   const rows = await tx
     .update(company)
     .set({ quotationNumberNext: sql`${company.quotationNumberNext} + 1` })
@@ -41,7 +41,7 @@ export async function allocateQuotationNumber(tx: Db): Promise<string> {
  * Forward-only re-seed (ADR-0047): the admin "next quotation number"
  * control. Refuses to move backwards.
  */
-export async function setNextQuotationNumber(tx: Db, next: number): Promise<void> {
+export async function setNextQuotationNumber(tx: Tx, next: number): Promise<void> {
   if (!Number.isInteger(next) || next <= 0) throw new Error('Invalid number')
   const rows = await tx
     .update(company)

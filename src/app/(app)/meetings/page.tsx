@@ -21,13 +21,6 @@ const STATUS_LABEL: Record<MeetingStatus, string> = {
   no_show: 'No-show',
 }
 
-const MODE_LABEL: Record<string, string> = {
-  client_site: 'Client site',
-  office: 'Office',
-  online: 'Online',
-  phone: 'Phone',
-}
-
 export default async function MeetingsPage({
   searchParams,
 }: {
@@ -85,7 +78,7 @@ export default async function MeetingsPage({
               <th>Date</th>
               <th>Title</th>
               <th>Account</th>
-              <th>Mode</th>
+              <th>Visit type</th>
               <th>Hours</th>
               <th>Projects</th>
             </tr>
@@ -126,7 +119,7 @@ export default async function MeetingsPage({
                         <span style={{ color: 'var(--ink-muted)' }}>—</span>
                       )}
                     </td>
-                    <td>{MODE_LABEL[m.mode] ?? m.mode}</td>
+                    <td>{m.visitType ?? '—'}</td>
                     <td className="vcs-num">{m.durationHours ?? '—'}</td>
                     <td>
                       {m.projects.length === 0 ? (

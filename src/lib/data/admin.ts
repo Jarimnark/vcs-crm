@@ -23,6 +23,7 @@ export const PICKLIST_KINDS = [
   'document_type',
   'task_type',
   'lead_source',
+  'visit_type',
 ] as const satisfies readonly PicklistKind[]
 
 export interface PicklistItemDto {

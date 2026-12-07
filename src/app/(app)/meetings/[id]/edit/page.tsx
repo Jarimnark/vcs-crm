@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
 import { requireSessionOrRedirect } from '@/lib/session'
 import { getMeeting } from '@/lib/data/meetings'
-import { listAccountOptions, listPersonOptions, listProjectOptions } from '@/lib/data/options'
+import { listAccountOptions, listPersonOptions, listPicklistOptions, listProjectOptions } from '@/lib/data/options'
 import { MeetingForm } from '../../meeting-form'
 import { updateMeetingAction } from '../../actions'
 
@@ -15,10 +15,11 @@ export default async function EditMeetingPage({ params }: { params: Promise<{ id
   const m = await getMeeting(meetingId)
   if (!m) notFound()
 
-  const [accounts, projects, people] = await Promise.all([
+  const [accounts, projects, people, visitTypes] = await Promise.all([
     listAccountOptions(),
     listProjectOptions(),
     listPersonOptions(),
+    listPicklistOptions('visit_type'),
   ])
 
   return (
@@ -27,7 +28,7 @@ export default async function EditMeetingPage({ params }: { params: Promise<{ id
       <div className="card">
         <MeetingForm
           action={updateMeetingAction}
-          options={{ accounts, projects, people }}
+          options={{ accounts, projects, people, visitTypes }}
           meetingId={m.id}
           initial={{
             title: m.title,
@@ -36,7 +37,7 @@ export default async function EditMeetingPage({ params }: { params: Promise<{ id
             meetingDate: m.meetingDate,
             startTime: m.startTime ? m.startTime.slice(0, 5) : null,
             durationHours: m.durationHours,
-            mode: m.mode,
+            visitTypeId: m.visitTypeId,
             location: m.location,
             agenda: m.agenda,
             outcomeNotes: m.outcomeNotes,

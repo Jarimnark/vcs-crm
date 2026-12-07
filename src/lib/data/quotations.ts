@@ -22,13 +22,14 @@ import {
   type PdfContext,
   type QuotationLineRow,
 } from '@/lib/pdf/context'
+import { todayIso } from '@/lib/format/date'
 
 export interface QuotationSummaryDto {
   id: number
   quotationNo: string | null
   revision: number
   status: QuotationStatus
-  quotationDate: string
+  quotationDate: string | null
   projectId: number
   currency: string
   grandTotal: string
@@ -54,7 +55,7 @@ export interface QuotationClientSummary {
   id: number
   label: string
   status: QuotationStatus
-  quotationDate: string
+  quotationDate: string | null
   issuedAt: string | null
   validityText: string | null
   net: string
@@ -266,7 +267,8 @@ export async function buildPdfPayload(quotationId: number): Promise<PdfContext |
     quotation: {
       quotationNo: q.quotationNo,
       revision: q.revision,
-      quotationDate: q.quotationDate,
+      // A draft has no date until issue; its preview shows today (02 §6.1).
+      quotationDate: q.quotationDate ?? todayIso(),
       billToName: q.billToName,
       billToAddress: q.billToAddress,
       billToTaxId: q.billToTaxId,

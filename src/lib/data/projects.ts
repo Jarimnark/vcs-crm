@@ -22,6 +22,7 @@ import {
 import { likePattern, offsetFor, PAGE_SIZE, paged, type Paged } from '@/lib/list'
 import type { AppSession } from '@/lib/session'
 import { formatDue } from '@/lib/format/date'
+import { allocateProjectNumber } from '@/lib/projects/numbering'
 import { bangkokToday, bangkokWeekBounds, type MyTaskRow } from './tasks'
 
 export { PROGRESS_STEPS }
@@ -164,9 +165,12 @@ export async function createProject(
     parentProjectId?: number | null
   },
 ): Promise<number> {
-  const rows = await db
+  return db.transaction(async (tx) => {
+    const projectNo = await allocateProjectNumber(tx)
+    const rows = await tx
     .insert(projects)
     .values({
+      projectNo,
       accountId: input.accountId,
       name: input.name,
       type: input.type,
@@ -180,7 +184,8 @@ export async function createProject(
       updatedById: session.userId,
     })
     .returning({ id: projects.id })
-  return rows[0].id
+    return rows[0].id
+  })
 }
 
 export async function updateProject(

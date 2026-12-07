@@ -200,7 +200,7 @@ Who changed or deleted what ([ADR-0053](decisions/0053-owner-answers-visibility-
 |---|---|---|---|
 | `id` | BIGSERIAL | | |
 | `table_name` | VARCHAR(40) | | e.g. `account`, `quotation` |
-| `row_id` | BIGINT | | |
+| `row_id` | VARCHAR(64) | | text, so user rows (text ids) can be audited too |
 | `action` | VARCHAR(10) | | `insert` / `update` / `delete` |
 | `changes` | JSONB | ✓ | Update: `{"col": [old, new]}` for **changed columns only**. Delete: the row's identifying fields (name, number). Insert: null |
 | `changed_by_id` | FK → user | ✓ | SET NULL |

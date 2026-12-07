@@ -5,7 +5,6 @@ import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { requireSession } from '@/lib/session'
 import { createMeeting, updateMeeting } from '@/lib/data/meetings'
-import { createExpense } from '@/lib/data/expenses'
 
 const MeetingSchema = z.object({
   title: z.string().trim().min(1).max(255),
@@ -14,7 +13,7 @@ const MeetingSchema = z.object({
   meetingDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   startTime: z.string().regex(/^\d{2}:\d{2}$/).nullable(),
   durationHours: z.string().trim().regex(/^\d{1,2}(\.\d{1,2})?$/).nullable(),
-  mode: z.enum(['client_site', 'office', 'online', 'phone']),
+  visitTypeId: z.coerce.number().int().positive().nullable(),
   location: z.string().trim().max(255).nullable(),
   agenda: z.string().trim().max(5000).nullable(),
   outcomeNotes: z.string().trim().max(5000).nullable(),
@@ -30,7 +29,7 @@ function parseMeetingForm(formData: FormData) {
     meetingDate: formData.get('meetingDate'),
     startTime: (formData.get('startTime') as string | null) || null,
     durationHours: (formData.get('durationHours') as string | null) || null,
-    mode: formData.get('mode'),
+    visitTypeId: (formData.get('visitTypeId') as string | null) || null,
     location: (formData.get('location') as string | null) || null,
     agenda: (formData.get('agenda') as string | null) || null,
     outcomeNotes: (formData.get('outcomeNotes') as string | null) || null,
@@ -39,34 +38,14 @@ function parseMeetingForm(formData: FormData) {
   })
 }
 
-const ExpenseCaptureSchema = z.object({
-  expenseAmount: z.string().trim().regex(/^\d+(\.\d{1,2})?$/).nullable(),
-  expenseCategory: z.enum(['travel', 'fuel', 'accommodation', 'entertainment', 'other']).nullable(),
-})
-
 export async function createMeetingAction(formData: FormData): Promise<void> {
   const session = await requireSession()
   const parsed = parseMeetingForm(formData)
-  const expense = ExpenseCaptureSchema.parse({
-    expenseAmount: (formData.get('expenseAmount') as string | null) || null,
-    expenseCategory: (formData.get('expenseCategory') as string | null) || null,
-  })
 
   const meetingId = await createMeeting(session, {
     ...parsed,
     attendeeUserIds: [session.userId], // the logger attended
   })
-
-  // Optional expense against the visit — skippable, never mandatory (Flow G).
-  if (expense.expenseAmount && expense.expenseCategory) {
-    await createExpense(session, {
-      expenseDate: parsed.meetingDate,
-      category: expense.expenseCategory,
-      amount: expense.expenseAmount,
-      meetingId,
-      projectId: parsed.projectIds.length === 1 ? parsed.projectIds[0] : null,
-    })
-  }
 
   revalidatePath('/meetings')
   if (parsed.accountId) revalidatePath(`/accounts/${parsed.accountId}`)
@@ -74,9 +53,8 @@ export async function createMeetingAction(formData: FormData): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
-// Client-driven flow (Slice 5): save meeting, hand back whether an expense
-// prompt should open. The "did it happen" rule — status ≠ 'planned' —
-// matches docs/07-api.md §4.6.
+// Client-driven flow: save the meeting and return its id. The expense prompt
+// that used to follow is gone with expenses (ADR-0053 N11).
 // ---------------------------------------------------------------------------
 
 const NewMeetingSchema = z.object({
@@ -86,7 +64,7 @@ const NewMeetingSchema = z.object({
   meetingDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   startTime: z.string().regex(/^\d{2}:\d{2}$/).nullable(),
   durationHours: z.string().trim().regex(/^\d{1,2}(\.\d{1,2})?$/).nullable(),
-  mode: z.enum(['client_site', 'office', 'online', 'phone']),
+  visitTypeId: z.coerce.number().int().positive().nullable(),
   location: z.string().trim().max(255).nullable(),
   agenda: z.string().trim().max(5000).nullable(),
   outcomeNotes: z.string().trim().max(5000).nullable(),
@@ -97,7 +75,7 @@ const NewMeetingSchema = z.object({
 export type NewMeetingInput = z.infer<typeof NewMeetingSchema>
 
 export type SaveMeetingResult =
-  | { ok: true; id: number; askExpense: boolean; accountId: number | null; projectId: number | null }
+  | { ok: true; id: number; accountId: number | null }
   | { ok: false; error: string; fields?: Record<string, string> }
 
 export async function saveMeeting(input: unknown): Promise<SaveMeetingResult> {
@@ -122,40 +100,8 @@ export async function saveMeeting(input: unknown): Promise<SaveMeetingResult> {
   return {
     ok: true,
     id: meetingId,
-    askExpense: p.status !== 'planned',
     accountId: p.accountId,
-    projectId: p.projectIds.length === 1 ? p.projectIds[0] : null,
   }
-}
-
-const ExpenseInputSchema = z.object({
-  meetingId: z.number().int().positive(),
-  expenseDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  category: z.enum(['travel', 'fuel', 'accommodation', 'entertainment', 'other']),
-  amount: z.string().trim().regex(/^\d+(\.\d{1,2})?$/),
-  projectId: z.number().int().positive().nullable().optional(),
-})
-
-export type SaveExpenseResult = { ok: true } | { ok: false; error: string }
-
-export async function saveExpenseForMeeting(input: unknown): Promise<SaveExpenseResult> {
-  'use server'
-  const session = await requireSession()
-  const parsed = ExpenseInputSchema.safeParse(input)
-  if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? 'Invalid expense.' }
-  }
-  const p = parsed.data
-  await createExpense(session, {
-    expenseDate: p.expenseDate,
-    category: p.category,
-    amount: p.amount,
-    meetingId: p.meetingId,
-    projectId: p.projectId ?? null,
-  })
-  revalidatePath('/meetings')
-  revalidatePath(`/meetings/${p.meetingId}`)
-  return { ok: true }
 }
 
 export async function updateMeetingAction(formData: FormData): Promise<void> {

@@ -59,6 +59,7 @@ async function seedPricedProject() {
   const [proj] = await db
     .insert(projects)
     .values({
+      projectNo: 'PRJ-2569-0001',
       name: 'Pricey Project',
       accountId: acc.id,
       type: 'equipment',
@@ -78,6 +79,8 @@ async function seedPricedProject() {
     quotationNo: 'QUO99001',
     revision: 1,
     status: 'issued',
+    billToName: 'Acme Co.',
+    billToAddress: '1 Test Road, Bangkok',
     quotationDate: '2026-11-01',
     issuedAt: new Date('2026-11-01T00:00:00Z'),
     currency: 'THB',

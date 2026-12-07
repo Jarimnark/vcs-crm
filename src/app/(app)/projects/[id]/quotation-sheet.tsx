@@ -22,7 +22,7 @@ type Summary = {
   id: number
   label: string
   status: string
-  quotationDate: string
+  quotationDate: string | null
   issuedAt: string | null
   validityText: string | null
   net: string

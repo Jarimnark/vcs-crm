@@ -10,6 +10,7 @@ export interface MeetingFormOptions {
   accounts: { id: number; name: string }[]
   projects: { id: number; name: string; accountId: number; status: string }[]
   people: { id: number; name: string; accountId: number }[]
+  visitTypes: { id: number; label: string }[]
 }
 
 export interface MeetingFormValues {
@@ -19,7 +20,7 @@ export interface MeetingFormValues {
   meetingDate: string
   startTime: string | null
   durationHours: string | null
-  mode: string
+  visitTypeId: number | null
   location: string | null
   agenda: string | null
   outcomeNotes: string | null
@@ -31,14 +32,12 @@ export function MeetingForm({
   action,
   options,
   initial,
-  showExpense,
   submitLabel,
   meetingId,
 }: {
   action: (formData: FormData) => Promise<void>
   options: MeetingFormOptions
   initial?: MeetingFormValues
-  showExpense?: boolean
   submitLabel: string
   meetingId?: number
 }) {
@@ -86,12 +85,14 @@ export function MeetingForm({
         />
       </label>
       <label>
-        Mode
-        <select name="mode" defaultValue={initial?.mode ?? 'client_site'}>
-          <option value="client_site">Client site</option>
-          <option value="office">Our office</option>
-          <option value="online">Online</option>
-          <option value="phone">Phone</option>
+        Visit type
+        <select name="visitTypeId" defaultValue={initial?.visitTypeId ?? ''}>
+          <option value="">Not set</option>
+          {options.visitTypes.map((v) => (
+            <option key={v.id} value={v.id}>
+              {v.label}
+            </option>
+          ))}
         </select>
       </label>
       <label>
@@ -166,30 +167,6 @@ export function MeetingForm({
           defaultValue={initial?.outcomeNotes ?? ''}
         />
       </label>
-
-      {showExpense && (
-        <div className="card" style={{ background: 'var(--bg)', marginBottom: 0 }}>
-          💰 Add expense? <span className="muted">(optional — leave blank to skip)</span>
-          <label>
-            Category
-            <select name="expenseCategory" defaultValue="">
-              <option value="">— skip —</option>
-              <option value="travel">Travel</option>
-              <option value="fuel">Fuel</option>
-              <option value="accommodation">Accommodation</option>
-              <option value="entertainment">Entertainment</option>
-              <option value="other">Other</option>
-            </select>
-          </label>
-          <label>
-            Amount (THB)
-            <input name="expenseAmount" inputMode="decimal" pattern="\d+(\.\d{1,2})?" />
-          </label>
-          <p className="muted" style={{ margin: '0.25rem 0 0' }}>
-            🔒 Only you and your manager can see this.
-          </p>
-        </div>
-      )}
 
       <button>{submitLabel}</button>
     </form>

@@ -1,16 +1,17 @@
 import Link from 'next/link'
 import { requireSessionOrRedirect } from '@/lib/session'
-import { listAccountOptions, listPersonOptions, listProjectOptions } from '@/lib/data/options'
+import { listAccountOptions, listPersonOptions, listPicklistOptions, listProjectOptions } from '@/lib/data/options'
 import { NewMeetingForm } from '../new-meeting-form'
 
 export const dynamic = 'force-dynamic'
 
 export default async function NewMeetingPage() {
   await requireSessionOrRedirect()
-  const [accounts, projects, people] = await Promise.all([
+  const [accounts, projects, people, visitTypes] = await Promise.all([
     listAccountOptions(),
     listProjectOptions(),
     listPersonOptions(),
+    listPicklistOptions('visit_type'),
   ])
 
   return (
@@ -23,7 +24,7 @@ export default async function NewMeetingPage() {
         </div>
         <h1 style={{ margin: 0, font: 'var(--text-page-title)' }}>Log meeting</h1>
       </header>
-      <NewMeetingForm accounts={accounts} projects={projects} people={people} />
+      <NewMeetingForm accounts={accounts} projects={projects} people={people} visitTypes={visitTypes} />
     </div>
   )
 }

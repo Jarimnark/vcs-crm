@@ -27,7 +27,7 @@ export default async function MeetingPage({ params }: { params: Promise<{ id: st
           {formatDate(m.meetingDate)}
           {m.startTime ? ` · ${m.startTime.slice(0, 5)}` : ''} ·{' '}
           {m.durationHours != null ? `${m.durationHours} h` : 'no duration'} ·{' '}
-          {m.mode.replace('_', ' ')} · <span className="badge">{m.status.replace('_', ' ')}</span>
+          {m.visitType ?? 'No visit type'} · <span className="badge">{m.status.replace('_', ' ')}</span>
         </p>
         <p>
           Account:{' '}

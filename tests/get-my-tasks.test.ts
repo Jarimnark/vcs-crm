@@ -53,17 +53,21 @@ async function makeUser(id = UID) {
   })
 }
 
+let projectSeq = 0
+
 async function makeProject(
   ownerId: string,
   overrides: Partial<typeof projects.$inferInsert> = {},
 ) {
+  projectSeq += 1
   const [acc] = await db
     .insert(accounts)
-    .values({ name: 'Acme Co.', defaultCurrency: 'THB' })
+    .values({ name: `Acme Co. ${projectSeq}`, defaultCurrency: 'THB' })
     .returning({ id: accounts.id })
   const [proj] = await db
     .insert(projects)
     .values({
+      projectNo: `PRJ-2569-${String(projectSeq).padStart(4, '0')}`,
       name: 'Line 3 rebuild',
       accountId: acc.id,
       type: 'equipment',
@@ -157,6 +161,8 @@ describe('getMyTasks — waitingQuotes', () => {
         quotationNo: 'QUO10001',
         revision: 1,
         status: 'issued',
+        billToName: 'Acme Co.',
+        billToAddress: '1 Test Road, Bangkok',
         quotationDate: '2025-01-01',
         issuedAt: daysAgo(10),
         grandTotal: '150000.00',
@@ -168,6 +174,8 @@ describe('getMyTasks — waitingQuotes', () => {
         quotationNo: 'QUO10002',
         revision: 1,
         status: 'issued',
+        billToName: 'Acme Co.',
+        billToAddress: '1 Test Road, Bangkok',
         quotationDate: '2025-01-01',
         issuedAt: daysAgo(3), // under 7 — excluded
         grandTotal: '20000.00',
@@ -202,6 +210,8 @@ describe('getMyTasks — waitingQuotes', () => {
       quotationNo: 'QUO20000',
       revision: 1,
       status: 'issued',
+      billToName: 'Acme Co.',
+      billToAddress: '1 Test Road, Bangkok',
       quotationDate: '2025-01-01',
       issuedAt: daysAgo(30),
       grandTotal: '999999.00',
@@ -230,7 +240,7 @@ describe('getMyTasks — goneQuiet', () => {
         title: 'Site visit',
         status: 'completed',
         meetingDate: bangkokToday(),
-        mode: 'client_site',
+        ownerUserId: UID,
       })
       .returning({ id: meetings.id })
     await db.insert(meetingProjects).values({ meetingId: m.id, projectId: busyId })

@@ -1,5 +1,5 @@
-// One generic editor for all picklist kinds — six now: lost_reason dropped,
-// free text instead (ADR-0046 B9).
+// One generic editor for all picklist kinds — seven: lost_reason dropped
+// (free text, ADR-0046 B9), visit_type added (v1.3).
 import { requireSessionOrRedirect } from '@/lib/session'
 import { listPicklist, PICKLIST_KINDS } from '@/lib/data/admin'
 import type { PicklistKind } from '@/db/schema'
@@ -14,6 +14,7 @@ const LABELS: Record<PicklistKind, string> = {
   document_type: 'Document types',
   task_type: 'Task types',
   lead_source: 'Lead sources',
+  visit_type: 'Visit types',
 }
 
 export default async function PicklistsPage({

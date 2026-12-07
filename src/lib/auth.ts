@@ -31,8 +31,8 @@ export const auth = betterAuth({
   },
   user: {
     additionalFields: {
-      // ceo / finance / sales_engineer / sales_manager — stored, not
-      // enforced in Phase 1 except for expenses (02 §3.4, ADR-0006).
+      // ceo / finance / sales_engineer / sales_manager — enforced in one
+      // place: edit rights (lib/permissions.ts, ADR-0053).
       role: { type: 'string', defaultValue: 'sales_engineer', input: false },
       phoneMobile: { type: 'string', required: false },
       active: { type: 'boolean', defaultValue: true, input: false },

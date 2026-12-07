@@ -1,9 +1,8 @@
 'use client'
 
 // Log a meeting — matches the Phase 1 prototype's form shape (page_04/05).
-// On save, if the meeting is marked anything other than "planned", open an
-// inline expense sheet (Flow G). The sheet can be skipped — the privacy line
-// mirrors the prototype: "🔒 Only you and your manager can see this."
+// Visit type comes from the Admin-managed picklist (v1.3). Rebuilt into the
+// design-system dialog in phase 7.
 
 import { useMemo, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
@@ -13,11 +12,10 @@ import {
   Field,
   Segmented,
   Select,
-  Sheet,
   TextArea,
   TextInput,
 } from '@/components/vcs'
-import { saveExpenseForMeeting, saveMeeting, type SaveMeetingResult } from './actions'
+import { saveMeeting, type SaveMeetingResult } from './actions'
 
 type Opt = { id: number; name: string }
 type ProjOpt = Opt & { accountId: number; status: string }
@@ -27,10 +25,10 @@ type Props = {
   accounts: Opt[]
   projects: ProjOpt[]
   people: PersonOpt[]
+  visitTypes: { id: number; label: string }[]
 }
 
 type MeetingStatus = 'planned' | 'completed' | 'cancelled' | 'no_show'
-type MeetingMode = 'client_site' | 'office' | 'online' | 'phone'
 
 const STATUS_OPTIONS: { value: MeetingStatus; label: string }[] = [
   { value: 'planned', label: 'Planned' },
@@ -39,19 +37,12 @@ const STATUS_OPTIONS: { value: MeetingStatus; label: string }[] = [
   { value: 'no_show', label: 'No-show' },
 ]
 
-const MODE_OPTIONS: { value: MeetingMode; label: string }[] = [
-  { value: 'client_site', label: 'Client site' },
-  { value: 'office', label: 'Our office' },
-  { value: 'online', label: 'Online' },
-  { value: 'phone', label: 'Phone' },
-]
-
 function todayIso(): string {
   const bkk = new Date(Date.now() + 7 * 3600 * 1000)
   return bkk.toISOString().slice(0, 10)
 }
 
-export function NewMeetingForm({ accounts, projects, people }: Props) {
+export function NewMeetingForm({ accounts, projects, people, visitTypes }: Props) {
   const router = useRouter()
   const [pending, start] = useTransition()
 
@@ -62,7 +53,7 @@ export function NewMeetingForm({ accounts, projects, people }: Props) {
   const [date, setDate] = useState<string>(todayIso())
   const [startTime, setStartTime] = useState<string>('')
   const [durationHours, setDurationHours] = useState<string>('')
-  const [mode, setMode] = useState<MeetingMode>('client_site')
+  const [visitTypeId, setVisitTypeId] = useState<string>(visitTypes[0] ? String(visitTypes[0].id) : '')
   const [location, setLocation] = useState<string>('')
   const [agenda, setAgenda] = useState<string>('')
   const [outcome, setOutcome] = useState<string>('')
@@ -70,9 +61,6 @@ export function NewMeetingForm({ accounts, projects, people }: Props) {
 
   const [titleError, setTitleError] = useState<string | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
-
-  // After save: either go straight to /meetings/{id}, or open the expense sheet.
-  const [expenseOpen, setExpenseOpen] = useState<null | { meetingId: number; projectId: number | null }>(null)
 
   const accountProjects = useMemo(() => {
     if (!accountId) return []
@@ -118,7 +106,7 @@ export function NewMeetingForm({ accounts, projects, people }: Props) {
         meetingDate: date,
         startTime: startTime || null,
         durationHours: durationHours || null,
-        mode,
+        visitTypeId: visitTypeId ? Number(visitTypeId) : null,
         location: location.trim() || null,
         agenda: agenda.trim() || null,
         outcomeNotes: outcome.trim() || null,
@@ -130,11 +118,7 @@ export function NewMeetingForm({ accounts, projects, people }: Props) {
         if (result.fields?.title) setTitleError(result.fields.title)
         return
       }
-      if (result.askExpense) {
-        setExpenseOpen({ meetingId: result.id, projectId: result.projectId })
-      } else {
-        router.push(`/meetings/${result.id}`)
-      }
+      router.push(`/meetings/${result.id}`)
     })
   }
 
@@ -233,8 +217,14 @@ export function NewMeetingForm({ accounts, projects, people }: Props) {
           </Field>
         </div>
 
-        <Field label="Mode" fieldId="mt-mode" group>
-          <Segmented<MeetingMode> id="mt-mode" value={mode} onChange={setMode} options={MODE_OPTIONS} />
+        <Field label="Visit type" fieldId="mt-visit-type">
+          <Select
+            id="mt-visit-type"
+            value={visitTypeId}
+            onChange={setVisitTypeId}
+            placeholder="Not set"
+            options={visitTypes.map((v) => ({ value: String(v.id), label: v.label }))}
+          />
         </Field>
 
         <Field label="Status" fieldId="mt-status" group>
@@ -251,135 +241,9 @@ export function NewMeetingForm({ accounts, projects, people }: Props) {
         </div>
       </div>
 
-      {expenseOpen ? (
-        <ExpenseSheet
-          meetingId={expenseOpen.meetingId}
-          projectId={expenseOpen.projectId}
-          meetingDate={date}
-          onDone={() => router.push(`/meetings/${expenseOpen.meetingId}`)}
-        />
-      ) : null}
     </>
   )
 }
-
-/* ---------- Expense sheet ---------- */
-
-type ExpenseCategory = 'travel' | 'fuel' | 'accommodation' | 'entertainment' | 'other'
-
-const EXPENSE_CATEGORIES: { value: ExpenseCategory; label: string }[] = [
-  { value: 'travel', label: 'Travel' },
-  { value: 'fuel', label: 'Fuel' },
-  { value: 'accommodation', label: 'Accommodation' },
-  { value: 'entertainment', label: 'Entertainment' },
-  { value: 'other', label: 'Other' },
-]
-
-function ExpenseSheet({
-  meetingId,
-  projectId,
-  meetingDate,
-  onDone,
-}: {
-  meetingId: number
-  projectId: number | null
-  meetingDate: string
-  onDone: () => void
-}) {
-  const [pending, start] = useTransition()
-  const [category, setCategory] = useState<ExpenseCategory>('travel')
-  const [amount, setAmount] = useState<string>('')
-  const [amountError, setAmountError] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
-
-  function skip() {
-    onDone()
-  }
-
-  function save() {
-    setAmountError(null)
-    setError(null)
-    if (!/^\d+(\.\d{1,2})?$/.test(amount)) {
-      setAmountError('Enter an amount, e.g. 350 or 450.50')
-      return
-    }
-    start(async () => {
-      const r = await saveExpenseForMeeting({
-        meetingId,
-        expenseDate: meetingDate,
-        category,
-        amount,
-        projectId,
-      })
-      if (!r.ok) {
-        setError(r.error)
-        return
-      }
-      onDone()
-    })
-  }
-
-  return (
-    <Sheet
-      open
-      onClose={skip}
-      variant="dialog"
-      title="Add expense?"
-      footer={
-        <>
-          <Button variant="ghost" onClick={skip} disabled={pending}>
-            Skip
-          </Button>
-          <Button icon="check" onClick={save} disabled={pending}>
-            {pending ? 'Saving…' : 'Save expense'}
-          </Button>
-        </>
-      }
-    >
-      <div style={{ display: 'grid', gap: 16 }}>
-        {error ? <Banner tone="alert">{error}</Banner> : null}
-
-        <Field label="Category" fieldId="ex-cat" group>
-          <Segmented<ExpenseCategory>
-            id="ex-cat"
-            value={category}
-            onChange={setCategory}
-            options={EXPENSE_CATEGORIES}
-            wrap
-          />
-        </Field>
-
-        <Field label="Amount (THB)" fieldId="ex-amount" required error={amountError ?? undefined}>
-          <TextInput
-            id="ex-amount"
-            value={amount}
-            onChange={setAmount}
-            inputMode="decimal"
-            placeholder="e.g. 450"
-          />
-        </Field>
-
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-            padding: '8px 10px',
-            background: 'var(--surface-subtle)',
-            borderRadius: 'var(--radius-md)',
-            fontSize: 13,
-            color: 'var(--ink-muted)',
-          }}
-        >
-          <span aria-hidden="true">🔒</span>
-          Only you and your manager can see this.
-        </div>
-      </div>
-    </Sheet>
-  )
-}
-
-/* ---------- Tiny chip set (styled from globals.css `.chips`) ---------- */
 
 function ChipSet({ children }: { children: React.ReactNode }) {
   return <div className="chips">{children}</div>

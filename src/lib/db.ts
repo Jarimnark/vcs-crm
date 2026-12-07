@@ -20,4 +20,6 @@ if (process.env.NODE_ENV !== 'production') globalForDb.pgPool = pool
 
 export const db = drizzle(pool, { schema })
 export type Db = typeof db
+/** A transaction handle, or the db itself — for helpers that run inside either. */
+export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0] | Db
 export { schema }

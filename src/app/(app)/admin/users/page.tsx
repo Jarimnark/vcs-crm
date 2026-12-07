@@ -1,6 +1,6 @@
 // Users — create, deactivate, role, phone_mobile (prints as the quotation
 // salesperson). Roles: ceo / finance / sales_engineer / sales_manager —
-// stored, not enforced in Phase 1 except expenses (02 §3.4).
+// enforced in one place: edit rights (lib/permissions.ts, ADR-0053).
 import { requireSessionOrRedirect, isManager } from '@/lib/session'
 import { listUsers } from '@/lib/data/admin'
 import { setUserActiveAction, setUserRoleAction } from '../actions'

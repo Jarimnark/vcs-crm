@@ -44,14 +44,6 @@ export async function requireSessionOrRedirect(): Promise<AppSession> {
   return toAppSession(session)
 }
 
-/**
- * The expense visibility rule (ADR-0017, 02 §9a): a row is visible to the
- * user who incurred it and to sales_manager / ceo roles — nobody else.
- */
-export function canSeeAllExpenses(session: AppSession): boolean {
-  return session.role === 'sales_manager' || session.role === 'ceo'
-}
-
 /** User administration is manager work (docs/01 §2). */
 export function isManager(session: AppSession): boolean {
   return isManagerRole(session.role)

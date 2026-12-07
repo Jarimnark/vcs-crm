@@ -18,7 +18,7 @@ import {
 } from '@/db/schema'
 import { likePattern, offsetFor, PAGE_SIZE, paged, type Paged } from '@/lib/list'
 import type { AppSession } from '@/lib/session'
-import { formatDue } from '@/lib/format/date'
+import { formatDue, todayIso } from '@/lib/format/date'
 
 export interface TaskDto {
   id: number
@@ -138,17 +138,33 @@ export interface TaskInput {
   personId?: number | null
 }
 
+/**
+ * A project-linked task carries its project's account (02 §8.1; enforced by
+ * the composite FK). The account is always taken from the project, never
+ * from the client.
+ */
+async function accountForTask(input: TaskInput): Promise<number | null> {
+  if (input.projectId == null) return input.accountId ?? null
+  const rows = await db
+    .select({ accountId: projects.accountId })
+    .from(projects)
+    .where(eq(projects.id, input.projectId))
+    .limit(1)
+  return rows[0]?.accountId ?? null
+}
+
 export async function createTask(session: AppSession, input: TaskInput): Promise<number> {
+  const accountId = await accountForTask(input)
   const rows = await db
     .insert(tasks)
     .values({
       title: input.title,
       description: input.description ?? null,
       typeId: input.typeId ?? null,
-      dueDate: input.dueDate ?? null,
+      dueDate: input.dueDate || todayIso(), // v1.2: new task defaults to today
       assigneeUserId: input.assigneeUserId ?? session.userId,
       projectId: input.projectId ?? null,
-      accountId: input.accountId ?? null,
+      accountId,
       personId: input.personId ?? null,
       createdById: session.userId,
       updatedById: session.userId,
@@ -163,16 +179,17 @@ export async function updateTask(
   taskId: number,
   input: TaskInput & { status: TaskStatus },
 ): Promise<boolean> {
+  const accountId = await accountForTask(input)
   const rows = await db
     .update(tasks)
     .set({
       title: input.title,
       description: input.description ?? null,
       typeId: input.typeId ?? null,
-      dueDate: input.dueDate ?? null,
+      ...(input.dueDate ? { dueDate: input.dueDate } : {}),
       assigneeUserId: input.assigneeUserId ?? session.userId,
       projectId: input.projectId ?? null,
-      accountId: input.accountId ?? null,
+      accountId,
       personId: input.personId ?? null,
       status: input.status,
       completedDate:
@@ -183,10 +200,6 @@ export async function updateTask(
     .where(eq(tasks.id, taskId))
     .returning({ id: tasks.id })
   return rows.length > 0
-}
-
-function todayIso(): string {
-  return new Date().toISOString().slice(0, 10)
 }
 
 function addDays(iso: string, days: number): string {
@@ -397,8 +410,7 @@ export interface MyTasksParams {
  * be compared directly against `tasks.due_date` (a DATE column).
  */
 export function bangkokToday(now: Date = new Date()): string {
-  const bkk = new Date(now.getTime() + 7 * 3600 * 1000)
-  return bkk.toISOString().slice(0, 10)
+  return todayIso(now)
 }
 
 /**

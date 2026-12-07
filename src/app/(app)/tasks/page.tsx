@@ -1,120 +1,228 @@
-// Tasks list — mine/all, status filter, search, pagination (review round 1).
+// My Tasks — sectioned layout (docs/07-api.md §3.1).
+// Default view: Late + Today + This week, plus the two supplementary strips
+// (Quotations awaiting client, Open projects gone quiet).
+// Full filter set (due/status/type/account/owner) is added in Slice 6.
+
 import Link from 'next/link'
 import { requireSessionOrRedirect } from '@/lib/session'
-import { listTasks } from '@/lib/data/tasks'
-import { parsePage } from '@/lib/list'
-import { Pagination, SearchBar } from '@/components/list-controls'
-import { completeTaskAction } from './actions'
-import type { TaskStatus } from '@/db/schema'
+import { bangkokToday, getMyTasks, type MyTaskRow } from '@/lib/data/tasks'
+import {
+  listAccountOptions,
+  listPersonOptions,
+  listPicklistOptions,
+  listProjectOptions,
+} from '@/lib/data/options'
+import { Button, ListRow, Money, SectionPanel, Tag } from '@/components/vcs'
+import { TaskCheckRow } from './task-check-form'
+import { NewTaskButton } from './new-task-sheet'
 
 export const dynamic = 'force-dynamic'
 
-const STATUS_OPTIONS = ['open_all', 'open', 'in_progress', 'done', 'cancelled'] as const
+const COLLAPSE_AT = 3 // show N tasks per section, with "Show M more" when more exist
 
 export default async function TasksPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; status?: string; who?: string; page?: string }>
+  searchParams: Promise<{ all?: string }>
 }) {
   const session = await requireSessionOrRedirect()
   const sp = await searchParams
-  const q = sp.q?.trim() ?? ''
-  const status = (STATUS_OPTIONS as readonly string[]).includes(sp.status ?? '')
-    ? (sp.status as TaskStatus | 'open_all')
-    : 'open_all'
-  const who = sp.who === 'all' ? 'all' : 'mine'
-  const result = await listTasks(session, {
-    q: q || undefined,
-    status,
-    assignee: who,
-    page: parsePage(sp.page),
+  const expandAll = sp.all === '1'
+
+  const [result, accounts, projects, people, taskTypes] = await Promise.all([
+    getMyTasks(session),
+    listAccountOptions(),
+    listProjectOptions(),
+    listPersonOptions(),
+    listPicklistOptions('task_type'),
+  ])
+  const today = bangkokToday()
+
+  const dateLine = new Date(today + 'T00:00:00+07:00').toLocaleDateString('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Asia/Bangkok',
   })
 
-  const params = {
-    ...(q ? { q } : {}),
-    ...(status !== 'open_all' ? { status } : {}),
-    ...(who !== 'mine' ? { who } : {}),
-  }
+  return (
+    <div style={{ display: 'grid', gap: 16, maxWidth: 1200 }}>
+      <header
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          gap: 12,
+        }}
+      >
+        <div style={{ flex: '1 1 240px' }}>
+          <h1 style={{ margin: 0, font: 'var(--text-page-title)' }}>My Tasks</h1>
+          <div style={{ font: 'var(--text-meta)', color: 'var(--ink-muted)' }}>{dateLine}</div>
+        </div>
+        <Button variant="secondary" icon="calendar" href="/meetings/new">
+          Log meeting
+        </Button>
+        <NewTaskButton accounts={accounts} projects={projects} people={people} taskTypes={taskTypes} />
+      </header>
+
+      <TaskSection
+        title="Late"
+        tone="alert"
+        rows={result.late}
+        expandAll={expandAll}
+        emptyLabel="Nothing late."
+        overdue
+      />
+      <TaskSection
+        title="Today"
+        tone="warn"
+        rows={result.today}
+        expandAll={expandAll}
+        emptyLabel="Nothing due today."
+        dueTone="warn"
+      />
+      <TaskSection
+        title="This week"
+        rows={result.week}
+        expandAll={expandAll}
+        emptyLabel="Nothing else this week."
+        aside="Earliest first"
+      />
+
+      <div
+        style={{
+          display: 'grid',
+          gap: 16,
+          gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))',
+          alignItems: 'start',
+        }}
+      >
+        <WaitingQuotesPanel rows={result.waitingQuotes} />
+        <GoneQuietPanel rows={result.goneQuiet} />
+      </div>
+    </div>
+  )
+}
+
+function TaskSection({
+  title,
+  tone,
+  rows,
+  expandAll,
+  emptyLabel,
+  aside,
+  overdue,
+  dueTone,
+}: {
+  title: string
+  tone?: 'alert' | 'warn'
+  rows: MyTaskRow[]
+  expandAll: boolean
+  emptyLabel: string
+  aside?: string
+  overdue?: boolean
+  dueTone?: 'alert' | 'warn' | 'neutral'
+}) {
+  const shown = expandAll ? rows : rows.slice(0, COLLAPSE_AT)
+  const hidden = rows.length - shown.length
 
   return (
-    <>
-      <div className="toolbar">
-        <h1>{who === 'mine' ? 'My Tasks' : 'All Tasks'}</h1>
-        <Link className="button" href="/tasks/new">
-          + New task
-        </Link>
-      </div>
+    <SectionPanel
+      title={title}
+      count={rows.length}
+      tone={tone}
+      aside={aside}
+      id={`s-${title.toLowerCase().replace(/\s+/g, '-')}`}
+      footer={
+        hidden > 0 ? (
+          <Link
+            href={`/tasks?all=1#s-${title.toLowerCase().replace(/\s+/g, '-')}`}
+            style={{ color: 'var(--brand-blue)', fontWeight: 500, textDecoration: 'none' }}
+          >
+            Show {hidden} more
+          </Link>
+        ) : null
+      }
+    >
+      {shown.length === 0 ? (
+        <EmptyRow>{emptyLabel}</EmptyRow>
+      ) : (
+        shown.map((t) => (
+          <TaskCheckRow
+            key={t.id}
+            id={t.id}
+            title={t.title}
+            context={t.context}
+            dueDate={t.dueDate}
+            dueLabel={t.dueLabel}
+            overdue={overdue}
+            dueTone={dueTone}
+            isReorder={t.isReorder}
+          />
+        ))
+      )}
+    </SectionPanel>
+  )
+}
 
-      <SearchBar action="/tasks" q={q} placeholder="Search title, project, account…">
-        <select name="who" defaultValue={who}>
-          <option value="mine">Assigned to me</option>
-          <option value="all">Everyone</option>
-        </select>
-        <select name="status" defaultValue={status}>
-          <option value="open_all">Open + in progress</option>
-          <option value="open">Open</option>
-          <option value="in_progress">In progress</option>
-          <option value="done">Done</option>
-          <option value="cancelled">Cancelled</option>
-        </select>
-      </SearchBar>
+function WaitingQuotesPanel({ rows }: { rows: Awaited<ReturnType<typeof getMyTasks>>['waitingQuotes'] }) {
+  return (
+    <SectionPanel
+      title="Quotations awaiting client"
+      count={rows.length}
+      aside="Net, excl. VAT"
+      id="s-waiting"
+    >
+      {rows.length === 0 ? (
+        <EmptyRow>None waiting more than 7 days.</EmptyRow>
+      ) : (
+        rows.map((q) => {
+          const tone = q.waitingDays > 14 ? 'alert' : 'warn'
+          const label = q.revision > 1 ? `${q.quotationNo}-R${q.revision}` : q.quotationNo
+          return (
+            <ListRow key={`${q.projectId}-${q.quotationNo}`} title={label} context={q.accountShort} href={`/projects/${q.projectId}`}>
+              <Money amount={q.netAmount} currency={q.currency} />
+              <Tag tone={tone}>{q.waitingDays} days</Tag>
+            </ListRow>
+          )
+        })
+      )}
+    </SectionPanel>
+  )
+}
 
-      <table className="list">
-        <thead>
-          <tr>
-            <th>Task</th>
-            <th>Related to</th>
-            <th>Assignee</th>
-            <th>Due</th>
-            <th>Status</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          {result.rows.length === 0 && (
-            <tr>
-              <td colSpan={6} className="muted">
-                Nothing here — add a task.
-              </td>
-            </tr>
-          )}
-          {result.rows.map((t) => (
-            <tr key={t.id}>
-              <td>
-                <Link href={`/tasks/${t.id}`}>{t.title}</Link>{' '}
-                {t.isAutoGenerated && <span className="badge">🔁 auto</span>}
-                {t.typeLabel && <span className="muted"> · {t.typeLabel}</span>}
-              </td>
-              <td>
-                {t.projectId ? (
-                  <Link href={`/projects/${t.projectId}`}>{t.projectName}</Link>
-                ) : t.accountId ? (
-                  <Link href={`/accounts/${t.accountId}`}>{t.accountName}</Link>
-                ) : t.personName ? (
-                  t.personName
-                ) : (
-                  <span className="muted">—</span>
-                )}
-              </td>
-              <td>{t.assigneeName}</td>
-              <td>{t.dueDate ?? ''}</td>
-              <td>
-                <span className="badge">{t.status.replace('_', ' ')}</span>
-              </td>
-              <td>
-                {(t.status === 'open' || t.status === 'in_progress') &&
-                  t.assigneeUserId === session.userId && (
-                    <form action={completeTaskAction}>
-                      <input type="hidden" name="taskId" value={t.id} />
-                      <button className="quiet">Done</button>
-                    </form>
-                  )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <Pagination paged={result} basePath="/tasks" params={params} />
-    </>
+function GoneQuietPanel({ rows }: { rows: Awaited<ReturnType<typeof getMyTasks>>['goneQuiet'] }) {
+  return (
+    <SectionPanel title="Open projects gone quiet" count={rows.length} aside="No activity 14+ days" id="s-quiet">
+      {rows.length === 0 ? (
+        <EmptyRow>No open projects are quiet.</EmptyRow>
+      ) : (
+        rows.map((p) => (
+          <ListRow
+            key={p.projectId}
+            title={p.name}
+            context={`${p.accountShort} · ${p.quietDays} days quiet · ${p.progress}% ${p.progressLabel}`}
+            href={`/projects/${p.projectId}`}
+          >
+            {p.expected ? <Money amount={p.expected} currency={p.currency} /> : null}
+          </ListRow>
+        ))
+      )}
+    </SectionPanel>
+  )
+}
+
+function EmptyRow({ children }: { children: React.ReactNode }) {
+  return (
+    <div
+      style={{
+        padding: '14px 16px',
+        color: 'var(--ink-muted)',
+        font: 'var(--text-meta)',
+      }}
+    >
+      {children}
+    </div>
   )
 }

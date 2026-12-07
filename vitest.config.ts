@@ -13,5 +13,11 @@ export default defineConfig({
   test: {
     include: ['tests/**/*.test.ts'],
     environment: 'node',
+    setupFiles: ['./tests/setup.ts'],
+    // DB-backed tests share a single Postgres (vcs_crm_test). Running them
+    // in parallel workers causes cleanDb() in one worker to truncate rows
+    // another worker is mid-write on. Serialize file execution; tests are
+    // small and the overhead is <1s overall.
+    fileParallelism: false,
   },
 })

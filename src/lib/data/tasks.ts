@@ -333,3 +333,296 @@ export async function listMyOpenTasks(session: AppSession): Promise<TaskDto[]> {
     .limit(100)
   return rows
 }
+
+// ---------------------------------------------------------------------------
+// getMyTasks — the My Tasks landing page (docs/07-api.md §3.1)
+//
+// Returns sections (not a page). The two supplementary strips ride along in
+// the same call so the home screen is one round trip.
+//
+// Date bucketing uses Asia/Bangkok (UTC+7, no DST) — today is "today for
+// VCS", not for the server.
+// ---------------------------------------------------------------------------
+
+export interface MyTaskRow {
+  id: number
+  title: string
+  context: string
+  dueDate: string
+  dueLabel: string
+  status: TaskStatus
+  isReorder: boolean
+  ownerName?: string
+}
+
+export interface WaitingQuoteRow {
+  projectId: number
+  quotationNo: string
+  revision: number
+  accountShort: string
+  netAmount: string
+  currency: string
+  waitingDays: number
+}
+
+export interface GoneQuietRow {
+  projectId: number
+  name: string
+  accountShort: string
+  quietDays: number
+  expected: string | null
+  currency: string
+  progress: number
+  progressLabel: string
+}
+
+export interface MyTasksResult {
+  late: MyTaskRow[]
+  today: MyTaskRow[]
+  week: MyTaskRow[]
+  later?: MyTaskRow[]
+  counts: { late: number; today: number; week: number; later: number }
+  waitingQuotes: WaitingQuoteRow[]
+  goneQuiet: GoneQuietRow[]
+}
+
+export interface MyTasksParams {
+  due?: '' | 'later' | 'all'
+  status?: TaskStatus | '' | 'all'
+}
+
+/**
+ * "Today" in Asia/Bangkok (UTC+7, no DST). Returned as YYYY-MM-DD so it can
+ * be compared directly against `tasks.due_date` (a DATE column).
+ */
+export function bangkokToday(now: Date = new Date()): string {
+  const bkk = new Date(now.getTime() + 7 * 3600 * 1000)
+  return bkk.toISOString().slice(0, 10)
+}
+
+/**
+ * Monday (inclusive) and Sunday (inclusive) of the Asia/Bangkok week that
+ * contains `today`. Weeks start on Monday (ISO).
+ */
+export function bangkokWeekBounds(today: string): { monday: string; sunday: string } {
+  const [y, m, d] = today.split('-').map(Number)
+  const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay() // 0=Sun..6=Sat
+  const backToMonday = dow === 0 ? 6 : dow - 1
+  const forwardToSunday = dow === 0 ? 0 : 7 - dow
+  const monday = addDays(today, -backToMonday)
+  const sunday = addDays(today, forwardToSunday)
+  return { monday, sunday }
+}
+
+/** Format a due label relative to today, in Asia/Bangkok. */
+function formatDueLabel(dueDate: string, today: string): string {
+  if (dueDate === today) return 'Today'
+  const days = daysBetween(dueDate, today)
+  if (days > 0) return days === 1 ? 'Yesterday' : `${days} days late`
+  if (days === -1) return 'Tomorrow'
+  const [y, m, d] = dueDate.split('-').map(Number)
+  const dt = new Date(Date.UTC(y, m - 1, d))
+  const dow = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][dt.getUTCDay()]
+  const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][dt.getUTCMonth()]
+  return `${dow} ${dt.getUTCDate()} ${mon}`
+}
+
+/** today - due (positive = how many days late). */
+function daysBetween(due: string, today: string): number {
+  const [y1, m1, d1] = due.split('-').map(Number)
+  const [y2, m2, d2] = today.split('-').map(Number)
+  const a = Date.UTC(y1, m1 - 1, d1)
+  const b = Date.UTC(y2, m2 - 1, d2)
+  return Math.round((b - a) / 86_400_000)
+}
+
+/** Build the one-line context shown beneath each task row. */
+function buildContext(row: {
+  accountName: string | null
+  projectName: string | null
+  typeLabel: string | null
+  status: TaskStatus
+}): string {
+  const parts: string[] = []
+  if (row.accountName) parts.push(row.accountName)
+  if (row.projectName) parts.push(row.projectName)
+  if (row.typeLabel) parts.push(row.typeLabel)
+  // The "In progress" trailing cue is only shown when the task is in-progress —
+  // open tasks already imply "not started".
+  if (row.status === 'in_progress') parts.push('In progress')
+  return parts.join(' · ')
+}
+
+const progressLabelOf: Record<number, string> = {
+  10: 'Enquiry',
+  20: 'Needs assessed',
+  30: 'Spec drafted',
+  40: 'Draft quoted',
+  50: 'Quoted',
+  60: 'Negotiation',
+  70: 'Verbal win',
+  80: 'Order placed',
+  90: 'Delivery scheduled',
+  100: 'Delivered',
+}
+
+export async function getMyTasks(
+  session: AppSession,
+  params: MyTasksParams = {},
+): Promise<MyTasksResult> {
+  const today = bangkokToday()
+  const { sunday } = bangkokWeekBounds(today)
+  const showLater = params.due === 'later' || params.due === 'all'
+
+  // Base filter: mine, active (open/in_progress by default), not a paused
+  // reorder follow-up. We fold the paused-filter into the WHERE via a join
+  // on project (nullable — a task without a project passes through).
+  const baseWhere = and(
+    eq(tasks.assigneeUserId, session.userId),
+    sql`${tasks.status} IN ('open', 'in_progress')`,
+    sql`NOT (${tasks.isAutoGenerated} AND coalesce(${projects.followupPaused}, false))`,
+    sql`${tasks.dueDate} IS NOT NULL`,
+  )
+
+  const rows = await baseQuery()
+    .where(baseWhere)
+    .orderBy(sql`${tasks.dueDate} asc`, asc(tasks.id))
+
+  const toRow = (r: (typeof rows)[number]): MyTaskRow => ({
+    id: r.id,
+    title: r.title,
+    context: buildContext({
+      accountName: r.accountName,
+      projectName: r.projectName,
+      typeLabel: r.typeLabel,
+      status: r.status,
+    }),
+    dueDate: r.dueDate ?? '',
+    dueLabel: formatDueLabel(r.dueDate ?? today, today),
+    status: r.status,
+    isReorder: r.isAutoGenerated,
+  })
+
+  const late: MyTaskRow[] = []
+  const todayList: MyTaskRow[] = []
+  const week: MyTaskRow[] = []
+  const later: MyTaskRow[] = []
+
+  for (const r of rows) {
+    const d = r.dueDate!
+    const row = toRow(r)
+    if (d < today) late.push(row)
+    else if (d === today) todayList.push(row)
+    else if (d <= sunday) week.push(row)
+    else later.push(row)
+  }
+
+  // Supplementary strips ------------------------------------------------------
+
+  const waitingQuotes = await db.execute<{
+    project_id: number
+    quotation_no: string
+    revision: number
+    account_short: string
+    net_amount: string
+    currency: string
+    waiting_days: number
+  }>(sql`
+    SELECT
+      q.project_id,
+      q.quotation_no,
+      q.revision,
+      a.name AS account_short,
+      q.grand_total AS net_amount,
+      q.currency,
+      GREATEST(0, (CURRENT_DATE - q.issued_at::date))::int AS waiting_days
+    FROM quotation q
+    JOIN project p ON p.id = q.project_id
+    JOIN account a ON a.id = p.account_id
+    WHERE q.status = 'issued'
+      AND q.issued_at IS NOT NULL
+      AND (CURRENT_DATE - q.issued_at::date) > 7
+      AND p.owner_user_id = ${session.userId}
+    ORDER BY waiting_days DESC, q.id DESC
+    LIMIT 10
+  `)
+
+  const goneQuiet = await db.execute<{
+    project_id: number
+    name: string
+    account_short: string
+    quiet_days: number
+    expected: string | null
+    currency: string
+    progress: number
+  }>(sql`
+    WITH activity AS (
+      SELECT
+        p.id,
+        p.name,
+        p.progress,
+        p.expected_amount,
+        p.currency,
+        a.name AS account_short,
+        GREATEST(
+          p.updated_at,
+          COALESCE((SELECT MAX(m.meeting_date)::timestamptz
+                    FROM meeting m JOIN meeting_project mp ON mp.meeting_id=m.id
+                    WHERE mp.project_id=p.id), 'epoch'::timestamptz),
+          COALESCE((SELECT MAX(q.issued_at)
+                    FROM quotation q
+                    WHERE q.project_id=p.id), 'epoch'::timestamptz),
+          COALESCE((SELECT MAX(po.po_date)::timestamptz
+                    FROM purchase_order po
+                    WHERE po.project_id=p.id AND po.is_void=false), 'epoch'::timestamptz)
+        ) AS last_activity
+      FROM project p
+      JOIN account a ON a.id = p.account_id
+      WHERE p.status = 'open' AND p.owner_user_id = ${session.userId}
+    )
+    SELECT
+      id AS project_id,
+      name,
+      account_short,
+      EXTRACT(DAY FROM (now() - last_activity))::int AS quiet_days,
+      expected_amount AS expected,
+      currency,
+      progress
+    FROM activity
+    WHERE now() - last_activity >= interval '14 days'
+    ORDER BY quiet_days DESC
+    LIMIT 10
+  `)
+
+  return {
+    late,
+    today: todayList,
+    week,
+    ...(showLater ? { later } : {}),
+    counts: {
+      late: late.length,
+      today: todayList.length,
+      week: week.length,
+      later: later.length,
+    },
+    waitingQuotes: waitingQuotes.rows.map((r) => ({
+      projectId: r.project_id,
+      quotationNo: r.quotation_no,
+      revision: r.revision,
+      accountShort: r.account_short,
+      netAmount: r.net_amount,
+      currency: r.currency,
+      waitingDays: r.waiting_days,
+    })),
+    goneQuiet: goneQuiet.rows.map((r) => ({
+      projectId: r.project_id,
+      name: r.name,
+      accountShort: r.account_short,
+      quietDays: r.quiet_days,
+      expected: r.expected,
+      currency: r.currency,
+      progress: r.progress,
+      progressLabel: progressLabelOf[r.progress] ?? `${r.progress}%`,
+    })),
+  }
+}

@@ -9,8 +9,10 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "smoke": "tsx scripts/smoke.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=local.env scripts/migrate.ts",
+    "db:migrate:test": "DATABASE_URL=postgres://vcs:vcs@localhost:8888/vcs_crm_test tsx scripts/migrate.ts",
     "db:seed": "tsx --env-file-if-exists=local.env scripts/seed.ts"
   },
   "dependencies": {
@@ -29,6 +31,7 @@
     "zod": "^4.0.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@types/node": "^22.0.0",
     "@types/pg": "^8.15.0",
     "@types/react": "^19.0.0",

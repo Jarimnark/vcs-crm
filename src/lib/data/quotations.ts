@@ -34,6 +34,111 @@ export interface QuotationSummaryDto {
   grandTotal: string
 }
 
+// ---------------------------------------------------------------------------
+// Client-safe quotation summary — fuels the project detail's quote sheet.
+// Lines with net amount + VAT + grand total, NO cost/margin/FX (§6.2). Shape
+// matches the prototype's dialog (image: project detail quote sheet).
+// ---------------------------------------------------------------------------
+
+export interface QuotationLineRowClient {
+  no: number
+  name: string
+  code: string | null
+  qty: string
+  unit: string | null
+  price: string
+  total: string
+}
+
+export interface QuotationClientSummary {
+  id: number
+  label: string
+  status: QuotationStatus
+  quotationDate: string
+  issuedAt: string | null
+  validityText: string | null
+  net: string
+  vatAmount: string
+  grandTotal: string
+  currency: string
+  vatApplied: boolean
+  vatRate: string
+  lines: QuotationLineRowClient[]
+}
+
+export async function getQuotationClientSummary(id: number): Promise<QuotationClientSummary | null> {
+  const unit = alias(picklists, 'unit')
+  const rows = await db
+    .select({
+      id: quotations.id,
+      quotationNo: quotations.quotationNo,
+      revision: quotations.revision,
+      status: quotations.status,
+      quotationDate: quotations.quotationDate,
+      issuedAt: quotations.issuedAt,
+      validityText: quotations.validityText,
+      currency: quotations.currency,
+      vatApplied: quotations.vatApplied,
+      vatRate: quotations.vatRate,
+      subtotal: quotations.subtotal,
+      discountTotal: quotations.discountTotal,
+      vatAmount: quotations.vatAmount,
+      grandTotal: quotations.grandTotal,
+    })
+    .from(quotations)
+    .where(eq(quotations.id, id))
+    .limit(1)
+  const q = rows[0]
+  if (!q) return null
+
+  const lineRows = await db
+    .select({
+      sequence: quotationLines.sequence,
+      itemCode: quotationLines.itemCode,
+      itemName: quotationLines.itemName,
+      quantity: quotationLines.quantity,
+      unitCode: unit.label,
+      unitPrice: quotationLines.unitPrice,
+      amount: quotationLines.amount,
+    })
+    .from(quotationLines)
+    .leftJoin(unit, eq(quotationLines.unitId, unit.id))
+    .where(eq(quotationLines.quotationId, id))
+    .orderBy(asc(quotationLines.sequence))
+
+  const net = (Number(q.subtotal) - Number(q.discountTotal)).toFixed(2)
+
+  const label = q.quotationNo
+    ? q.revision > 1
+      ? `${q.quotationNo}-R${q.revision}`
+      : q.quotationNo
+    : 'Draft quotation'
+
+  return {
+    id: q.id,
+    label,
+    status: q.status,
+    quotationDate: q.quotationDate,
+    issuedAt: q.issuedAt ? q.issuedAt.toISOString().slice(0, 10) : null,
+    validityText: q.validityText,
+    net,
+    vatAmount: q.vatAmount,
+    grandTotal: q.grandTotal,
+    currency: q.currency,
+    vatApplied: q.vatApplied,
+    vatRate: q.vatRate,
+    lines: lineRows.map((l) => ({
+      no: l.sequence,
+      name: l.itemName,
+      code: l.itemCode,
+      qty: l.quantity,
+      unit: l.unitCode,
+      price: l.unitPrice,
+      total: l.amount,
+    })),
+  }
+}
+
 export async function listQuotationsForProject(projectId: number): Promise<QuotationSummaryDto[]> {
   return db
     .select({

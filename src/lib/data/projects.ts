@@ -3,18 +3,25 @@
 // project_history, including backwards moves. Progress freezes on loss.
 // Progress displays as plain percentages — no labels (ADR-0046 B8).
 import 'server-only'
-import { and, count, desc, eq, ilike, or, type SQL } from 'drizzle-orm'
+import { and, asc, count, desc, eq, ilike, or, sql, type SQL } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import {
   accounts,
+  people,
+  picklists,
   projectHistory,
   projects,
   PROGRESS_STEPS,
+  purchaseOrders,
+  quotations,
+  tasks,
+  users,
   type ProjectStatus,
   type ProjectType,
 } from '@/db/schema'
 import { likePattern, offsetFor, PAGE_SIZE, paged, type Paged } from '@/lib/list'
 import type { AppSession } from '@/lib/session'
+import { bangkokToday, bangkokWeekBounds, type MyTaskRow } from './tasks'
 
 export { PROGRESS_STEPS }
 
@@ -311,4 +318,455 @@ export async function setFollowup(
     .where(eq(projects.id, projectId))
     .returning({ type: projects.type })
   if (!rows.length) throw new Error('Project not found')
+}
+
+// ---------------------------------------------------------------------------
+// getProjectDetail — the Project detail page (docs/07-api.md §3.3)
+//
+// Returns a client-safe DTO: header + money + tasks (sections) + people +
+// quotations + orders. Activity is in a separate call (`getProjectActivity`)
+// because it pages. §6.2: this DTO must NEVER carry cost, margin, FX rate or
+// any internal pricing field — that's enforced by what we select here and by
+// the leak test in tests/project-detail.leak.test.ts.
+// ---------------------------------------------------------------------------
+
+export interface ProjectDetailDto {
+  id: number
+  name: string
+  description: string | null
+  type: ProjectType
+  progress: number
+  progressLabel: string
+  status: ProjectStatus
+  account: { id: number; name: string; short: string }
+  owner: { id: string; name: string }
+  leadSource: string | null
+  expectedCloseDate: string | null
+  currency: string
+  lost?: { reason: string; competitor: string | null; note: string | null; atProgress: number }
+  followup?: { intervalDays: number | null; paused: boolean; nextDue: string | null }
+  money: {
+    quoted: { amount: string; basis: string } | null
+    expected: { amount: string; weighted: string } | null
+    ordered: { amount: string; poCount: number }
+  }
+  tasks: {
+    late: MyTaskRow[]
+    today: MyTaskRow[]
+    week: MyTaskRow[]
+    openCount: number
+    lateCount: number
+  }
+  people: { id: number; name: string; role: string | null; phone: string | null; email: string | null; isMain: boolean }[]
+  quotations: {
+    id: number
+    label: string
+    status: string
+    issuedAt: string | null
+    validityText: string | null
+    net: string
+    currency: string
+    waitingDays: number | null
+    canRevise: boolean
+    hasDraft: boolean
+  }[]
+  orders: {
+    id: number
+    poNumber: string
+    poDate: string
+    amount: string
+    currency: string
+    sourceQuotation: string | null
+    isVoid: boolean
+  }[]
+}
+
+export async function getProjectDetail(id: number): Promise<ProjectDetailDto | null> {
+  const projRows = await db
+    .select({
+      id: projects.id,
+      name: projects.name,
+      description: sql<string | null>`null`,
+      type: projects.type,
+      progress: projects.progress,
+      status: projects.status,
+      lostReason: projects.lostReason,
+      lostNote: projects.lostNote,
+      competitor: projects.competitor,
+      expectedAmount: projects.expectedAmount,
+      wonAmount: projects.wonAmount,
+      quotedValue: projects.quotedValue,
+      currency: projects.currency,
+      expectedCloseDate: projects.expectedCloseDate,
+      ownerUserId: projects.ownerUserId,
+      ownerName: users.name,
+      accountId: projects.accountId,
+      accountName: accounts.name,
+      followupIntervalDays: projects.followupIntervalDays,
+      followupPaused: projects.followupPaused,
+      leadSourceLabel: picklists.label,
+    })
+    .from(projects)
+    .innerJoin(accounts, eq(projects.accountId, accounts.id))
+    .innerJoin(users, eq(projects.ownerUserId, users.id))
+    .leftJoin(picklists, eq(projects.leadSourceId, picklists.id))
+    .where(eq(projects.id, id))
+    .limit(1)
+  const p = projRows[0]
+  if (!p) return null
+
+  // Latest issued quotation for the "Quoted" basis line + canRevise flag.
+  const latestIssued = await db
+    .select({
+      quotationNo: quotations.quotationNo,
+      revision: quotations.revision,
+      issuedAt: quotations.issuedAt,
+      grandTotal: quotations.grandTotal,
+      currency: quotations.currency,
+    })
+    .from(quotations)
+    .where(and(eq(quotations.projectId, id), eq(quotations.status, 'issued')))
+    .orderBy(desc(quotations.issuedAt))
+    .limit(1)
+  const latest = latestIssued[0]
+
+  // Ordered total = sum(non-void PO amounts).
+  const orderAgg = await db
+    .select({
+      total: sql<string>`COALESCE(SUM(${purchaseOrders.amount}), '0')::text`,
+      poCount: sql<number>`COUNT(*)::int`,
+    })
+    .from(purchaseOrders)
+    .where(and(eq(purchaseOrders.projectId, id), eq(purchaseOrders.isVoid, false)))
+  const ord = orderAgg[0]!
+
+  // Quotations list — client-safe fields only (no cost/margin).
+  const quos = await db
+    .select({
+      id: quotations.id,
+      quotationNo: quotations.quotationNo,
+      revision: quotations.revision,
+      status: quotations.status,
+      quotationDate: quotations.quotationDate,
+      issuedAt: quotations.issuedAt,
+      validityText: quotations.validityText,
+      grandTotal: quotations.grandTotal,
+      currency: quotations.currency,
+    })
+    .from(quotations)
+    .where(eq(quotations.projectId, id))
+    .orderBy(desc(quotations.quotationDate), desc(quotations.id))
+
+  const draftByNo = new Set(
+    quos.filter((q) => q.status === 'draft').map((q) => q.quotationNo ?? '__draft__'),
+  )
+  const today = bangkokToday()
+  const quotationsOut: ProjectDetailDto['quotations'] = quos.map((q) => {
+    const label = q.quotationNo
+      ? q.revision > 1
+        ? `${q.quotationNo}-R${q.revision}`
+        : q.quotationNo
+      : 'Draft quotation'
+    const waitingDays =
+      q.status === 'issued' && q.issuedAt
+        ? Math.max(0, daysBetweenDates(q.issuedAt, today))
+        : null
+    const canRevise = q.status === 'issued' && !draftByNo.has(q.quotationNo ?? '')
+    const hasDraft = q.status === 'draft'
+    return {
+      id: q.id,
+      label,
+      status: q.status,
+      issuedAt: q.issuedAt ? q.issuedAt.toISOString() : null,
+      validityText: q.validityText,
+      net: q.grandTotal,
+      currency: q.currency,
+      waitingDays,
+      canRevise,
+      hasDraft,
+    }
+  })
+
+  // Orders list.
+  const ordersOut = await db
+    .select({
+      id: purchaseOrders.id,
+      poNumber: purchaseOrders.poNumber,
+      poDate: purchaseOrders.poDate,
+      amount: purchaseOrders.amount,
+      currency: purchaseOrders.currency,
+      sourceQuotationNo: quotations.quotationNo,
+      isVoid: purchaseOrders.isVoid,
+    })
+    .from(purchaseOrders)
+    .leftJoin(quotations, eq(purchaseOrders.sourceQuotationId, quotations.id))
+    .where(eq(purchaseOrders.projectId, id))
+    .orderBy(desc(purchaseOrders.poDate), desc(purchaseOrders.id))
+
+  // People on this account, main first.
+  const peopleOut = await db
+    .select({
+      id: people.id,
+      name: people.name,
+      role: people.position,
+      phone: people.phone,
+      email: people.email,
+      isMain: people.isPrimary,
+    })
+    .from(people)
+    .where(eq(people.accountId, p.accountId))
+    .orderBy(desc(people.isPrimary), asc(people.name))
+
+  // Open tasks grouped by section. We reuse the section logic from My Tasks:
+  // excludes paused reorder follow-ups, uses Asia/Bangkok date boundaries.
+  const { sunday } = bangkokWeekBounds(today)
+  const taskRows = await db
+    .select({
+      id: tasks.id,
+      title: tasks.title,
+      status: tasks.status,
+      typeLabel: picklists.label,
+      dueDate: tasks.dueDate,
+      isAutoGenerated: tasks.isAutoGenerated,
+    })
+    .from(tasks)
+    .leftJoin(picklists, eq(tasks.typeId, picklists.id))
+    .where(
+      and(
+        eq(tasks.projectId, id),
+        sql`${tasks.status} IN ('open', 'in_progress')`,
+        sql`${tasks.dueDate} IS NOT NULL`,
+        sql`NOT (${tasks.isAutoGenerated} AND ${p.followupPaused})`,
+      ),
+    )
+    .orderBy(sql`${tasks.dueDate} asc`, asc(tasks.id))
+
+  const taskGroups = { late: [] as MyTaskRow[], today: [] as MyTaskRow[], week: [] as MyTaskRow[] }
+  for (const t of taskRows) {
+    const d = t.dueDate!
+    const row: MyTaskRow = {
+      id: t.id,
+      title: t.title,
+      context: [p.accountName, p.name, t.typeLabel].filter(Boolean).join(' · '),
+      dueDate: d,
+      dueLabel: formatDueBasic(d, today),
+      status: t.status,
+      isReorder: t.isAutoGenerated,
+    }
+    if (d < today) taskGroups.late.push(row)
+    else if (d === today) taskGroups.today.push(row)
+    else if (d <= sunday) taskGroups.week.push(row)
+  }
+
+  return {
+    id: p.id,
+    name: p.name,
+    description: null,
+    type: p.type,
+    progress: p.progress,
+    progressLabel: progressDefinition(p.progress, p.type),
+    status: p.status,
+    account: { id: p.accountId, name: p.accountName, short: p.accountName },
+    owner: { id: p.ownerUserId, name: p.ownerName },
+    leadSource: p.leadSourceLabel ?? null,
+    expectedCloseDate: p.expectedCloseDate,
+    currency: p.currency,
+    lost:
+      p.status === 'lost'
+        ? {
+            reason: p.lostReason ?? '',
+            competitor: p.competitor,
+            note: p.lostNote,
+            atProgress: p.progress,
+          }
+        : undefined,
+    followup:
+      p.type === 'consumable'
+        ? {
+            intervalDays: p.followupIntervalDays,
+            paused: p.followupPaused,
+            nextDue: null,
+          }
+        : undefined,
+    money: {
+      quoted: p.quotedValue
+        ? {
+            amount: p.quotedValue,
+            basis: latest
+              ? `${latest.quotationNo}${latest.revision > 1 ? `-R${latest.revision}` : ''} · net`
+              : '',
+          }
+        : null,
+      expected: p.expectedAmount
+        ? {
+            amount: p.expectedAmount,
+            weighted: weighted(p.expectedAmount, p.progress),
+          }
+        : null,
+      ordered: { amount: ord.total, poCount: ord.poCount },
+    },
+    tasks: {
+      ...taskGroups,
+      openCount: taskGroups.late.length + taskGroups.today.length + taskGroups.week.length,
+      lateCount: taskGroups.late.length,
+    },
+    people: peopleOut,
+    quotations: quotationsOut,
+    orders: ordersOut.map((o) => ({
+      id: o.id,
+      poNumber: o.poNumber,
+      poDate: o.poDate,
+      amount: o.amount,
+      currency: o.currency,
+      sourceQuotation: o.sourceQuotationNo,
+      isVoid: o.isVoid,
+    })),
+  }
+}
+
+// ---------------------------------------------------------------------------
+// getProjectActivity — paged timeline (docs/07-api.md §3.3)
+// ---------------------------------------------------------------------------
+
+export interface ActivityItem {
+  date: string // YYYY-MM-DD
+  who: string | null
+  icon: 'calendar' | 'quote' | 'doc' | 'flag' | 'check' | 'info'
+  title: string
+  detail: string | null
+  tone: 'alert' | 'warn' | 'success' | null
+}
+
+export interface ActivityParams {
+  kind?: 'all' | 'meetings' | 'quotations' | 'status' | 'po' | 'tasks'
+  page?: number
+}
+
+const ACTIVITY_PAGE_SIZE = 10
+
+export async function getProjectActivity(
+  projectId: number,
+  params: ActivityParams = {},
+): Promise<Paged<ActivityItem>> {
+  const page = Math.max(1, params.page ?? 1)
+  const kind = params.kind ?? 'all'
+
+  const parts: string[] = []
+  if (kind === 'all' || kind === 'meetings') {
+    parts.push(`
+      SELECT m.meeting_date::text AS d, u.name AS who, 'calendar'::text AS icon,
+             m.title AS title, m.outcome_notes AS detail, NULL::text AS tone
+      FROM meeting m
+      JOIN meeting_project mp ON mp.meeting_id = m.id
+      LEFT JOIN "user" u ON u.id = m.created_by_id
+      WHERE mp.project_id = ${projectId}
+    `)
+  }
+  if (kind === 'all' || kind === 'quotations') {
+    parts.push(`
+      SELECT q.issued_at::date::text AS d, u.name AS who, 'quote'::text AS icon,
+             ('Issued ' || COALESCE(q.quotation_no, 'Draft') ||
+              CASE WHEN q.revision > 1 THEN ' Rev ' || q.revision::text ELSE '' END) AS title,
+             NULL AS detail, NULL::text AS tone
+      FROM quotation q
+      LEFT JOIN "user" u ON u.id = q.created_by_id
+      WHERE q.project_id = ${projectId} AND q.status = 'issued' AND q.issued_at IS NOT NULL
+    `)
+  }
+  if (kind === 'all' || kind === 'status') {
+    parts.push(`
+      SELECT ph.changed_at::date::text AS d, u.name AS who, 'flag'::text AS icon,
+             ('Progress ' || ph.from_value || ' → ' || ph.to_value) AS title,
+             NULL AS detail, 'success'::text AS tone
+      FROM project_history ph
+      LEFT JOIN "user" u ON u.id = ph.changed_by_id
+      WHERE ph.project_id = ${projectId}
+    `)
+  }
+  if (kind === 'all' || kind === 'po') {
+    parts.push(`
+      SELECT po.po_date::text AS d, u.name AS who, 'doc'::text AS icon,
+             ('PO ' || po.po_number || ' logged') AS title,
+             NULL AS detail,
+             CASE WHEN po.is_void THEN 'warn' ELSE NULL END AS tone
+      FROM purchase_order po
+      LEFT JOIN "user" u ON u.id = po.created_by_id
+      WHERE po.project_id = ${projectId}
+    `)
+  }
+  if (kind === 'all' || kind === 'tasks') {
+    parts.push(`
+      SELECT t.completed_date::text AS d, u.name AS who, 'check'::text AS icon,
+             ('Task done: ' || t.title) AS title,
+             NULL AS detail, 'success'::text AS tone
+      FROM task t
+      LEFT JOIN "user" u ON u.id = t.updated_by_id
+      WHERE t.project_id = ${projectId} AND t.status = 'done' AND t.completed_date IS NOT NULL
+    `)
+  }
+
+  if (parts.length === 0) {
+    return { rows: [], total: 0, page, pageCount: 1 }
+  }
+
+  const union = parts.join(' UNION ALL ')
+  const offset = (page - 1) * ACTIVITY_PAGE_SIZE
+  const rowsResult = await db.execute<{
+    d: string
+    who: string | null
+    icon: ActivityItem['icon']
+    title: string
+    detail: string | null
+    tone: ActivityItem['tone']
+  }>(sql.raw(`
+    SELECT * FROM (${union}) a
+    ORDER BY d DESC NULLS LAST
+    LIMIT ${ACTIVITY_PAGE_SIZE} OFFSET ${offset}
+  `))
+
+  const totalResult = await db.execute<{ n: number }>(
+    sql.raw(`SELECT COUNT(*)::int AS n FROM (${union}) a`),
+  )
+  const total = totalResult.rows[0]?.n ?? 0
+
+  const items: ActivityItem[] = rowsResult.rows.map((r) => ({
+    date: r.d,
+    who: r.who,
+    icon: r.icon,
+    title: r.title,
+    detail: r.detail,
+    tone: r.tone,
+  }))
+  return { rows: items, total, page, pageCount: Math.max(1, Math.ceil(total / ACTIVITY_PAGE_SIZE)) }
+}
+
+// ---------- helpers ----------
+
+function daysBetweenDates(issued: Date, today: string): number {
+  const d1 = new Date(issued).toISOString().slice(0, 10)
+  const [y1, m1, d1n] = d1.split('-').map(Number)
+  const [y2, m2, d2n] = today.split('-').map(Number)
+  const a = Date.UTC(y1, m1 - 1, d1n)
+  const b = Date.UTC(y2, m2 - 1, d2n)
+  return Math.round((b - a) / 86_400_000)
+}
+
+function formatDueBasic(due: string, today: string): string {
+  if (due === today) return 'Today'
+  const [y1, m1, d1] = due.split('-').map(Number)
+  const [y2, m2, d2] = today.split('-').map(Number)
+  const diff = Math.round(
+    (Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86_400_000,
+  )
+  if (diff > 0) return diff === 1 ? 'Yesterday' : `${diff} days late`
+  if (diff === -1) return 'Tomorrow'
+  const dt = new Date(Date.UTC(y1, m1 - 1, d1))
+  const dow = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][dt.getUTCDay()]
+  const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][dt.getUTCMonth()]
+  return `${dow} ${dt.getUTCDate()} ${mon}`
+}
+
+function weighted(amount: string, progress: number): string {
+  const n = Number(amount) * (progress / 100)
+  return n.toFixed(2)
 }

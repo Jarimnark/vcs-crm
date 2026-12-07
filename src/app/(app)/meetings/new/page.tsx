@@ -1,7 +1,7 @@
+import Link from 'next/link'
 import { requireSessionOrRedirect } from '@/lib/session'
 import { listAccountOptions, listPersonOptions, listProjectOptions } from '@/lib/data/options'
-import { MeetingForm } from '../meeting-form'
-import { createMeetingAction } from '../actions'
+import { NewMeetingForm } from '../new-meeting-form'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,16 +14,16 @@ export default async function NewMeetingPage() {
   ])
 
   return (
-    <>
-      <h1>Log meeting</h1>
-      <div className="card">
-        <MeetingForm
-          action={createMeetingAction}
-          options={{ accounts, projects, people }}
-          showExpense
-          submitLabel="Log meeting"
-        />
-      </div>
-    </>
+    <div style={{ display: 'grid', gap: 16 }}>
+      <header style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <div style={{ fontSize: 13 }}>
+          <Link href="/meetings" style={{ fontWeight: 500, textDecoration: 'none' }}>
+            Meetings
+          </Link>
+        </div>
+        <h1 style={{ margin: 0, font: 'var(--text-page-title)' }}>Log meeting</h1>
+      </header>
+      <NewMeetingForm accounts={accounts} projects={projects} people={people} />
+    </div>
   )
 }

@@ -32,6 +32,9 @@ next-env.d.ts
 # Uploaded files (local dev)
 media/
 
+# Playwright smoke output
+smoke-output/
+
 # Python (pdf-service)
 __pycache__/
 *.pyc

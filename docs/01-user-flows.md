@@ -76,7 +76,7 @@ My Tasks (landing) · Projects · Meetings · Accounts · Reports · Admin (mana
 ### F — Move and close a project
 
 - Progress (10–100 steps, can go backwards) and Status (Open / Won / Lost) are **separate controls**.
-- Won asks for the won amount, plus the interval when consumable. Lost asks for a **reason (free text, required)**, competitor and note, and **does not touch progress**: the frozen value is the lost-at-stage data.
+- Won asks for the won amount, plus the interval when consumable, and moves progress to 100 (PO received) unless another step is chosen in the same dialog (decided 2026-12-08). Lost asks for a **reason (free text, required)**, competitor and note, and **does not touch progress**: the frozen value is the lost-at-stage data.
 - Every change writes a `project_history` row.
 
 ### G — Log a meeting (phone-first)

@@ -85,7 +85,8 @@ type Page<T> = { rows: T[]; total: number; page: number; pageCount: number; size
 | Task | Assignee or creator | Includes tick / reopen |
 | Meeting | Meeting owner | Includes mark completed |
 | Quotation | Project owner or the quotation's salesperson | Draft edits, issue, revise, delete draft |
-| Order (PO), document | Project owner or creator | Log, void, file |
+| Order (PO), document on a project | Project owner or creator | Log, void, file |
+| Document on an account only | **Anyone** files; uploader or manager changes or removes | [ADR-0056](decisions/0056-documents-file-to-an-account-or-a-project.md) |
 | Admin screens | Managers | Picklists (incl. visit type, document type), company, snippets, users, password reset, audit log |
 
 | Other rules | Enforced in | |
@@ -189,7 +190,7 @@ Sort: `name`. `AccountRow = { id; name; province?; ownerName?; peopleCount; open
 
 ### 3.5 Account — `getAccount(id)`
 
-`{ id; name; types; province?; address?; mapUrl?; taxId?; taxBranch?; defaultCurrency; paymentTerm?; owner?; stats: { openProjects; weightedPipeline: Money[] /* per currency */; lastVisitDays? }; people[]; projects[] (ProjectRow); openTasks: TaskRow[]; meetings[] }`. Weighted pipeline is per currency, never summed across currencies.
+`{ id; name; types; province?; address?; mapUrl?; taxId?; taxBranch?; defaultCurrency; paymentTerm?; owner?; stats: { openProjects; weightedPipeline: Money[] /* per currency */; lastVisitDays? }; people[]; projects[] (ProjectRow); openTasks: TaskRow[]; meetings[]; documents: { id; title; type; issueDate?; generated: boolean; uploadedBy?: string; projectId?; projectName? }[] /* not paged; the account's own and its projects' */ }`. Weighted pipeline is per currency, never summed across currencies.
 
 ### 3.6 Meetings list — `listMeetings(params): Page<MeetingRow>`
 
@@ -223,7 +224,7 @@ type MeetingRow = { id; title; accountShort?; visitType?; date; start?; hours?; 
 | project | name, `project_no` (partial: "PRJ-2569-00") | project |
 | person | name, phone, mobile | their account |
 | item | line `item_code` / `item_name` → the QUO numbers it appears on | narrows search to that QUO |
-| document | `original_filename` | project, Documents tab |
+| document | `original_filename` | its project's Documents tab, or the account's when it has no project |
 
 `kind = all` returns `{ counts: Record<Kind, number>; groups: { kind; rows (max 5) }[] }`. A single kind returns `Page<SearchRow>`. Item search reads only `item_code`/`item_name`, **never** price or cost columns.
 
@@ -291,7 +292,7 @@ Each entry: **input** → **effects** (in one transaction) → **returns**. Requ
 Upload is two steps because files exceed the Server Action body limit (G4):
 
 1. `POST /api/upload` (§5) per file → `{ uploadId, originalFilename, size }` (stored in a temp area, expires in 1 h).
-2. `fileDocuments({ projectId*, uploadIds*[] (≥ 1), typeCode* (any `document_type` except quotation), issueDate })` → one `document` row per file. Toast "2 documents filed to the project".
+2. `fileDocuments({ accountId*, projectId, uploadIds*[] (≥ 1), typeCode* (any `document_type` except quotation), issueDate })` → one `document` row per file. `projectId` is optional; when given, `account_id` is taken from the project and a different `accountId` is a `VALIDATION` error ([ADR-0056](decisions/0056-documents-file-to-an-account-or-a-project.md)). Toast "2 documents filed to the project" or "… to the account".
 
 Quotation PDFs are never uploaded; they are created by `issueQuotation`.
 
@@ -370,4 +371,4 @@ P1 and P2 are resolved by [ADR-0053](decisions/0053-owner-answers-visibility-edi
 
 | # | Question | Default if unanswered |
 |---|---|---|
-| — | Does the phone ever need to *create* an order or document without a project? | No: both require `projectId` |
+| — | Does the phone ever need to *create* an order without a project? | No: it requires `projectId`. (Documents may file to an account only: [ADR-0056](decisions/0056-documents-file-to-an-account-or-a-project.md)) |

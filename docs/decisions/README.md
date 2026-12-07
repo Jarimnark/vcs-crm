@@ -82,6 +82,7 @@ The condition that should make us reopen this.
 | [0053](0053-owner-answers-visibility-edit-rights-scope.md) | **Owner answers:** read flat, edit by owner + manager · project number · audit log · meetings keep visit type · expenses out of Phase 1 · later data import | Accepted | 2026-12-03 | Product / Domain model / Security |
 | [0054](0054-design-system-html-is-the-ui-master.md) | `docs/design-system.html` is the UI master; breakpoints <600 / 600–1023 / ≥1024; tablet icon rail | Accepted | 2026-12-05 | Product / UI |
 | [0055](0055-buddhist-era-years-in-the-app.md) | Buddhist-era years on screen and in project numbers; the PDF follows its language (Thai B.E., English C.E.); storage and exports stay C.E. ISO | Accepted | 2026-12-06 | Domain model / UI |
+| [0056](0056-documents-file-to-an-account-or-a-project.md) | Documents file to an account, and optionally to one of its projects; the account page lists them all | Accepted | 2026-12-08 | Domain model / UI |
 
 **Earlier records (2026-07-29).** Kept in full — the reversals are part of the context.
 

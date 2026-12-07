@@ -2,13 +2,17 @@
 
 | | |
 |---|---|
-| **Status** | Draft v1.3 — v1.2 ([ADR-0052](decisions/0052-backend-aligned-to-phase-1-prototype.md)) + owner answers ([ADR-0053](decisions/0053-owner-answers-visibility-edit-rights-scope.md)) |
-| **Last updated** | 2026-12-03 |
+| **Status** | Draft v1.4 — v1.2 ([ADR-0052](decisions/0052-backend-aligned-to-phase-1-prototype.md)) + owner answers ([ADR-0053](decisions/0053-owner-answers-visibility-edit-rights-scope.md)) + account documents ([ADR-0056](decisions/0056-documents-file-to-an-account-or-a-project.md)) |
+| **Last updated** | 2026-12-08 |
 | **Target** | PostgreSQL 16, via **Drizzle** ([ADR-0042](decisions/0042-nextjs-stack-choices.md)) |
 | **Reads from** | [Product concept](00-product-concept.md), [decision log](decisions/README.md), the Phase 1 prototype ([`prototype/`](prototype/)) |
 | **Read with** | [`07-api.md`](07-api.md) — the server API that writes and reads these tables |
 
 ---
+
+## 0a. Changes in v1.4
+
+`document.account_id` added (NOT NULL); `document.project_id` made nullable, so a document can file to an account alone ([ADR-0056](decisions/0056-documents-file-to-an-account-or-a-project.md)). See §9. Marked **v1.4** where it lands.
 
 ## 0. Changes in v1.3
 
@@ -90,6 +94,7 @@ account ──1:N── person
    │            └──0:1── project        (parent equipment, Part only)
    │
    ├──1:N── task            (project-less)
+   ├──1:N── document        (account-only; project-filed ones also carry account_id)   v1.4
    └──1:N── meeting
 
 meeting ──1:N── meeting_attendee ──> person | user
@@ -647,7 +652,8 @@ CREATE UNIQUE INDEX ON meeting_attendee (meeting_id, user_id)   WHERE user_id   
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
-| `project_id` | FK → project | | CASCADE |
+| `account_id` | FK → account | | **v1.4, NOT NULL**, PROTECT. Always set. When `project_id` is set the server copies it from the project ([ADR-0056](decisions/0056-documents-file-to-an-account-or-a-project.md)) |
+| `project_id` | FK → project | ✓ | CASCADE. **v1.4: nullable.** Null = filed to the account only |
 | `doc_type_id` | FK → picklist | | `kind = document_type` |
 | `file` | VARCHAR(255) | | Media path |
 | `original_filename` | VARCHAR(255) | ✓ | |
@@ -657,13 +663,16 @@ CREATE UNIQUE INDEX ON meeting_attendee (meeting_id, user_id)   WHERE user_id   
 | `is_generated` | BOOLEAN | | True for system-produced quotation PDFs |
 | `source_quotation_id` | FK → quotation | ✓ | Set when generated |
 
-Index: `(project_id, doc_type_id, issue_date DESC)` · `(source_quotation_id) WHERE source_quotation_id IS NOT NULL` · `original_filename` trigram *(v1.2 — global search)*
+Index: `(project_id, doc_type_id, issue_date DESC)` · `(account_id, doc_type_id, issue_date DESC)` *(v1.4)* · `(source_quotation_id) WHERE source_quotation_id IS NOT NULL` · `original_filename` trigram *(v1.2 — global search)*
 
 > **v1.2:** one upload can carry several files; each becomes its own row with the same type and date. `status` is not used by any Phase 1 screen — keep it nullable rather than invent values.
 
 ```sql
 CHECK (NOT is_generated OR source_quotation_id IS NOT NULL)
+CHECK (NOT is_generated OR project_id IS NOT NULL)   -- v1.4: quotation PDFs always sit on a project
 ```
+
+> **v1.4:** a document belongs to an account, and optionally to one of its projects. Account-only papers (company registration, VAT certificate, NDA, vendor form, credit application) have no deal to sit on. The account page lists all of the account's documents, its projects' included ([ADR-0056](decisions/0056-documents-file-to-an-account-or-a-project.md)). `account_id` must equal the project's account; the data layer sets it from the project and refuses a mismatch.
 
 Uploaded by users, **except quotations**, which file themselves at issue ([ADR-0013](decisions/0013-documents-are-collected-not-authored.md)).
 

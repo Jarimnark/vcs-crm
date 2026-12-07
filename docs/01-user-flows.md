@@ -90,7 +90,9 @@ My Tasks (landing) · Projects · Meetings · Accounts · Reports · Admin (mana
 
 ### H — File a document
 
-- From a project: drop several files, set type and issue date. Types come from the Admin-managed list.
+- From a project or an account: drop several files, set type and issue date. Types come from the Admin-managed list.
+- **File to:** an account (always) and, optionally, one of its projects. From a project both are filled; from an account the project is left empty for papers that belong to the customer, not a deal (registration, VAT certificate, NDA) ([ADR-0056](decisions/0056-documents-file-to-an-account-or-a-project.md)).
+- The account page lists every document of the account, its projects' included; the project page lists only its own.
 - Quotation PDFs are never uploaded by hand; they file themselves at issue.
 
 ### I–K — Account 360, person view, reports

@@ -56,7 +56,7 @@ Withholding-tax wording on service quotations · Incoterm vs Incoterms label · 
 | F4 | Two live quotations on one project: the latest issued drives `quoted_value` |
 | F5 | A rejected only-quotation leaves the project Open. Status is set by hand (B7) |
 | F6 | Deleting a line with components or an image: confirm, then cascade |
-| F7 | Documents attach to projects. A meeting spanning projects files to whichever project the user picks |
+| F7 | Documents attach to an account, and optionally to one of its projects ([ADR-0056](decisions/0056-documents-file-to-an-account-or-a-project.md), 2026-12-08). A meeting spanning projects files to whichever project the user picks |
 | F8 | Autocomplete is shared across users |
 
 ---
@@ -79,7 +79,7 @@ Everything that cannot be written in code. Ticked from evidence in the repo; **u
 - [ ] **M1.13** Confirm the date format to standardise on
 - [ ] **M1.14** Each user's name, email and **mobile number**. ⚠️ `phone_mobile` prints in the quotation's Sales Person column
 - [ ] **M1.15** Each user's role (`ceo` / `finance` / `sales_engineer` / `sales_manager`). Managers get edit-all and Admin
-- [ ] **M1.18** Starting list of document types (the client extends it in Admin)
+- [ ] **M1.18** Starting list of document types (the client extends it in Admin). Include account-level ones: Company registration, VAT certificate, NDA, Vendor registration, Credit application, Price agreement ([ADR-0056](decisions/0056-documents-file-to-an-account-or-a-project.md))
 - [ ] **M1.19** Incoterms, units and countries in use
 - [ ] **M1.20** Starting list of visit types (client site / office / online / phone?)
 - [ ] **M1.21** The Hazardous Substances Control Bureau import-permission paragraph and other reusable note text

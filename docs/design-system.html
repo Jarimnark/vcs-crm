@@ -470,9 +470,9 @@ table.t{width:100%;border-collapse:collapse;font:var(--text-body)}
 @media (max-width:1099px){ .rows-cmp{grid-template-columns:1fr} }
 .rows-cmp > :last-child{max-width:375px;width:100%}
 /* Table */
-.vcs-table__wrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--surface-card)}
+.vcs-table__wrap{overflow:auto;max-height:calc(100vh - 96px);border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--surface-card)}
 .vcs-table{width:100%;border-collapse:collapse;font:var(--text-body);min-width:640px}
-.vcs-table th{padding:0 16px;height:40px;background:var(--surface-subtle);border-bottom:1px solid var(--border);font:600 12.5px/1 var(--font-sans);color:var(--ink-muted);text-align:left;white-space:nowrap}
+.vcs-table th{position:sticky;top:0;z-index:1;padding:0 16px;height:40px;background:var(--surface-subtle);border-bottom:1px solid var(--border);font:600 12.5px/1 var(--font-sans);color:var(--ink-muted);text-align:left;white-space:nowrap}
 .vcs-table th.num,.vcs-table td.num{text-align:right;font-variant-numeric:tabular-nums}
 .vcs-table td{padding:0 16px;height:var(--row-min);border-bottom:1px solid var(--divider);vertical-align:middle}
 .vcs-table tbody tr:last-child td{border-bottom:0}
@@ -669,6 +669,25 @@ th.num .vcs-sort{flex-direction:row-reverse}
 .nv-heads{display:flex;flex-direction:column;gap:10px;width:375px;max-width:100%}
 .nv-cols{display:flex;flex-wrap:wrap;gap:var(--space-6);align-items:flex-start}
 
+/* ── 3 Layout patterns: scaled real-size frames ── */
+.lp-fit{width:100%;overflow:hidden}
+.lp-frame{width:var(--fw);height:var(--fh);border:1px solid var(--border-strong);border-radius:var(--radius-lg);overflow:hidden;background:var(--surface-page);zoom:var(--z,1)}
+.lp-frame--phone{border-radius:20px}
+.lp-shell{display:flex;height:100%}
+.lp-shell > .vcs-rail{height:100%}
+.lp-shell--phone{flex-direction:column}
+.lp-main{flex:1;min-width:0;overflow:hidden}
+.lp-main--desk{padding:20px 28px 48px}
+.lp-main--tab{padding:24px}
+.lp-main--phone{padding:16px;display:flex;flex-direction:column;gap:12px}
+.lp-content{max-width:var(--content-max);margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.lp-content > .vcs-toolbar + .vcs-toolbar{margin-top:-8px}
+.lp-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.lp-title{margin:0;font:var(--text-page-title);color:var(--ink)}
+.lp-pair{align-items:stretch;margin:var(--space-4) 0}
+@media (max-width:899px){ .lp-pair{flex-direction:column} .lp-pair > .comp{flex:none!important;width:100%} }
+.lp-frame .vcs-pager{padding:0}
+
 /* Review cards */
 .rvs{display:flex;flex-direction:column;gap:var(--space-3)}
 .rv{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:var(--space-5);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-4);background:var(--surface-card)}
@@ -833,7 +852,7 @@ pre.code{background:var(--brand-navy);color:#dfe7f3;border-radius:var(--radius-l
 <div class="toast-live" id="toast" aria-live="polite"><div class="vcs-toast"><span class="vcs-toast__msg"></span><button type="button" class="vcs-btn vcs-btn--ghost" data-undo>Undo</button><button type="button" class="vcs-iconbtn" aria-label="Dismiss" data-x><i data-i="x:16"></i></button></div></div>
 <div class="dlg-live" id="dlg"><button type="button" class="dlg-live__scrim" aria-label="Close" tabindex="-1"></button><div class="vcs-dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t" aria-describedby="dlg-d"><div class="vcs-dlg__body"><h4 class="vcs-dlg__title" id="dlg-t">Void QUO69054?</h4><p id="dlg-d">It stays on the project, struck through, and no longer counts in the forecast. This cannot be undone.</p></div><div class="vcs-dlg__foot"><button type="button" class="vcs-btn vcs-btn--secondary" data-close>Cancel</button><button type="button" class="vcs-btn vcs-btn--danger" data-close data-done>Void QUO69054</button></div></div></div>
 <nav class="topnav" aria-label="Sections">
-  <a href="#overview">Overview</a><a href="#review">Review</a><a href="#colour">Colour</a><a href="#type">Type</a><a href="#spacing">Spacing</a><a href="#radius">Radius &amp; elevation</a><a href="#interaction">Interaction</a><a href="#icons">Icons</a><a href="#breakpoints">Breakpoints</a><a href="#tokens">Token source</a><a href="#actions">Actions</a><a href="#inputs">Inputs</a><a href="#feedback">Feedback</a><a href="#data">Data</a><a href="#nav">Navigation</a>
+  <a href="#overview">Overview</a><a href="#review">Review</a><a href="#colour">Colour</a><a href="#type">Type</a><a href="#spacing">Spacing</a><a href="#radius">Radius &amp; elevation</a><a href="#interaction">Interaction</a><a href="#icons">Icons</a><a href="#breakpoints">Breakpoints</a><a href="#tokens">Token source</a><a href="#actions">Actions</a><a href="#inputs">Inputs</a><a href="#feedback">Feedback</a><a href="#data">Data</a><a href="#nav">Navigation</a><a href="#shell">Layout</a>
 </nav>
 <div class="layout">
   <aside class="side" aria-label="Sections">
@@ -856,7 +875,10 @@ pre.code{background:var(--brand-navy);color:#dfe7f3;border-radius:var(--radius-l
     <a href="#data">Data display</a>
     <a href="#nav">Navigation</a>
     <div class="side__group">3 · Layout patterns</div>
-    <a class="todo" href="#overview">After components</a>
+    <a href="#shell">Shell &amp; list page</a>
+    <a class="todo" href="#overview">Record page</a>
+    <a class="todo" href="#overview">Forms</a>
+    <a class="todo" href="#overview">My Tasks &amp; reports</a>
   </aside>
 
   <main class="main"><div class="wrap">
@@ -868,7 +890,7 @@ pre.code{background:var(--brand-navy);color:#dfe7f3;border-radius:var(--radius-l
       <div class="status-grid">
         <div class="status-card"><b>1 · Foundations</b><span class="pill pill--done">Accepted 2026-12-05</span></div>
         <div class="status-card"><b>2 · Components</b><span class="pill pill--done">Accepted 2026-12-07</span></div>
-        <div class="status-card"><b>3 · Layout patterns</b><span class="pill pill--todo">Not started</span></div>
+        <div class="status-card"><b>3 · Layout patterns</b><span class="pill pill--proposed">In progress: 1 of 4 groups accepted</span></div>
       </div>
       <div class="note">
         <b>Ground rules.</b> Light theme only. UI text in English; content is often Thai, so every text style is checked with Thai. Desktop composes, phone captures (<a href="01-user-flows.md">01-user-flows</a> §1). Cost and margin are internal: they never appear on phone screens or the PDF.
@@ -1537,6 +1559,7 @@ pre.code{background:var(--brand-navy);color:#dfe7f3;border-radius:var(--radius-l
             <tr><td><b>Sorting</b></td><td>Click a header; click again to reverse. The sorted column shows the arrow. Default sort is set per page (Projects: last activity).</td></tr>
             <tr><td><b>Rows</b></td><td>The whole row opens the record (mouse or Enter). No row checkboxes in Phase 1: there are no bulk actions.</td></tr>
             <tr><td><b>Too wide</b></td><td>The table scrolls sideways inside its box; the page never does.</td></tr>
+            <tr><td><b>Header</b></td><td>Pinned: the box is at most one window tall and the header row stays at its top while rows scroll (3.1).</td></tr>
             <tr><td><b>Paging</b></td><td>25 rows a page; the page number is in the address so Back returns to it.</td></tr>
           </tbody></table>
         </div>
@@ -1815,6 +1838,58 @@ pre.code{background:var(--brand-navy);color:#dfe7f3;border-radius:var(--radius-l
       </div>
     </section>
 
+    <!-- ═════════════ 3.1 SHELL & LIST PAGE ═════════════ -->
+    <section class="ds" id="shell">
+      <div class="sec-head"><h2>Page shell &amp; list page</h2><span class="sec-num">3.1 · <span class="pill pill--done">Accepted 2026-12-07</span></span></div>
+      <p class="lead">How a whole page is put together from the components, shown with the Projects list at desktop (1280), tablet (768) and phone (375). Each frame is drawn at real size and scaled down to fit the column. Accounts, Meetings and the Reports tables follow the same pattern.</p>
+
+      <div class="chg"><b>Changes from the current code</b> (accepted 2026-12-07; to be applied to the app shell and list pages):
+        <ul>
+          <li><b>One page frame for every page:</b> title and one main action on the first line, then the list toolbar, then the content. There is no shared page header in the code yet.</li>
+          <li><b>Content stops at 1200 px and centres</b> on wide screens; today it stretches to the full width.</li>
+          <li><b>Tablet shows the table with four columns</b> (project, progress, status, value); the account moves under the project name. Today a tablet below 768 px gets the phone layout.</li>
+          <li><b>Phone shows rows, never a table</b>, with the value in the meta line so nothing is lost.</li>
+          <li><b>Table header row stays pinned</b> while scrolling; the table box is at most one window tall.</li>
+          <li><b>Tablet padding is 24</b> (1.7); desktop keeps 20 · 28 · 48 and phone 16.</li>
+        </ul>
+      </div>
+
+      <div class="comp">
+        <div class="comp__head"><b>Desktop · 1280</b> · Everyone<code>rail 216 · padding 20 / 28 · content ≤ 1200</code></div>
+        <div class="comp__body"><div class="lp-fit"><div class="lp-frame lp-frame--desk" style="--fw:1280px;--fh:820px"><div class="lp-shell">
+  <nav class="vcs-rail" aria-label="Main"><a class="vcs-brand" href="#shell" aria-label="VCS CRM home"><span class="vcs-brand__logo"><span class="vcs-brand__ph">VCS logo</span></span><span aria-hidden="true">CRM</span></a><button type="button" class="vcs-btn vcs-btn--primary vcs-rail__new"><i data-i="plus:16"></i>New</button><label class="vcs-search vcs-search--dark" style="margin-bottom:var(--space-3)"><i data-i="search:16"></i><span class="vcs-sr">Search</span><input type="search" placeholder="Search"><span class="vcs-kbd" aria-hidden="true">/</span></label><a class="vcs-rail__item" href="#nav" data-t="My Tasks"><i data-i="tasks:20"></i>My Tasks<span class="vcs-count vcs-count--red" aria-label="3 late">3</span></a><a class="vcs-rail__item" href="#nav" data-t="Projects" aria-current="page"><i data-i="folder:20"></i>Projects</a><a class="vcs-rail__item" href="#nav" data-t="Meetings"><i data-i="calendar:20"></i>Meetings</a><a class="vcs-rail__item" href="#nav" data-t="Accounts"><i data-i="building:20"></i>Accounts</a><a class="vcs-rail__item" href="#nav" data-t="Reports"><i data-i="chart:20"></i>Reports</a><span class="vcs-rail__spacer"></span><a class="vcs-rail__item" href="#shell"><i data-i="sliders:20"></i>Admin</a><div class="vcs-rail__user"><span class="vcs-avatar">KA</span><div><b>K.Anan</b><a href="#shell">Sign out</a></div></div></nav>
+  <main class="lp-main lp-main--desk"><div class="lp-content"><div class="lp-head"><h1 class="lp-title">Projects</h1><button type="button" class="vcs-btn vcs-btn--primary"><i data-i="plus:16"></i>New project</button></div><div class="vcs-toolbar"><div class="vcs-scope" role="group" aria-label="Whose projects"><button type="button" class="vcs-scope__o" aria-pressed="false">Mine</button><button type="button" class="vcs-scope__o" aria-pressed="true">Everyone</button></div><label class="vcs-search vcs-toolbar__search"><i data-i="search:16"></i><span class="vcs-sr">Search projects</span><input type="search" placeholder="Search projects"></label><span class="vcs-fsel is-on">Status<span class="vcs-fsel__v">: Open</span><i data-i="down:14"></i></span><span class="vcs-fsel">Type<i data-i="down:14"></i></span><span class="vcs-fsel">Owner<i data-i="down:14"></i></span><button type="button" class="vcs-toolbar__clear">Clear filters</button><span class="vcs-toolbar__count">48 projects</span></div><div class="vcs-table__wrap"><table class="vcs-table"><thead><tr><th>Project</th><th>Account</th><th>Type</th><th>Progress</th><th>Status</th><th>Owner</th><th class="num" aria-sort="descending">Expected value</th></tr></thead><tbody><tr class="is-link"><td><span class="vcs-table__strong">AD4950 trial</span><span class="vcs-table__sub">PRJ-2569-0042</span></td><td>Thai Poly Chem</td><td>Consumable</td><td><span class="vcs-progress"><span class="vcs-progress__bar"><span class="vcs-progress__fill" style="width:50%"></span></span><span class="vcs-progress__text"><b>50%</b> Quoted</span></span></td><td><span class="vcs-tag vcs-tag--outline">Open</span></td><td>K.Anan</td><td class="num">฿1,217,703</td></tr><tr class="is-link"><td><span class="vcs-table__strong">Dispensing system Line 3</span><span class="vcs-table__sub">PRJ-2569-0031</span></td><td>Bangkok Glass</td><td>Equipment</td><td><span class="vcs-progress"><span class="vcs-progress__bar"><span class="vcs-progress__fill" style="width:80%"></span></span><span class="vcs-progress__text"><b>80%</b> Final terms agreed</span></span></td><td><span class="vcs-tag vcs-tag--outline">Open</span></td><td>K.Ploy</td><td class="num">฿3,480,000</td></tr><tr class="is-link"><td><span class="vcs-table__strong">Antioxidant reorder Q1</span><span class="vcs-table__sub">PRJ-2569-0051</span></td><td>Thai Poly Chem</td><td>Consumable</td><td><span class="vcs-progress"><span class="vcs-progress__bar"><span class="vcs-progress__fill" style="width:30%"></span></span><span class="vcs-progress__text"><b>30%</b> Spec review</span></span></td><td><span class="vcs-tag vcs-tag--outline">Open</span></td><td>K.Anan</td><td class="num">฿284,000</td></tr><tr class="is-link"><td><span class="vcs-table__strong">Gear pump spare set</span><span class="vcs-table__sub">PRJ-2569-0048</span></td><td>Siam Rubber Works</td><td>Spare parts</td><td><span class="vcs-progress"><span class="vcs-progress__bar"><span class="vcs-progress__fill" style="width:60%"></span></span><span class="vcs-progress__text"><b>60%</b> Client reviewing</span></span></td><td><span class="vcs-tag vcs-tag--outline">Open</span></td><td>K.Somsak</td><td class="num">฿96,450</td></tr><tr class="is-link"><td><span class="vcs-table__strong">Mixer service contract 2570</span><span class="vcs-table__sub">PRJ-2569-0044</span></td><td>Thai Plastic Industrial</td><td>Service</td><td><span class="vcs-progress"><span class="vcs-progress__bar"><span class="vcs-progress__fill" style="width:20%"></span></span><span class="vcs-progress__text"><b>20%</b> Inquiry captured</span></span></td><td><span class="vcs-tag vcs-tag--outline">Open</span></td><td>K.Anan</td><td class="num">฿180,000</td></tr><tr class="is-link"><td><span class="vcs-table__strong">Coating line upgrade</span><span class="vcs-table__sub">PRJ-2569-0039</span></td><td>Siam Coating Works</td><td>Equipment</td><td><span class="vcs-progress"><span class="vcs-progress__bar"><span class="vcs-progress__fill" style="width:40%"></span></span><span class="vcs-progress__text"><b>40%</b> Proposal / spec confirmed</span></span></td><td><span class="vcs-tag vcs-tag--outline">Open</span></td><td>K.Ploy</td><td class="num">฿2,150,000</td></tr><tr class="is-link"><td><span class="vcs-table__strong">Seal kit, extruder 2</span><span class="vcs-table__sub">PRJ-2569-0036</span></td><td>Thai Union Plastics</td><td>Spare parts</td><td><span class="vcs-progress"><span class="vcs-progress__bar"><span class="vcs-progress__fill" style="width:90%"></span></span><span class="vcs-progress__text"><b>90%</b> PO imminent</span></span></td><td><span class="vcs-tag vcs-tag--outline">Open</span></td><td>K.Anan</td><td class="num">฿42,800</td></tr></tbody><tfoot><tr><td colspan="6">48 projects</td><td class="num">฿41,206,350</td></tr></tfoot></table></div><div class="vcs-pager"><span class="vcs-pager__range">1–25 of 48</span><span class="vcs-pager__pages"><button type="button" class="vcs-pager__btn" disabled aria-label="Previous page"><i data-i="back:16"></i></button><button type="button" class="vcs-pager__btn is-on" aria-current="page">1</button><button type="button" class="vcs-pager__btn">2</button><button type="button" class="vcs-pager__btn" aria-label="Next page"><i data-i="chevron:16"></i></button></span></div><div class="cap" style="margin:-8px 0 0">The frame draws the first 7 of the page's 25 rows.</div></div></main>
+</div></div></div></div>
+      </div>
+      <div class="nv-cols lp-pair">
+        <div class="comp" style="flex:1.4;min-width:0;margin:0">
+          <div class="comp__head"><b>Tablet · 768</b> · Mine<code>icon rail 64 · padding 24</code></div>
+          <div class="comp__body"><div class="lp-fit"><div class="lp-frame" style="--fw:768px;--fh:900px"><div class="lp-shell">
+  <nav class="vcs-rail vcs-rail--compact" aria-label="Main"><a class="vcs-brand" href="#shell" aria-label="VCS CRM home"><span class="vcs-brand__mark">VCS</span></a><button type="button" class="vcs-rail__item" aria-label="New" style="background:var(--brand-blue);color:#fff"><i data-i="plus:22"></i></button><button type="button" class="vcs-rail__item" aria-label="Search"><i data-i="search:22"></i></button><span style="height:8px"></span><a class="vcs-rail__item" href="#nav" aria-label="My Tasks, 3 late"><i data-i="tasks:22"></i><span class="vcs-rail__dot" aria-hidden="true">3</span><span class="vcs-tip vcs-tip--right">My Tasks</span></a><a class="vcs-rail__item" href="#nav" aria-label="Projects" aria-current="page"><i data-i="folder:22"></i><span class="vcs-tip vcs-tip--right">Projects</span></a><a class="vcs-rail__item" href="#nav" aria-label="Meetings"><i data-i="calendar:22"></i><span class="vcs-tip vcs-tip--right">Meetings</span></a><a class="vcs-rail__item" href="#nav" aria-label="Accounts"><i data-i="building:22"></i><span class="vcs-tip vcs-tip--right">Accounts</span></a><a class="vcs-rail__item" href="#nav" aria-label="Reports"><i data-i="chart:22"></i><span class="vcs-tip vcs-tip--right">Reports</span></a><span class="vcs-rail__spacer"></span><a class="vcs-rail__item" href="#shell" aria-label="Admin"><i data-i="sliders:22"></i></a><button type="button" class="vcs-rail__item" aria-label="K.Anan"><span class="vcs-avatar">KA</span></button></nav>
+  <main class="lp-main lp-main--tab"><div class="lp-content"><div class="lp-head"><h1 class="lp-title">Projects</h1><button type="button" class="vcs-btn vcs-btn--primary"><i data-i="plus:16"></i>New project</button></div><div class="vcs-toolbar"><div class="vcs-scope" role="group" aria-label="Whose projects"><button type="button" class="vcs-scope__o" aria-pressed="true">Mine</button><button type="button" class="vcs-scope__o" aria-pressed="false">Everyone</button></div><label class="vcs-search vcs-toolbar__search"><i data-i="search:16"></i><span class="vcs-sr">Search projects</span><input type="search" placeholder="Search projects"></label></div><div class="vcs-toolbar"><span class="vcs-fsel is-on">Status<span class="vcs-fsel__v">: Open</span><i data-i="down:14"></i></span><span class="vcs-fsel">Type<i data-i="down:14"></i></span><button type="button" class="vcs-toolbar__clear">Clear filters</button><span class="vcs-toolbar__count">12 projects</span></div><div class="vcs-table__wrap"><table class="vcs-table" style="min-width:0"><thead><tr><th>Project</th><th>Progress</th><th>Status</th><th class="num" aria-sort="descending">Expected value</th></tr></thead><tbody><tr class="is-link"><td><span class="vcs-table__strong">AD4950 trial</span><span class="vcs-table__sub">Thai Poly Chem · PRJ-2569-0042</span></td><td><span class="vcs-progress"><span class="vcs-progress__bar"><span class="vcs-progress__fill" style="width:50%"></span></span><span class="vcs-progress__text"><b>50%</b></span></span></td><td><span class="vcs-tag vcs-tag--outline">Open</span></td><td class="num">฿1,217,703</td></tr><tr class="is-link"><td><span class="vcs-table__strong">Antioxidant reorder Q1</span><span class="vcs-table__sub">Thai Poly Chem · PRJ-2569-0051</span></td><td><span class="vcs-progress"><span class="vcs-progress__bar"><span class="vcs-progress__fill" style="width:30%"></span></span><span class="vcs-progress__text"><b>30%</b></span></span></td><td><span class="vcs-tag vcs-tag--outline">Open</span></td><td class="num">฿284,000</td></tr><tr class="is-link"><td><span class="vcs-table__strong">Mixer service contract 2570</span><span class="vcs-table__sub">Thai Plastic Industrial · PRJ-2569-0044</span></td><td><span class="vcs-progress"><span class="vcs-progress__bar"><span class="vcs-progress__fill" style="width:20%"></span></span><span class="vcs-progress__text"><b>20%</b></span></span></td><td><span class="vcs-tag vcs-tag--outline">Open</span></td><td class="num">฿180,000</td></tr><tr class="is-link"><td><span class="vcs-table__strong">Seal kit, extruder 2</span><span class="vcs-table__sub">Thai Union Plastics · PRJ-2569-0036</span></td><td><span class="vcs-progress"><span class="vcs-progress__bar"><span class="vcs-progress__fill" style="width:90%"></span></span><span class="vcs-progress__text"><b>90%</b></span></span></td><td><span class="vcs-tag vcs-tag--outline">Open</span></td><td class="num">฿42,800</td></tr></tbody><tfoot><tr><td colspan="3">12 projects</td><td class="num">฿9,880,953</td></tr></tfoot></table></div><div class="vcs-pager"><span class="vcs-pager__range">1–12 of 12</span></div><div class="cap" style="margin:-8px 0 0">One page, so no page buttons. The frame draws the first 4 rows.</div></div></main>
+</div></div></div></div>
+        </div>
+        <div class="comp" style="flex:1;min-width:0;margin:0">
+          <div class="comp__head"><b>Phone · 375</b> · Mine<code>header 56 · padding 16 · tab bar 64</code></div>
+          <div class="comp__body"><div class="lp-fit"><div class="lp-frame lp-frame--phone" style="--fw:375px;--fh:812px"><div class="lp-shell lp-shell--phone">
+  <header class="vcs-mhead"><h4 class="vcs-mhead__title">Projects</h4><button type="button" class="vcs-iconbtn vcs-iconbtn--dark" aria-label="Search"><i data-i="search:22"></i></button><button type="button" class="vcs-iconbtn vcs-iconbtn--dark" aria-label="Create new"><i data-i="plus:22"></i></button></header>
+  <main class="lp-main lp-main--phone"><div class="vcs-scope vcs-scope--fill" role="group" aria-label="Whose projects"><button type="button" class="vcs-scope__o" aria-pressed="true">Mine</button><button type="button" class="vcs-scope__o" aria-pressed="false">Everyone</button></div><div class="vcs-chips" role="group" aria-label="Status"><button type="button" class="vcs-chip" aria-pressed="true">Open <span class="vcs-count vcs-count--blue">12</span></button><button type="button" class="vcs-chip" aria-pressed="false">Won <span class="vcs-count vcs-count--blue">4</span></button><button type="button" class="vcs-chip" aria-pressed="false">Lost <span class="vcs-count vcs-count--blue">2</span></button><button type="button" class="vcs-chip" aria-pressed="false"><i data-i="down:14"></i>More filters</button></div><div class="vcs-panel"><div class="vcs-panel__body"><div class="vcs-listrow"><div class="vcs-row__grid"><div class="vcs-row__main"><a class="vcs-row__title" href="#shell">AD4950 trial</a><div class="vcs-row__ctx">Thai Poly Chem · PRJ-2569-0042 · ฿1,217,703</div></div><div class="vcs-row__side"><span class="vcs-progress"><span class="vcs-progress__bar"><span class="vcs-progress__fill" style="width:50%"></span></span><span class="vcs-progress__text"><b>50%</b> Quoted</span></span><span class="vcs-tag vcs-tag--outline">Open</span></div><span class="vcs-row__chev" aria-hidden="true"><i data-i="chevron:16"></i></span></div></div><div class="vcs-listrow"><div class="vcs-row__grid"><div class="vcs-row__main"><a class="vcs-row__title" href="#shell">Antioxidant reorder Q1</a><div class="vcs-row__ctx">Thai Poly Chem · PRJ-2569-0051 · ฿284,000</div></div><div class="vcs-row__side"><span class="vcs-progress"><span class="vcs-progress__bar"><span class="vcs-progress__fill" style="width:30%"></span></span><span class="vcs-progress__text"><b>30%</b> Spec review</span></span><span class="vcs-tag vcs-tag--outline">Open</span></div><span class="vcs-row__chev" aria-hidden="true"><i data-i="chevron:16"></i></span></div></div><div class="vcs-listrow"><div class="vcs-row__grid"><div class="vcs-row__main"><a class="vcs-row__title" href="#shell">Mixer service contract 2570</a><div class="vcs-row__ctx">Thai Plastic Industrial · PRJ-2569-0044 · ฿180,000</div></div><div class="vcs-row__side"><span class="vcs-progress"><span class="vcs-progress__bar"><span class="vcs-progress__fill" style="width:20%"></span></span><span class="vcs-progress__text"><b>20%</b> Inquiry captured</span></span><span class="vcs-tag vcs-tag--outline">Open</span></div><span class="vcs-row__chev" aria-hidden="true"><i data-i="chevron:16"></i></span></div></div><div class="vcs-listrow"><div class="vcs-row__grid"><div class="vcs-row__main"><a class="vcs-row__title" href="#shell">Seal kit, extruder 2</a><div class="vcs-row__ctx">Thai Union Plastics · PRJ-2569-0036 · ฿42,800</div></div><div class="vcs-row__side"><span class="vcs-progress"><span class="vcs-progress__bar"><span class="vcs-progress__fill" style="width:90%"></span></span><span class="vcs-progress__text"><b>90%</b> PO imminent</span></span><span class="vcs-tag vcs-tag--outline">Open</span></div><span class="vcs-row__chev" aria-hidden="true"><i data-i="chevron:16"></i></span></div></div></div></div><div style="text-align:center"><div class="cap" style="margin:0">12 of 12 (the frame draws 4). Above 25, a Show 25 more button appears here (2.5).</div></div></main>
+  <nav class="vcs-tabbar" aria-label="Main"><button type="button" class="vcs-tab" data-t="My Tasks" aria-label="My Tasks, 3 late"><i data-i="tasks:22"></i>My Tasks<span class="vcs-tab__badge"><span class="vcs-count vcs-count--red">3</span></span></button><button type="button" class="vcs-tab" data-t="Projects" aria-current="page"><i data-i="folder:22"></i>Projects</button><button type="button" class="vcs-tab" data-t="Meetings"><i data-i="calendar:22"></i>Meetings</button><button type="button" class="vcs-tab" data-t="Accounts"><i data-i="building:22"></i>Accounts</button><button type="button" class="vcs-tab" data-t="More"><i data-i="menu:22"></i>More</button></nav>
+</div></div></div></div>
+        </div>
+      </div>
+
+      <h3>Rules</h3>
+      <table class="t"><tbody>
+        <tr><td><b>Page title</b></td><td>Desktop and tablet: in the page, 22 / 28, with the page's one main action on the right (<b>New project</b>, <b>Log meeting</b>). Phone: the title is in the header (20) and the main action is the header <b>+</b>.</td></tr>
+        <tr><td><b>Order</b></td><td>Title → toolbar (2.5) → content → paging. Banners (2.3) go between the title and the toolbar. Nothing above the title.</td></tr>
+        <tr><td><b>Width</b></td><td>Content is at most 1200 px and centred. The toolbar wraps onto a second line before anything shrinks below 44 px.</td></tr>
+        <tr><td><b>Table → rows</b></td><td>Desktop: up to 7 columns. Tablet: at most 4 (the record, its state, its main figure); the dropped columns move into the first column's second line. Phone: rows (2.4), never a table.</td></tr>
+        <tr><td><b>What scrolls</b></td><td>The page scrolls; the rail, phone header and tab bar stay put. <b>The table header row stays pinned</b> while the rows scroll under it (decided 2026-12-07). The table box is at most one window tall, so the header pins inside it and a table that is too wide still scrolls sideways.</td></tr>
+        <tr><td><b>Empty and loading</b></td><td>The toolbar always shows; the table or rows are replaced by the empty state or skeleton rows (2.4).</td></tr>
+      </tbody></table>
+    </section>
+
 
 
 
@@ -1965,7 +2040,7 @@ pre.code{background:var(--brand-navy);color:#dfe7f3;border-radius:var(--radius-l
   }).join('');
 
   /* Scroll-spy: highlight the nav item for the section in view */
-  var ids = ['overview','review','colour','type','spacing','radius','interaction','icons','breakpoints','tokens','actions','inputs','feedback','data','nav'];
+  var ids = ['overview','review','colour','type','spacing','radius','interaction','icons','breakpoints','tokens','actions','inputs','feedback','data','nav','shell'];
   var navLinks = document.querySelectorAll('.side a[href^="#"]:not(.todo), .topnav a[href^="#"]');
   var current = null;
   function setActive(id){
@@ -2156,10 +2231,10 @@ pre.code{background:var(--brand-navy);color:#dfe7f3;border-radius:var(--radius-l
       ['People','phone','K.Somchai Rattanakul','Thai Poly Chem · 081-234-5678',''],
       ['People','phone','K.Napat Wongsiri','Siam Rubber Works · 089-555-0142',''],
       ['Projects','folder','AD4950 trial','PRJ-2569-0042 · Thai Poly Chem','<span class="vcs-tag vcs-tag--outline">Open</span>'],
-      ['Projects','folder','Mixer line upgrade','PRJ-2569-0017 · Siam Rubber Works','<span class="vcs-tag vcs-tag--success">Won</span>'],
+      ['Projects','folder','Mixing head retrofit','PRJ-2569-0017 · Thai Plastic Industrial','<span class="vcs-tag vcs-tag--success">Won</span>'],
       ['Projects','folder','Thai Poly Chem antioxidant reorder','PRJ-2569-0051 · Thai Poly Chem','<span class="vcs-tag vcs-tag--outline">Open</span>'],
       ['Quotations','quote','QUO69054','AD4950 trial · Thai Poly Chem','<span class="vcs-tag vcs-tag--info">Issued</span>'],
-      ['Quotations','quote','QUO69041','Mixer line upgrade · Siam Rubber Works','<span class="vcs-tag vcs-tag--success">Accepted</span>'],
+      ['Quotations','quote','QUO69041','Mixing head retrofit · Thai Plastic Industrial','<span class="vcs-tag vcs-tag--success">Accepted</span>'],
       ['Items','tasks','AD4950','Antioxidant, 25 kg bag · last quoted QUO69054',''],
       ['Documents','doc','AD4950 spec sheet.pdf','AD4950 trial · Spec sheet','']
     ];
@@ -2245,6 +2320,14 @@ pre.code{background:var(--brand-navy);color:#dfe7f3;border-radius:var(--radius-l
     sels.forEach(function(l){ l.querySelector('select').addEventListener('change', upd); });
     clr.addEventListener('click', function(){ sels.forEach(function(l){ l.querySelector('select').value = l.dataset.def; }); upd(); });
     upd();
+  })();
+
+  /* Layout frames: scale each real-size frame to fit its box */
+  (function(){
+    var fits = document.querySelectorAll('.lp-fit'); if (!fits.length) return;
+    function fit(){ fits.forEach(function(b){ var f = b.firstElementChild, w = parseFloat(getComputedStyle(f).getPropertyValue('--fw'));
+      f.style.setProperty('--z', Math.min(1, b.clientWidth / (w + 2)).toFixed(4)); }); }
+    fit(); addEventListener('resize', fit);
   })();
 
   /* Token source: print the first :root rule of this page */

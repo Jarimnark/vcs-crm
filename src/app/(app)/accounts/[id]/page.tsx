@@ -5,6 +5,7 @@ import { getAccount, listPeople } from '@/lib/data/accounts'
 import { accountMeetingHours, listMeetingsForAccount } from '@/lib/data/meetings'
 import { PersonForm } from '../person-form'
 import { createPersonAction } from '../actions'
+import { formatDate } from '@/lib/format/date'
 
 export const dynamic = 'force-dynamic'
 
@@ -118,7 +119,7 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
           )}
           {meetings.map((m) => (
             <tr key={m.id}>
-              <td>{m.meetingDate}</td>
+              <td>{formatDate(m.meetingDate)}</td>
               <td>
                 <Link href={`/meetings/${m.id}`}>{m.title}</Link>
               </td>

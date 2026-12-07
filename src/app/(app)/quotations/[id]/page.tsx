@@ -8,6 +8,7 @@ import { db } from '@/lib/db'
 import { quotationLines, quotations } from '@/db/schema'
 import { asc, eq } from 'drizzle-orm'
 import { formatMoney } from '@/lib/money'
+import { formatDate } from '@/lib/format/date'
 
 export const dynamic = 'force-dynamic'
 
@@ -66,7 +67,7 @@ export default async function QuotationPage({ params }: { params: Promise<{ id: 
       <div className="card">
         <p>
           <Link href={`/projects/${q.projectId}`}>Project #{q.projectId}</Link> ·{' '}
-          {q.quotationDate} · {q.currency}
+          {formatDate(q.quotationDate)} · {q.currency}
         </p>
         <p>
           <a href={`/api/quotations/${q.id}/pdf`} target="_blank">

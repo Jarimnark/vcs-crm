@@ -3,6 +3,7 @@
 // Primitive DS components. Ported verbatim from the prototype's e9018b3e.bin bundle.
 import type { ReactNode } from 'react'
 import { Icon, type IconName } from './icon'
+import { formatCurrency } from '@/lib/format/money'
 
 function cx(...parts: Array<string | false | null | undefined>) {
   return parts.filter(Boolean).join(' ')
@@ -67,23 +68,17 @@ export function CountBadge({ tone = 'blue', ariaLabel, children }: { tone?: 'blu
 
 /* ---------- Money ---------- */
 
-const SYMBOL: Record<string, string> = { THB: '฿', EUR: '€', USD: '$' }
-
 type MoneyProps = {
   amount: number | string | null | undefined
   currency?: string
-  decimals?: number
+  /** Whole units: stats and table totals only (design 2.4). Default: two decimals. */
+  whole?: boolean
   inline?: boolean
   basis?: string
 }
 
-export function Money({ amount, currency = 'THB', decimals, inline, basis }: MoneyProps) {
-  const cur = currency.toUpperCase()
-  const n = Number(amount ?? 0).toLocaleString('en-US', {
-    minimumFractionDigits: decimals ?? 0,
-    maximumFractionDigits: decimals ?? 2,
-  })
-  const text = SYMBOL[cur] ? SYMBOL[cur] + n : cur + ' ' + n
+export function Money({ amount, currency = 'THB', whole, inline, basis }: MoneyProps) {
+  const text = formatCurrency(amount, currency, { whole })
   return (
     <span className={cx('vcs-money', inline && 'vcs-money--inline')}>
       <span className="vcs-money__v">{text}</span>

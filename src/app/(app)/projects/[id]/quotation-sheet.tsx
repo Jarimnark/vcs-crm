@@ -8,6 +8,7 @@
 
 import { useState, useTransition } from 'react'
 import { Button, Money, Sheet, Tag, LineItem } from '@/components/vcs'
+import { formatDate } from '@/lib/format/date'
 
 type Quote = {
   id: number
@@ -139,7 +140,7 @@ function statusTone(status: string): 'success' | 'warn' | 'alert-soft' | 'grey' 
 
 function QuoteContent({ summary: s }: { summary: Summary }) {
   const dateLine = [
-    s.issuedAt ? `Issued ${s.issuedAt}` : `Draft ${s.quotationDate}`,
+    s.issuedAt ? `Issued ${formatDate(s.issuedAt)}` : `Draft ${formatDate(s.quotationDate)}`,
     s.validityText,
   ]
     .filter(Boolean)

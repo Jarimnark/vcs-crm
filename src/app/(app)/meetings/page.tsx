@@ -8,6 +8,7 @@ import { bangkokToday } from '@/lib/data/tasks'
 import { parsePage, PAGE_SIZE } from '@/lib/list'
 import { Button, ListFilters, Pagination, Tag } from '@/components/vcs'
 import type { MeetingStatus } from '@/db/schema'
+import { formatDate } from '@/lib/format/date'
 
 export const dynamic = 'force-dynamic'
 
@@ -102,7 +103,7 @@ export default async function MeetingsPage({
                 return (
                   <tr key={m.id} className="is-link">
                     <td className="vcs-num" style={{ whiteSpace: 'nowrap' }}>
-                      {m.meetingDate}
+                      {formatDate(m.meetingDate)}
                     </td>
                     <td className="vcs-table__strong">
                       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>

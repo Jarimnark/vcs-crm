@@ -55,7 +55,7 @@ export function MoneyStat({ label, amount, currency, basis, muted }: MoneyStatPr
     <div className={cx('vcs-stat', muted && 'is-muted')}>
       <div className="vcs-stat__label">{label}</div>
       <div className="vcs-stat__v">
-        <Money amount={amount} currency={currency} inline />
+        <Money amount={amount} currency={currency} whole inline />
       </div>
       {basis ? <div className="vcs-stat__basis">{basis}</div> : null}
     </div>

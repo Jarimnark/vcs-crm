@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { requireSessionOrRedirect } from '@/lib/session'
 import { getMeeting } from '@/lib/data/meetings'
+import { formatDate } from '@/lib/format/date'
 
 export const dynamic = 'force-dynamic'
 
@@ -23,7 +24,7 @@ export default async function MeetingPage({ params }: { params: Promise<{ id: st
       </div>
       <div className="card">
         <p>
-          {m.meetingDate}
+          {formatDate(m.meetingDate)}
           {m.startTime ? ` · ${m.startTime.slice(0, 5)}` : ''} ·{' '}
           {m.durationHours != null ? `${m.durationHours} h` : 'no duration'} ·{' '}
           {m.mode.replace('_', ' ')} · <span className="badge">{m.status.replace('_', ' ')}</span>

@@ -99,7 +99,7 @@ export default function ShowcasePage() {
         <Showcase title="Money & progress">
           <Row>
             <Money amount={248000} currency="THB" />
-            <Money amount={2450.5} currency="EUR" decimals={2} />
+            <Money amount={2450.5} currency="EUR" />
             <Money amount={0} currency="USD" />
             <Money amount={310000} basis="QUO69061-R2 · net" />
           </Row>

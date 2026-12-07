@@ -7,6 +7,7 @@
 
 import { Icon } from './icon'
 import { Tag } from './primitives'
+import { formatCurrency } from '@/lib/format/money'
 
 function initialOf(name: string): string {
   return (name || '?').replace(/^(K\.|คุณ)\s*/, '').slice(0, 1).toUpperCase()
@@ -91,8 +92,6 @@ export function ContactCard({ name, role, badge, phone, email, compact }: Contac
 
 /* ---------- LineItem (quotation line row used inside the quote sheet) ---------- */
 
-const SYMBOL: Record<string, string> = { THB: '฿', EUR: '€', USD: '$' }
-
 type LineItemProps = {
   no: number | string
   name: string
@@ -105,15 +104,14 @@ type LineItemProps = {
 }
 
 export function LineItem(p: LineItemProps) {
-  const cur = (p.currency ?? 'THB').toUpperCase()
-  const sym = SYMBOL[cur] ?? cur + ' '
+  const cur = p.currency ?? 'THB'
   const bits: string[] = []
   if (p.code) bits.push(p.code)
   if (p.qty != null) {
     const qtyPart = `${p.qty} ${p.unit ?? ''}`.trim()
     const pricePart =
       p.price != null && Number(p.qty) !== 1
-        ? ` × ${sym}${Number(p.price).toLocaleString('en-US')}`
+        ? ` × ${formatCurrency(p.price, cur)}`
         : ''
     bits.push(qtyPart + pricePart)
   }
@@ -125,12 +123,8 @@ export function LineItem(p: LineItemProps) {
         <div className="vcs-row__ctx">{bits.filter(Boolean).join(' · ')}</div>
       </div>
       <div className="vcs-line__total">
-        {/* Inline Money without importing to avoid a cycle */}
         <span className="vcs-money vcs-money--inline">
-          <span className="vcs-money__v">
-            {sym}
-            {Number(p.total ?? 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
-          </span>
+          <span className="vcs-money__v">{formatCurrency(p.total, cur)}</span>
         </span>
       </div>
     </div>

@@ -33,6 +33,8 @@ import {
 import { TaskCheckRow } from '../../tasks/task-check-form'
 import { QuotationSheetTrigger } from './quotation-sheet'
 import { createOrderAction, voidOrderAction } from './actions'
+import { formatCurrency } from '@/lib/format/money'
+import { formatDate } from '@/lib/format/date'
 
 export const dynamic = 'force-dynamic'
 
@@ -131,7 +133,7 @@ export default async function ProjectPage({
             label="Expected"
             amount={p.money.expected.amount}
             currency={p.currency}
-            basis={`Weighted ${fmtWithCurrency(p.money.expected.weighted, p.currency)} at ${p.progress}%`}
+            basis={`Weighted ${formatCurrency(p.money.expected.weighted, p.currency, { whole: true })} at ${p.progress}%`}
           />
         ) : (
           <MoneyStat label="Expected" amount={0} currency={p.currency} basis="No forecast" muted />
@@ -263,7 +265,7 @@ export default async function ProjectPage({
                 { label: 'Account', value: p.account.name, href: `/accounts/${p.account.id}` },
                 { label: 'Project type', value: typeLabel },
                 { label: 'Currency', value: p.currency },
-                { label: 'Expected close', value: p.expectedCloseDate ?? '—' },
+                { label: 'Expected close', value: p.expectedCloseDate ? formatDate(p.expectedCloseDate) : '—' },
                 { label: 'Lead source', value: p.leadSource ?? '—' },
               ]}
             />
@@ -305,7 +307,7 @@ function QuotationsTab({ project: p }: { project: P }) {
           >
             <ListRow
               title={q.label}
-              context={q.issuedAt ? `Issued ${q.issuedAt.slice(0, 10)}` : undefined}
+              context={q.issuedAt ? `Issued ${formatDate(q.issuedAt)}` : undefined}
             >
               <Money amount={q.net} currency={q.currency} basis="net" />
               {q.waitingDays != null ? <Tag tone={tone}>{q.waitingDays} days</Tag> : null}
@@ -337,7 +339,7 @@ function OrdersTab({ project: p }: { project: P }) {
           <ListRow
             key={o.id}
             title={o.poNumber}
-            context={`${o.poDate}${o.sourceQuotation ? ` · from ${o.sourceQuotation}` : ''}`}
+            context={`${formatDate(o.poDate)}${o.sourceQuotation ? ` · from ${o.sourceQuotation}` : ''}`}
           >
             <Money amount={o.amount} currency={o.currency} />
             {o.isVoid ? (
@@ -446,7 +448,7 @@ function ActivityTab({
   }
   const hasMore = activity.page < activity.pageCount
   const timelineItems = activity.rows.map((r) => ({
-    date: r.date,
+    date: formatDate(r.date),
     who: r.who ?? undefined,
     icon: r.icon,
     title: r.title,
@@ -471,14 +473,6 @@ function ActivityTab({
 }
 
 /* ---------- helpers ---------- */
-
-const CURRENCY_SYMBOL: Record<string, string> = { THB: '฿', EUR: '€', USD: '$' }
-
-function fmtWithCurrency(amount: string, currency: string): string {
-  const cur = currency.toUpperCase()
-  const n = Number(amount).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
-  return CURRENCY_SYMBOL[cur] ? CURRENCY_SYMBOL[cur] + n : `${cur} ${n}`
-}
 
 function Empty({ children }: { children: React.ReactNode }) {
   return (

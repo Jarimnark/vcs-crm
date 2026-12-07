@@ -5,6 +5,7 @@ import 'server-only'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { auth } from '@/lib/auth'
+import { isManagerRole, type Actor } from '@/lib/permissions'
 
 export interface AppSession {
   userId: string
@@ -53,5 +54,10 @@ export function canSeeAllExpenses(session: AppSession): boolean {
 
 /** User administration is manager work (docs/01 §2). */
 export function isManager(session: AppSession): boolean {
-  return session.role === 'sales_manager' || session.role === 'ceo'
+  return isManagerRole(session.role)
+}
+
+/** The session as an `Actor` for the edit-rights rules in `lib/permissions`. */
+export function actorOf(session: AppSession): Actor {
+  return { userId: session.userId, role: session.role }
 }

@@ -15,6 +15,7 @@ import {
 import { Button, ListRow, Money, SectionPanel, Tag } from '@/components/vcs'
 import { TaskCheckRow } from './task-check-form'
 import { NewTaskButton } from './new-task-sheet'
+import { formatDate } from '@/lib/format/date'
 
 export const dynamic = 'force-dynamic'
 
@@ -38,13 +39,7 @@ export default async function TasksPage({
   ])
   const today = bangkokToday()
 
-  const dateLine = new Date(today + 'T00:00:00+07:00').toLocaleDateString('en-GB', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'Asia/Bangkok',
-  })
+  const dateLine = `${formatDate(today, 'weekday').split(' ')[0]} ${formatDate(today, 'long')}`
 
   return (
     <div style={{ display: 'grid', gap: 16, maxWidth: 1200 }}>

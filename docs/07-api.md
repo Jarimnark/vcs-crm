@@ -92,7 +92,7 @@ type Page<T> = { rows: T[]; total: number; page: number; pageCount: number; size
 |---|---|---|
 | Cost, margin, FX rate: **never** in a phone DTO or a PDF. On desktop only in the quotation builder, quote dialog and the Margin report | DTO builders + `lib/pdf/context.ts` ([ADR-0031](decisions/0031-quotation-template-and-numbering.md)) | Decided |
 | Lists default to **Mine** for a salesperson (My Tasks, Projects, Meetings); anyone may switch to Everyone or a person. A default, not a permission | List queries | Decided |
-| Reports: salesperson sees own numbers, manager everyone's. **Which reports per role: R1, open** | `lib/data/reports.ts` | Partly open |
+| Reports: every report opens on Mine and anyone may switch to Everyone; **Margin** (it shows cost) is limited to managers and the project owner, on desktop only (R1, decided 2026-12-08) | `lib/data/reports.ts` | Decided |
 
 The edit check lives **in the update's `WHERE` clause** (`… AND (owner_user_id = $me OR $isManager)`), never in a prior read. A row that is visible but not editable by the caller returns `FORBIDDEN_ACTION`; the UI hides the edit controls using `canEdit` from the read DTO. A row that does not exist returns `NOT_FOUND`.
 
@@ -238,7 +238,7 @@ The builder must never be rendered from a `client` DTO "with extras": two builde
 
 ### 3.9 Reports — `getReport(name, params)`
 
-`name`: `pipeline` · `winloss` · `margin` · `activity` · `followup` · `spares`. Params: `period` (`month` = last 31 days · `quarter` = last 3 months · `year` = last 12 months · none = all time), `owner`, `type`. Tables page at 25. `margin` is desktop and manager-or-owner only (it carries cost). Role-to-report mapping is open (R1). CSV is a Route Handler (§5) that runs the same query **unpaged**.
+`name`: `pipeline` · `winloss` · `margin` · `activity` · `followup` · `spares`. Params: `period` (`month` = last 31 days · `quarter` = last 3 months · `year` = last 12 months · none = all time), `owner`, `type`. Tables page at 25. `margin` is desktop and manager-or-owner only (it carries cost). Who sees what: R1, decided 2026-12-08 (§2). CSV is a Route Handler (§5) that runs the same query **unpaged**.
 
 ### 3.10 Pickers and options
 
@@ -370,5 +370,4 @@ P1 and P2 are resolved by [ADR-0053](decisions/0053-owner-answers-visibility-edi
 
 | # | Question | Default if unanswered |
 |---|---|---|
-| **R1** | Which reports each role gets | Salesperson: own numbers in every report except Margin; manager: all |
 | — | Does the phone ever need to *create* an order or document without a project? | No: both require `projectId` |

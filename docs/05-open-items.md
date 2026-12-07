@@ -25,7 +25,6 @@
 | # | Question | Notes |
 |---|---|---|
 | **N8** | Is 5,000 THB/year a hard ceiling? Does it cover the domain and third-party services? | Discuss later. At ~8,000 THB/year managed PostgreSQL becomes affordable, which removes backups and tuning from a solo maintainer ([ADR-0037](decisions/0037-maintainer-capability-as-a-constraint.md) §3.4) |
-| **R1** | Which reports each role gets | Default until answered: salesperson sees own numbers in every report except Margin; manager sees all ([`07-api.md`](07-api.md) §7) |
 | **H1** | Where the PDF service is hosted in production: Cloud Run, Fly.io or Render | Not urgent. It runs in local Docker until deployment day |
 | **X1** | **Bus factor:** who else holds the hosting account, domain, backup GPG key, CI secrets and PDF service account? | Before launch. No technical fix exists ([ADR-0036](decisions/0036-infrastructure-single-droplet.md) §11). See M6.11 |
 | **Import** | Shape and cleanup of VCS's existing dataset (N9) | Later work, after Phase 1 launches ([ADR-0053](decisions/0053-owner-answers-visibility-edit-rights-scope.md)) |
@@ -44,6 +43,7 @@ Withholding-tax wording on service quotations · Incoterm vs Incoterms label · 
 | N1 (mobile) | [ADR-0038](decisions/0038-responsive-web-desktop-first.md): responsive web, desktop-first |
 | V1 (RLS or data layer for permissions) | [ADR-0045](decisions/0045-phase-1-scaffold.md): Data Access Layer |
 | N2, N3, N4, N5, N6, N7, N9, N10, N11, N12, P1, P2 | [ADR-0053](decisions/0053-owner-answers-visibility-edit-rights-scope.md): read flat, edit by owner + manager · meetings/tasks link freely · assign to colleagues · no email in Phase 1 · document types in Admin · `PRJ-YYYY-NNNN` · import later · audit log · **no expenses in Phase 1** |
+| R1 (which reports each role gets) | [`01-user-flows.md`](01-user-flows.md) §3 I–K and `design-system.html` 3.4, 2026-12-08: every report opens on Mine, anyone may switch to Everyone; Margin only for managers and the project owner, desktop only |
 | F1–F8 (flow design questions) | [ADR-0053](decisions/0053-owner-answers-visibility-edit-rights-scope.md), defaults below |
 
 **F1–F8, accepted defaults:**

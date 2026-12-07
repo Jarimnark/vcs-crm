@@ -97,7 +97,7 @@ My Tasks (landing) · Projects · Meetings · Accounts · Reports · Admin (mana
 
 - **Account 360:** every project, person, meeting, task, document and order for one account, plus "last visit".
 - **Person view:** every meeting and task involving one contact.
-- **Reports:** pipeline weighted by progress · win/loss with lost-at-stage · margin per project and line · activity and meeting hours per user · follow-up compliance · spare-part revenue traced to its equipment. Fixed reports, filters and CSV export ([ADR-0008](decisions/0008-fixed-reports-over-report-builder.md)). Which role sees which report: **R1, open**.
+- **Reports:** pipeline weighted by progress · win/loss with lost-at-stage · margin per project and line · activity and meeting hours per user · follow-up compliance · spare-part revenue traced to its equipment. Fixed reports, filters and CSV export ([ADR-0008](decisions/0008-fixed-reports-over-report-builder.md)). Who sees what (R1, decided 2026-12-08): every report opens on Mine and anyone may switch to Everyone; **Margin** (it shows cost) is limited to managers and the project owner, on desktop only. Not on phone: CSV and Margin.
 
 ## 4. Decided flow questions
 

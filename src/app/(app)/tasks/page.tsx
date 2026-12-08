@@ -6,6 +6,7 @@
 import Link from 'next/link'
 import { requireSessionOrRedirect } from '@/lib/session'
 import { bangkokToday, getMyTasks, type MyTaskRow } from '@/lib/data/tasks'
+import { parseOwnerParam, resolveOwner } from '@/lib/data/scope'
 import {
   listAccountOptions,
   listPersonOptions,
@@ -24,14 +25,16 @@ const COLLAPSE_AT = 3 // show N tasks per section, with "Show M more" when more 
 export default async function TasksPage({
   searchParams,
 }: {
-  searchParams: Promise<{ all?: string }>
+  searchParams: Promise<{ all?: string; owner?: string }>
 }) {
   const session = await requireSessionOrRedirect()
   const sp = await searchParams
   const expandAll = sp.all === '1'
+  const owner = parseOwnerParam(sp.owner)
+  const everyone = resolveOwner(session, owner) === null
 
   const [result, accounts, projects, people, taskTypes] = await Promise.all([
-    getMyTasks(session),
+    getMyTasks(session, { owner }),
     listAccountOptions(),
     listProjectOptions(),
     listPersonOptions(),
@@ -53,7 +56,19 @@ export default async function TasksPage({
       >
         <div style={{ flex: '1 1 240px' }}>
           <h1 style={{ margin: 0, font: 'var(--text-page-title)' }}>My Tasks</h1>
-          <div style={{ font: 'var(--text-meta)', color: 'var(--ink-muted)' }}>{dateLine}</div>
+          <div style={{ font: 'var(--text-meta)', color: 'var(--ink-muted)' }}>
+            {dateLine} ·{' '}
+            {/* Mine / Everyone — a default, not a permission (07-api §2). Scope switch in phase 6. */}
+            {everyone ? (
+              <>
+                Everyone · <Link href="/tasks?owner=me">Show mine</Link>
+              </>
+            ) : (
+              <>
+                Mine · <Link href="/tasks?owner=all">Show everyone</Link>
+              </>
+            )}
+          </div>
         </div>
         <Button variant="secondary" icon="calendar" href="/meetings/new">
           Log meeting
@@ -62,6 +77,7 @@ export default async function TasksPage({
       </header>
 
       <TaskSection
+        owner={owner}
         title="Late"
         tone="alert"
         rows={result.late}
@@ -70,6 +86,7 @@ export default async function TasksPage({
         overdue
       />
       <TaskSection
+        owner={owner}
         title="Today"
         tone="warn"
         rows={result.today}
@@ -78,6 +95,7 @@ export default async function TasksPage({
         dueTone="warn"
       />
       <TaskSection
+        owner={owner}
         title="This week"
         rows={result.week}
         expandAll={expandAll}
@@ -109,7 +127,9 @@ function TaskSection({
   aside,
   overdue,
   dueTone,
+  owner,
 }: {
+  owner?: string
   title: string
   tone?: 'alert' | 'warn'
   rows: MyTaskRow[]
@@ -132,7 +152,7 @@ function TaskSection({
       footer={
         hidden > 0 ? (
           <Link
-            href={`/tasks?all=1#s-${title.toLowerCase().replace(/\s+/g, '-')}`}
+            href={`/tasks?all=1${owner ? `&owner=${encodeURIComponent(owner)}` : ''}#s-${title.toLowerCase().replace(/\s+/g, '-')}`}
             style={{ color: 'var(--brand-blue)', fontWeight: 500, textDecoration: 'none' }}
           >
             Show {hidden} more

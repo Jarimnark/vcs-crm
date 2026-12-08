@@ -53,3 +53,14 @@ export function isManager(session: AppSession): boolean {
 export function actorOf(session: AppSession): Actor {
   return { userId: session.userId, role: session.role }
 }
+
+/**
+ * Admin pages (07-api §2: managers only). Per page, not in a layout — a
+ * layout does not re-render on navigation. The data layer refuses anyway;
+ * this only spares a non-manager a form that cannot save.
+ */
+export async function requireManagerOrRedirect(): Promise<AppSession> {
+  const session = await requireSessionOrRedirect()
+  if (!isManager(session)) redirect('/admin')
+  return session
+}

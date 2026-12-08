@@ -4,6 +4,9 @@
 import Link from 'next/link'
 import { requireSessionOrRedirect } from '@/lib/session'
 import { listMeetings } from '@/lib/data/meetings'
+import { listUserOptions } from '@/lib/data/options'
+import { parseOwnerParam } from '@/lib/data/scope'
+import { ownerFilter } from '@/lib/owner-filter'
 import { bangkokToday } from '@/lib/data/tasks'
 import { parsePage, PAGE_SIZE } from '@/lib/list'
 import { Button, ListFilters, Pagination, Tag } from '@/components/vcs'
@@ -24,20 +27,25 @@ const STATUS_LABEL: Record<MeetingStatus, string> = {
 export default async function MeetingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; status?: string; page?: string }>
+  searchParams: Promise<{ q?: string; status?: string; page?: string; scope?: string }>
 }) {
-  await requireSessionOrRedirect()
+  const session = await requireSessionOrRedirect()
   const sp = await searchParams
   const q = sp.q?.trim() ?? ''
   const status = STATUSES.includes(sp.status as MeetingStatus) ? (sp.status as MeetingStatus) : undefined
   const page = parsePage(sp.page)
-  const result = await listMeetings({ q: q || undefined, status, page })
+  const scope = parseOwnerParam(sp.scope)
+  const [result, users] = await Promise.all([
+    listMeetings(session, { q: q || undefined, status, scope, page }),
+    listUserOptions(),
+  ])
   const today = bangkokToday()
 
   function hrefFor(p: number): string {
     const params = new URLSearchParams()
     if (q) params.set('q', q)
     if (status) params.set('status', status)
+    if (scope) params.set('scope', scope)
     if (p > 1) params.set('page', String(p))
     const qs = params.toString()
     return qs ? `/meetings?${qs}` : '/meetings'
@@ -55,6 +63,7 @@ export default async function MeetingsPage({
       <ListFilters
         placeholder="Search title or account…"
         filters={[
+          ownerFilter(session, users, 'scope', 'Whose'),
           {
             key: 'status',
             label: 'Status',

@@ -38,7 +38,7 @@ function parseAccountForm(formData: FormData) {
 export async function createAccountAction(formData: FormData): Promise<void> {
   const session = await requireSession()
   const parsed = parseAccountForm(formData)
-  const id = await createAccount({ ...parsed, createdById: session.userId })
+  const id = await createAccount(session, parsed)
   revalidatePath('/accounts')
   redirect(`/accounts/${id}`)
 }
@@ -47,8 +47,10 @@ export async function updateAccountAction(formData: FormData): Promise<void> {
   const session = await requireSession()
   const accountId = z.coerce.number().int().positive().parse(formData.get('accountId'))
   const parsed = parseAccountForm(formData)
-  const ok = await updateAccount(accountId, { ...parsed, updatedById: session.userId })
-  if (!ok) throw new Error('Account not found')
+  await updateAccount(session, accountId, {
+    ...parsed,
+    expectedUpdatedAt: (formData.get('expectedUpdatedAt') as string | null) || null,
+  })
   revalidatePath('/accounts')
   revalidatePath(`/accounts/${accountId}`)
   redirect(`/accounts/${accountId}`)
@@ -85,7 +87,7 @@ function parsePersonForm(formData: FormData) {
 export async function createPersonAction(formData: FormData): Promise<void> {
   const session = await requireSession()
   const parsed = parsePersonForm(formData)
-  await createPerson({ ...parsed, createdById: session.userId })
+  await createPerson(session, parsed)
   revalidatePath(`/accounts/${parsed.accountId}`)
 }
 
@@ -93,8 +95,7 @@ export async function updatePersonAction(formData: FormData): Promise<void> {
   const session = await requireSession()
   const personId = z.coerce.number().int().positive().parse(formData.get('personId'))
   const parsed = parsePersonForm(formData)
-  const ok = await updatePerson(personId, { ...parsed, updatedById: session.userId })
-  if (!ok) throw new Error('Contact not found')
+  await updatePerson(session, personId, parsed)
   revalidatePath(`/accounts/${parsed.accountId}`)
   redirect(`/accounts/${parsed.accountId}`)
 }

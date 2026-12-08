@@ -15,7 +15,7 @@ import {
   TextArea,
   TextInput,
 } from '@/components/vcs'
-import { saveMeeting, type SaveMeetingResult } from './actions'
+import { saveMeeting } from './actions'
 
 type Opt = { id: number; name: string }
 type ProjOpt = Opt & { accountId: number; status: string }
@@ -59,6 +59,8 @@ export function NewMeetingForm({ accounts, projects, people, visitTypes }: Props
   const [outcome, setOutcome] = useState<string>('')
   const [status, setStatus] = useState<MeetingStatus>('completed')
 
+  // One id per form: a retry after a dropped connection must not log twice.
+  const [clientRequestId] = useState(() => crypto.randomUUID())
   const [titleError, setTitleError] = useState<string | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
 
@@ -99,7 +101,8 @@ export function NewMeetingForm({ accounts, projects, people, visitTypes }: Props
       return
     }
     start(async () => {
-      const result: SaveMeetingResult = await saveMeeting({
+      const result = await saveMeeting({
+        clientRequestId,
         title: title.trim(),
         accountId: accountId ? Number(accountId) : null,
         status,
@@ -114,11 +117,11 @@ export function NewMeetingForm({ accounts, projects, people, visitTypes }: Props
         attendeePersonIds: Array.from(personIds),
       })
       if (!result.ok) {
-        setFormError(result.error)
-        if (result.fields?.title) setTitleError(result.fields.title)
+        setFormError(result.error.message)
+        if (result.error.fields?.title) setTitleError(result.error.fields.title)
         return
       }
-      router.push(`/meetings/${result.id}`)
+      router.push(`/meetings/${result.data.id}`)
     })
   }
 

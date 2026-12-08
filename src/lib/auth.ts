@@ -3,12 +3,9 @@ import 'server-only'
 import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { nextCookies } from 'better-auth/next-js'
-import { hash, verify } from '@node-rs/argon2'
 import { db } from '@/lib/db'
 import * as schema from '@/db/schema'
-
-// OWASP-recommended Argon2id parameters.
-const ARGON2_OPTS = { memoryCost: 19456, timeCost: 2, parallelism: 1 }
+import { hashPassword, verifyPassword } from '@/lib/password'
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
@@ -25,8 +22,8 @@ export const auth = betterAuth({
     // Five named users created by an admin — no self-service sign-up.
     disableSignUp: process.env.ALLOW_SIGNUP !== 'true',
     password: {
-      hash: (password) => hash(password, ARGON2_OPTS),
-      verify: ({ hash: h, password }) => verify(h, password),
+      hash: hashPassword,
+      verify: ({ hash: h, password }) => verifyPassword(h, password),
     },
   },
   user: {

@@ -17,7 +17,11 @@ import {
   type MeetingStatus,
 } from '@/db/schema'
 import { likePattern, offsetFor, PAGE_SIZE, paged, type Paged } from '@/lib/list'
-import type { AppSession } from '@/lib/session'
+import { DomainError } from '@/lib/action-result'
+import { canEditMeeting, editableBy, type Actor } from '@/lib/permissions'
+import { diffRow, writeAudit } from './audit'
+import { assertFresh, explainMiss, isUniqueViolation } from './guard'
+import { resolveOwner, type OwnerParam } from './scope'
 
 export interface MeetingDto {
   id: number
@@ -109,12 +113,16 @@ export interface MeetingFilters {
   q?: string
   status?: MeetingStatus
   accountId?: number
+  /** me (salesperson default) · all (manager default) · a user id (07-api §3.6). */
+  scope?: OwnerParam
   page?: number
 }
 
-export async function listMeetings(f: MeetingFilters = {}): Promise<Paged<MeetingDto>> {
+export async function listMeetings(actor: Actor, f: MeetingFilters = {}): Promise<Paged<MeetingDto>> {
   const page = f.page ?? 1
   const conditions: SQL[] = []
+  const ownerId = resolveOwner(actor, f.scope)
+  if (ownerId) conditions.push(eq(meetings.ownerUserId, ownerId))
   if (f.q) {
     const p = likePattern(f.q)
     conditions.push(or(ilike(meetings.title, p), ilike(accounts.name, p))!)
@@ -145,9 +153,11 @@ export async function listMeetings(f: MeetingFilters = {}): Promise<Paged<Meetin
 export interface MeetingDetailDto extends MeetingDto {
   projectIds: number[]
   attendeePersonIds: number[]
+  updatedAt: string // send back as expectedUpdatedAt
+  canEdit: boolean
 }
 
-export async function getMeeting(id: number): Promise<MeetingDetailDto | null> {
+export async function getMeeting(id: number, actor: Actor): Promise<MeetingDetailDto | null> {
   const rows = await db
     .select(baseSelect)
     .from(meetings)
@@ -170,7 +180,17 @@ export async function getMeeting(id: number): Promise<MeetingDetailDto | null> {
       .from(meetingAttendees)
       .where(and(eq(meetingAttendees.meetingId, id), sql`${meetingAttendees.personId} IS NOT NULL`))
   ).map((r) => r.id!)
-  return { ...withRelations, projectIds, attendeePersonIds }
+  const [{ updatedAt }] = await db
+    .select({ updatedAt: meetings.updatedAt })
+    .from(meetings)
+    .where(eq(meetings.id, id))
+  return {
+    ...withRelations,
+    projectIds,
+    attendeePersonIds,
+    updatedAt: updatedAt.toISOString(),
+    canEdit: canEditMeeting(actor, { ownerUserId: withRelations.ownerUserId }),
+  }
 }
 
 export async function listMeetingsForAccount(accountId: number): Promise<MeetingDto[]> {
@@ -215,7 +235,7 @@ async function writeRelations(tx: Tx, meetingId: number, input: MeetingInput): P
   const projectIds = [...new Set(input.projectIds ?? [])]
   if (projectIds.length > 0) {
     if (input.accountId == null) {
-      throw new Error('Projects can only be linked when the meeting has an account')
+      throw new DomainError('VALIDATION', undefined, { projectIds: 'Choose the account first' })
     }
     // A linked project must belong to the meeting's account — a well-formed
     // id pointing elsewhere is rejected (G1).
@@ -224,7 +244,7 @@ async function writeRelations(tx: Tx, meetingId: number, input: MeetingInput): P
       .from(projects)
       .where(and(inArray(projects.id, projectIds), eq(projects.accountId, input.accountId)))
     if (valid.length !== projectIds.length) {
-      throw new Error('A linked project does not belong to this account')
+      throw new DomainError('VALIDATION', undefined, { projectIds: 'A linked project does not belong to this account' })
     }
     await tx.insert(meetingProjects).values(projectIds.map((projectId) => ({ meetingId, projectId })))
   }
@@ -238,64 +258,147 @@ async function writeRelations(tx: Tx, meetingId: number, input: MeetingInput): P
   }
 }
 
-export async function createMeeting(session: AppSession, input: MeetingInput): Promise<number> {
-  return db.transaction(async (tx) => {
-    const rows = await tx
-      .insert(meetings)
-      .values({
-        title: input.title,
-        accountId: input.accountId ?? null,
-        status: input.status ?? 'completed',
-        meetingDate: input.meetingDate,
-        startTime: input.startTime ?? null,
-        durationHours: input.durationHours ?? null,
-        visitTypeId: input.visitTypeId ?? null,
-        location: input.location ?? null,
-        agenda: input.agenda ?? null,
-        outcomeNotes: input.outcomeNotes ?? null,
-        ownerUserId: session.userId,
-        createdById: session.userId,
-        updatedById: session.userId,
+export async function createMeeting(
+  actor: Actor,
+  input: MeetingInput & { clientRequestId?: string | null },
+): Promise<number> {
+  // Idempotent by clientRequestId (07-api §4.6): a phone retry after a
+  // dropped connection gets the meeting the first attempt created.
+  const existing = async () => {
+    if (!input.clientRequestId) return null
+    const [m] = await db
+      .select({ id: meetings.id })
+      .from(meetings)
+      .where(and(eq(meetings.ownerUserId, actor.userId), eq(meetings.clientRequestId, input.clientRequestId)))
+      .limit(1)
+    return m?.id ?? null
+  }
+  const already = await existing()
+  if (already != null) return already
+  try {
+    return await db.transaction(async (tx) => {
+      const [row] = await tx
+        .insert(meetings)
+        .values({
+          title: input.title,
+          accountId: input.accountId ?? null,
+          status: input.status ?? 'planned',
+          meetingDate: input.meetingDate,
+          startTime: input.startTime ?? null,
+          durationHours: input.durationHours ?? null,
+          visitTypeId: input.visitTypeId ?? null,
+          location: input.location ?? null,
+          agenda: input.agenda ?? null,
+          outcomeNotes: input.outcomeNotes ?? null,
+          ownerUserId: actor.userId,
+          clientRequestId: input.clientRequestId ?? null,
+          createdById: actor.userId,
+          updatedById: actor.userId,
+        })
+        .returning({ id: meetings.id })
+      // The owner is an internal attendee (07-api §4.6).
+      const userIds = [...new Set([actor.userId, ...(input.attendeeUserIds ?? [])])]
+      await writeRelations(tx, row.id, { ...input, attendeeUserIds: userIds })
+      await writeAudit(tx, {
+        table: 'meeting',
+        rowId: row.id,
+        action: 'insert',
+        by: actor.userId,
+        changes: { title: input.title, meeting_date: input.meetingDate, account_id: input.accountId ?? null },
       })
-      .returning({ id: meetings.id })
-    const meetingId = rows[0].id
-    await writeRelations(tx, meetingId, input)
-    return meetingId
-  })
+      return row.id
+    })
+  } catch (e) {
+    if (isUniqueViolation(e, 'meeting_client_request_uq')) {
+      const id = await existing()
+      if (id != null) return id
+    }
+    throw e
+  }
 }
 
-/** Flat permissions (ADR-0006): any user may edit any meeting. Relations are
- * replaced wholesale, keeping the internal-attendee rows intact. */
+type MeetingRow = typeof meetings.$inferSelect
+
+async function lockMeeting(tx: Tx, actor: Actor, meetingId: number): Promise<MeetingRow> {
+  const [row] = await tx
+    .select()
+    .from(meetings)
+    .where(and(eq(meetings.id, meetingId), editableBy(actor, meetings.ownerUserId)))
+    .for('update')
+  return row ?? explainMiss(tx, meetings, meetings.id, meetingId, 'Only the person who logged this meeting or a manager can change it.')
+}
+
+const MEETING_FIELDS = [
+  'title',
+  'accountId',
+  'status',
+  'meetingDate',
+  'startTime',
+  'durationHours',
+  'visitTypeId',
+  'location',
+  'agenda',
+  'outcomeNotes',
+] as const
+
+/**
+ * Owner or manager (07-api §2). Project and contact links are replaced
+ * wholesale; internal (user) attendees are kept.
+ */
 export async function updateMeeting(
-  session: AppSession,
+  actor: Actor,
   meetingId: number,
-  input: MeetingInput,
-): Promise<boolean> {
-  return db.transaction(async (tx) => {
-    const rows = await tx
+  input: MeetingInput & { expectedUpdatedAt?: string | null },
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    const before = await lockMeeting(tx, actor, meetingId)
+    assertFresh(before.updatedAt, input.expectedUpdatedAt)
+    const next = {
+      title: input.title,
+      accountId: input.accountId ?? null,
+      status: input.status ?? before.status,
+      meetingDate: input.meetingDate,
+      startTime: input.startTime ?? null,
+      durationHours: input.durationHours ?? null,
+      visitTypeId: input.visitTypeId ?? null,
+      location: input.location ?? null,
+      agenda: input.agenda ?? null,
+      outcomeNotes: input.outcomeNotes ?? null,
+    }
+    await tx
       .update(meetings)
-      .set({
-        title: input.title,
-        accountId: input.accountId ?? null,
-        status: input.status ?? 'completed',
-        meetingDate: input.meetingDate,
-        startTime: input.startTime ?? null,
-        durationHours: input.durationHours ?? null,
-        visitTypeId: input.visitTypeId ?? null,
-        location: input.location ?? null,
-        agenda: input.agenda ?? null,
-        outcomeNotes: input.outcomeNotes ?? null,
-        updatedById: session.userId,
-        updatedAt: new Date(),
-      })
+      .set({ ...next, updatedById: actor.userId, updatedAt: new Date() })
       .where(eq(meetings.id, meetingId))
-      .returning({ id: meetings.id })
-    if (!rows.length) return false
     await tx.delete(meetingProjects).where(eq(meetingProjects.meetingId, meetingId))
     await tx
       .delete(meetingAttendees)
       .where(and(eq(meetingAttendees.meetingId, meetingId), sql`${meetingAttendees.personId} IS NOT NULL`))
     await writeRelations(tx, meetingId, { ...input, attendeeUserIds: [] })
-    return true
+    await writeAudit(tx, {
+      table: 'meeting',
+      rowId: meetingId,
+      action: 'update',
+      by: actor.userId,
+      changes: diffRow(before, next, MEETING_FIELDS),
+    })
+  })
+}
+
+/** Mark a meeting completed (owner or manager). */
+export async function completeMeeting(actor: Actor, meetingId: number): Promise<void> {
+  await db.transaction(async (tx) => {
+    const before = await lockMeeting(tx, actor, meetingId)
+    if (before.status === 'completed') return
+    await tx
+      .update(meetings)
+      .set({ status: 'completed', updatedById: actor.userId, updatedAt: new Date() })
+      .where(eq(meetings.id, meetingId))
+    await writeAudit(tx, {
+      table: 'meeting',
+      rowId: meetingId,
+      action: 'update',
+      by: actor.userId,
+      changes: { status: [before.status, 'completed'] },
+    })
   })
 }

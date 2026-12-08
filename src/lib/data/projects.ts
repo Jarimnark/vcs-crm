@@ -4,7 +4,7 @@
 // Progress displays as plain percentages — no labels (ADR-0046 B8).
 import 'server-only'
 import { and, asc, count, desc, eq, ilike, or, sql, type SQL } from 'drizzle-orm'
-import { db } from '@/lib/db'
+import { db, type Tx } from '@/lib/db'
 import {
   accounts,
   people,
@@ -20,10 +20,17 @@ import {
   type ProjectType,
 } from '@/db/schema'
 import { likePattern, offsetFor, PAGE_SIZE, paged, type Paged } from '@/lib/list'
-import type { AppSession } from '@/lib/session'
 import { formatDue } from '@/lib/format/date'
 import { allocateProjectNumber } from '@/lib/projects/numbering'
 import { bangkokToday, bangkokWeekBounds, type MyTaskRow } from './tasks'
+import { DomainError } from '@/lib/action-result'
+import { todayIso } from '@/lib/format/date'
+import { canEditProject, editableBy, isManagerRole, type Actor } from '@/lib/permissions'
+import { insertAccount } from './accounts'
+import { diffRow, writeAudit } from './audit'
+import { scheduleFollowup } from './followups'
+import { assertFresh, explainMiss } from './guard'
+import { resolveOwner, type OwnerParam } from './scope'
 
 export { PROGRESS_STEPS }
 
@@ -59,6 +66,7 @@ export function progressDefinition(step: number, type: ProjectType): string {
 
 export interface ProjectDto {
   id: number
+  projectNo: string
   accountId: number
   accountName: string
   name: string
@@ -80,6 +88,7 @@ export interface ProjectDto {
 
 const projectSelection = {
   id: projects.id,
+  projectNo: projects.projectNo,
   accountId: projects.accountId,
   accountName: accounts.name,
   name: projects.name,
@@ -103,15 +112,25 @@ export interface ProjectFilters {
   q?: string
   status?: ProjectStatus
   type?: ProjectType
+  owner?: OwnerParam
   page?: number
 }
 
-export async function listProjects(f: ProjectFilters = {}): Promise<Paged<ProjectDto>> {
+export async function listProjects(actor: Actor, f: ProjectFilters = {}): Promise<Paged<ProjectDto>> {
   const page = f.page ?? 1
   const conditions: SQL[] = []
+  const ownerId = resolveOwner(actor, f.owner)
+  if (ownerId) conditions.push(eq(projects.ownerUserId, ownerId))
   if (f.q) {
     const p = likePattern(f.q)
-    conditions.push(or(ilike(projects.name, p), ilike(accounts.name, p))!)
+    conditions.push(
+      or(
+        ilike(projects.name, p),
+        ilike(projects.projectNo, p),
+        ilike(accounts.name, p),
+        sql`EXISTS (SELECT 1 FROM quotation q WHERE q.project_id = ${projects.id} AND q.quotation_no ILIKE ${p})`,
+      )!,
+    )
   }
   if (f.status) conditions.push(eq(projects.status, f.status))
   if (f.type) conditions.push(eq(projects.type, f.type))
@@ -152,178 +171,319 @@ export async function getProject(id: number): Promise<ProjectDto | null> {
   return rows[0] ?? null
 }
 
+export interface NewProjectInput {
+  /** Either an existing account or the name of a new one (Flow B). */
+  accountId?: number | null
+  newAccountName?: string | null
+  name: string
+  type: ProjectType
+  description?: string | null
+  primaryPersonId?: number | null
+  expectedAmount?: string | null
+  currency?: string
+  expectedCloseDate?: string | null
+  parentProjectId?: number | null
+}
+
+/**
+ * Create a project (07-api §4.3): optionally the account too, in the same
+ * transaction; allocates project_no; progress 10; history null → 10.
+ */
 export async function createProject(
-  session: AppSession,
-  input: {
-    accountId: number
-    name: string
-    type: ProjectType
-    primaryPersonId?: number | null
-    expectedAmount?: string | null
-    currency?: string
-    expectedCloseDate?: string | null
-    parentProjectId?: number | null
-  },
-): Promise<number> {
+  actor: Actor,
+  input: NewProjectInput,
+): Promise<{ id: number; projectNo: string; accountId: number }> {
   return db.transaction(async (tx) => {
+    let accountId = input.accountId ?? null
+    if (accountId == null) {
+      if (!input.newAccountName?.trim()) {
+        throw new DomainError('VALIDATION', undefined, { accountId: 'Choose an account or type a new account name' })
+      }
+      accountId = await insertAccount(tx, actor, { name: input.newAccountName.trim() })
+    }
+    const [account] = await tx
+      .select({ defaultCurrency: accounts.defaultCurrency })
+      .from(accounts)
+      .where(eq(accounts.id, accountId))
+      .limit(1)
+    if (!account) throw new DomainError('VALIDATION', undefined, { accountId: 'Choose an account' })
+
     const projectNo = await allocateProjectNumber(tx)
-    const rows = await tx
-    .insert(projects)
-    .values({
-      projectNo,
-      accountId: input.accountId,
-      name: input.name,
-      type: input.type,
-      primaryPersonId: input.primaryPersonId ?? null,
-      expectedAmount: input.expectedAmount ?? null,
-      currency: input.currency ?? 'THB',
-      expectedCloseDate: input.expectedCloseDate ?? null,
-      parentProjectId: input.type === 'part' ? (input.parentProjectId ?? null) : null,
-      ownerUserId: session.userId,
-      createdById: session.userId,
-      updatedById: session.userId,
+    const [row] = await tx
+      .insert(projects)
+      .values({
+        projectNo,
+        accountId,
+        name: input.name,
+        type: input.type,
+        description: input.description ?? null,
+        primaryPersonId: input.primaryPersonId ?? null,
+        expectedAmount: input.expectedAmount ?? null,
+        currency: input.currency ?? account.defaultCurrency,
+        expectedCloseDate: input.expectedCloseDate ?? null,
+        parentProjectId: input.type === 'part' ? (input.parentProjectId ?? null) : null,
+        ownerUserId: actor.userId,
+        createdById: actor.userId,
+        updatedById: actor.userId,
+      })
+      .returning({ id: projects.id, progress: projects.progress })
+    await tx.insert(projectHistory).values({
+      projectId: row.id,
+      field: 'progress',
+      fromValue: null,
+      toValue: String(row.progress),
+      changedById: actor.userId,
     })
-    .returning({ id: projects.id })
-    return rows[0].id
+    await writeAudit(tx, {
+      table: 'project',
+      rowId: row.id,
+      action: 'insert',
+      by: actor.userId,
+      changes: { project_no: projectNo, name: input.name, account_id: accountId },
+    })
+    return { id: row.id, projectNo, accountId }
   })
 }
 
+type ProjectRow = typeof projects.$inferSelect
+
+/** Lock a project the actor may change (owner or manager), or explain why not. */
+async function lockProject(tx: Tx, actor: Actor, projectId: number): Promise<ProjectRow> {
+  const [row] = await tx
+    .select()
+    .from(projects)
+    .where(and(eq(projects.id, projectId), editableBy(actor, projects.ownerUserId)))
+    .for('update')
+  return row ?? explainMiss(tx, projects, projects.id, projectId, 'Only the project owner or a manager can change this project.')
+}
+
+async function history(
+  tx: Tx,
+  projectId: number,
+  field: 'progress' | 'status' | 'followup' | 'details',
+  from: string | null,
+  to: string,
+  by: string,
+): Promise<void> {
+  await tx.insert(projectHistory).values({ projectId, field, fromValue: from, toValue: to, changedById: by })
+}
+
+const DETAIL_FIELDS = [
+  'name',
+  'description',
+  'primaryPersonId',
+  'expectedAmount',
+  'currency',
+  'expectedCloseDate',
+] as const
+
+/** Edit details (owner or manager). Never progress or status (07-api §4.3). */
 export async function updateProject(
-  session: AppSession,
+  actor: Actor,
   projectId: number,
   input: {
     name: string
+    description?: string | null
     primaryPersonId?: number | null
     expectedAmount?: string | null
     currency?: string
     expectedCloseDate?: string | null
+    expectedUpdatedAt?: string | null
   },
-): Promise<boolean> {
-  const rows = await db
-    .update(projects)
-    .set({
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    const before = await lockProject(tx, actor, projectId)
+    assertFresh(before.updatedAt, input.expectedUpdatedAt)
+    const next = {
       name: input.name,
+      description: input.description === undefined ? before.description : input.description,
       primaryPersonId: input.primaryPersonId ?? null,
       expectedAmount: input.expectedAmount ?? null,
-      currency: input.currency ?? 'THB',
+      currency: input.currency ?? before.currency,
       expectedCloseDate: input.expectedCloseDate ?? null,
-      updatedById: session.userId,
-      updatedAt: new Date(),
-    })
-    .where(eq(projects.id, projectId))
-    .returning({ id: projects.id })
-  return rows.length > 0
-}
-
-/** Set progress, writing history. Rejected when the project is lost. */
-export async function setProgress(
-  session: AppSession,
-  projectId: number,
-  progress: number,
-): Promise<void> {
-  if (!(PROGRESS_STEPS as readonly number[]).includes(progress)) {
-    throw new Error(`Invalid progress step: ${progress}`)
-  }
-  await db.transaction(async (tx) => {
-    const current = await tx
-      .select({ progress: projects.progress, status: projects.status })
-      .from(projects)
-      .where(eq(projects.id, projectId))
-      .for('update')
-      .limit(1)
-    if (!current[0]) throw new Error('Project not found')
-    // Progress freezes on loss — the frozen value IS the lost-at-stage data.
-    if (current[0].status === 'lost') throw new Error('Progress is frozen on a lost project')
-    if (current[0].progress === progress) return
+    }
+    const changes = diffRow(before, next, DETAIL_FIELDS)
+    if (!changes) return
     await tx
       .update(projects)
-      .set({ progress, updatedById: session.userId, updatedAt: new Date() })
+      .set({ ...next, updatedById: actor.userId, updatedAt: new Date() })
       .where(eq(projects.id, projectId))
-    await tx.insert(projectHistory).values({
-      projectId,
-      field: 'progress',
-      fromValue: String(current[0].progress),
-      toValue: String(progress),
-      changedById: session.userId,
-    })
+    await history(tx, projectId, 'details', null, 'edited', actor.userId)
+    await writeAudit(tx, { table: 'project', rowId: projectId, action: 'update', by: actor.userId, changes })
+  })
+}
+
+/** Set progress (owner or manager), writing history. Frozen on a lost project. */
+export async function setProgress(actor: Actor, projectId: number, progress: number): Promise<void> {
+  if (!(PROGRESS_STEPS as readonly number[]).includes(progress)) {
+    throw new DomainError('VALIDATION', undefined, { progress: 'Choose a step' })
+  }
+  await db.transaction(async (tx) => {
+    const before = await lockProject(tx, actor, projectId)
+    // Progress freezes on loss — the frozen value IS the lost-at-stage data.
+    if (before.status === 'lost') throw new DomainError('PRECONDITION', 'Progress is frozen on a lost project.')
+    if (before.progress === progress) return
+    await tx
+      .update(projects)
+      .set({ progress, updatedById: actor.userId, updatedAt: new Date() })
+      .where(eq(projects.id, projectId))
+    await history(tx, projectId, 'progress', String(before.progress), String(progress), actor.userId)
+    await writeAudit(tx, { table: 'project', rowId: projectId, action: 'update', by: actor.userId, changes: { progress: [before.progress, progress] } })
   })
 }
 
 /**
- * Set status by hand (ADR-0046 B7), writing history. Lost requires a
- * free-text reason (ADR-0046 B9) and may record the competitor.
+ * Move the project to open / won / lost (owner or manager; ADR-0046 B7).
+ * Won takes the real amount and moves progress to 100 unless another step is
+ * given; a won consumable takes its reorder interval and gets its first
+ * follow-up. Lost needs a free-text reason and leaves progress where it was
+ * (lost-at-stage).
  */
 export async function setStatus(
-  session: AppSession,
+  actor: Actor,
   projectId: number,
   status: ProjectStatus,
-  opts?: {
+  opts: {
     lostReason?: string | null
     lostNote?: string | null
     competitor?: string | null
     wonAmount?: string | null
-  },
-): Promise<void> {
-  if (status === 'lost' && !opts?.lostReason?.trim()) {
-    throw new Error('A lost project needs a lost reason')
+    progress?: number | null
+    followupIntervalDays?: number | null
+  } = {},
+): Promise<{ firstFollowup?: { id: number; dueDate: string } }> {
+  if (status === 'lost' && !opts.lostReason?.trim()) {
+    throw new DomainError('VALIDATION', undefined, { lostReason: 'Choose why it was lost' })
   }
-  if (status === 'won' && !opts?.wonAmount) {
-    throw new Error('Won needs the real amount')
+  if (status === 'won' && !opts.wonAmount) {
+    throw new DomainError('VALIDATION', undefined, { wonAmount: 'Enter the won amount' })
   }
-  await db.transaction(async (tx) => {
-    const current = await tx
-      .select({ status: projects.status })
-      .from(projects)
-      .where(eq(projects.id, projectId))
-      .for('update')
-      .limit(1)
-    if (!current[0]) throw new Error('Project not found')
-    if (current[0].status === status) return
+  const interval = opts.followupIntervalDays
+  if (interval != null && (interval < 5 || interval > 365)) {
+    throw new DomainError('VALIDATION', undefined, { followupIntervalDays: 'Between 5 and 365 days' })
+  }
+  return db.transaction(async (tx) => {
+    const before = await lockProject(tx, actor, projectId)
+    if (before.status === status) return {}
+    const progress =
+      status === 'won'
+        ? (opts.progress ?? 100)
+        : status === 'open'
+          ? (opts.progress ?? before.progress)
+          : before.progress
+    if (!(PROGRESS_STEPS as readonly number[]).includes(progress)) {
+      throw new DomainError('VALIDATION', undefined, { progress: 'Choose a step' })
+    }
+    const consumableWon = status === 'won' && before.type === 'consumable'
+    const next = {
+      status,
+      progress,
+      wonAmount: status === 'won' ? (opts.wonAmount ?? null) : null,
+      lostReason: status === 'lost' ? (opts.lostReason?.trim() ?? null) : null,
+      lostNote: status === 'lost' ? (opts.lostNote ?? null) : null,
+      competitor: status === 'lost' ? (opts.competitor ?? null) : null,
+      followupIntervalDays: consumableWon ? (interval ?? before.followupIntervalDays) : before.followupIntervalDays,
+    }
     await tx
       .update(projects)
-      .set({
-        status,
-        wonAmount: status === 'won' ? (opts?.wonAmount ?? null) : null,
-        lostReason: status === 'lost' ? (opts?.lostReason?.trim() ?? null) : null,
-        lostNote: status === 'lost' ? (opts?.lostNote ?? null) : null,
-        competitor: status === 'lost' ? (opts?.competitor ?? null) : null,
-        updatedById: session.userId,
-        updatedAt: new Date(),
-      })
+      .set({ ...next, updatedById: actor.userId, updatedAt: new Date() })
       .where(eq(projects.id, projectId))
-    await tx.insert(projectHistory).values({
-      projectId,
-      field: 'status',
-      fromValue: current[0].status,
-      toValue: status,
-      changedById: session.userId,
+    await history(tx, projectId, 'status', before.status, status, actor.userId)
+    if (progress !== before.progress) {
+      await history(tx, projectId, 'progress', String(before.progress), String(progress), actor.userId)
+    }
+    await writeAudit(tx, {
+      table: 'project',
+      rowId: projectId,
+      action: 'update',
+      by: actor.userId,
+      changes: diffRow(before, next),
     })
+    if (!consumableWon) return {}
+    const first = await scheduleFollowup(tx, projectId, todayIso(), actor.userId)
+    return first ? { firstFollowup: first } : {}
   })
 }
 
 /**
- * The reorder-loop controls (ADR-0029, K3): interval set by the engineer —
- * prompted at Won for consumables — and pause as a first-class state.
+ * The reorder-loop controls (ADR-0029, K3): interval and pause (owner or
+ * manager). Pause hides the follow-up; resume puts it back on the clock.
  */
 export async function setFollowup(
-  session: AppSession,
+  actor: Actor,
   projectId: number,
   input: { intervalDays: number | null; paused: boolean },
 ): Promise<void> {
-  if (input.intervalDays != null && (input.intervalDays < 1 || input.intervalDays > 999)) {
-    throw new Error('Interval must be between 1 and 999 days')
+  if (input.intervalDays != null && (input.intervalDays < 1 || input.intervalDays > 365)) {
+    throw new DomainError('VALIDATION', undefined, { intervalDays: 'Between 1 and 365 days' })
   }
-  const rows = await db
-    .update(projects)
-    .set({
-      followupIntervalDays: input.intervalDays,
-      followupPaused: input.paused,
-      updatedById: session.userId,
-      updatedAt: new Date(),
+  await db.transaction(async (tx) => {
+    const before = await lockProject(tx, actor, projectId)
+    const changes = diffRow(before, { followupIntervalDays: input.intervalDays, followupPaused: input.paused })
+    if (!changes) return
+    await tx
+      .update(projects)
+      .set({
+        followupIntervalDays: input.intervalDays,
+        followupPaused: input.paused,
+        updatedById: actor.userId,
+        updatedAt: new Date(),
+      })
+      .where(eq(projects.id, projectId))
+    if (before.followupPaused !== input.paused) {
+      await history(tx, projectId, 'followup', before.followupPaused ? 'paused' : 'running', input.paused ? 'paused' : 'running', actor.userId)
+    }
+    if (before.followupIntervalDays !== input.intervalDays && input.intervalDays != null) {
+      await history(tx, projectId, 'followup', before.followupIntervalDays == null ? null : `${before.followupIntervalDays}d`, `${input.intervalDays}d`, actor.userId)
+    }
+    await writeAudit(tx, { table: 'project', rowId: projectId, action: 'update', by: actor.userId, changes })
+    if (!input.paused && input.intervalDays != null) {
+      // Re-anchor on the latest PO, else today.
+      const [last] = await tx
+        .select({ d: sql<string | null>`max(${purchaseOrders.poDate})::text` })
+        .from(purchaseOrders)
+        .where(and(eq(purchaseOrders.projectId, projectId), eq(purchaseOrders.isVoid, false)))
+      await scheduleFollowup(tx, projectId, last?.d ?? todayIso(), actor.userId)
+    }
+  })
+}
+
+/**
+ * Hand a project to another salesperson (07-api §4.3). Managers only. The
+ * open auto follow-up moves with it.
+ */
+export async function reassignProject(actor: Actor, projectId: number, ownerUserId: string): Promise<void> {
+  if (!isManagerRole(actor.role)) {
+    throw new DomainError('FORBIDDEN_ACTION', 'Only a manager can reassign a project.')
+  }
+  await db.transaction(async (tx) => {
+    const before = await lockProject(tx, actor, projectId)
+    if (before.ownerUserId === ownerUserId) return
+    const [u] = await tx.select({ active: users.active }).from(users).where(eq(users.id, ownerUserId)).limit(1)
+    if (!u?.active) throw new DomainError('VALIDATION', undefined, { ownerUserId: 'Choose an active user' })
+    await tx
+      .update(projects)
+      .set({ ownerUserId, updatedById: actor.userId, updatedAt: new Date() })
+      .where(eq(projects.id, projectId))
+    await tx
+      .update(tasks)
+      .set({ assigneeUserId: ownerUserId, updatedById: actor.userId, updatedAt: new Date() })
+      .where(
+        and(
+          eq(tasks.projectId, projectId),
+          eq(tasks.isAutoGenerated, true),
+          sql`${tasks.status} IN ('open', 'in_progress')`,
+        ),
+      )
+    await history(tx, projectId, 'details', null, 'owner', actor.userId)
+    await writeAudit(tx, {
+      table: 'project',
+      rowId: projectId,
+      action: 'update',
+      by: actor.userId,
+      changes: { owner_user_id: [before.ownerUserId, ownerUserId] },
     })
-    .where(eq(projects.id, projectId))
-    .returning({ type: projects.type })
-  if (!rows.length) throw new Error('Project not found')
+  })
 }
 
 // ---------------------------------------------------------------------------
@@ -338,7 +498,10 @@ export async function setFollowup(
 
 export interface ProjectDetailDto {
   id: number
+  projectNo: string
   name: string
+  updatedAt: string // send back as expectedUpdatedAt
+  canEdit: boolean // 07-api §2 — the UI hides edit controls when false
   description: string | null
   type: ProjectType
   progress: number
@@ -387,12 +550,14 @@ export interface ProjectDetailDto {
   }[]
 }
 
-export async function getProjectDetail(id: number): Promise<ProjectDetailDto | null> {
+export async function getProjectDetail(id: number, actor: Actor): Promise<ProjectDetailDto | null> {
   const projRows = await db
     .select({
       id: projects.id,
       name: projects.name,
-      description: sql<string | null>`null`,
+      projectNo: projects.projectNo,
+      description: projects.description,
+      updatedAt: projects.updatedAt,
       type: projects.type,
       progress: projects.progress,
       status: projects.status,
@@ -566,8 +731,11 @@ export async function getProjectDetail(id: number): Promise<ProjectDetailDto | n
 
   return {
     id: p.id,
+    projectNo: p.projectNo,
     name: p.name,
-    description: null,
+    description: p.description,
+    updatedAt: p.updatedAt.toISOString(),
+    canEdit: canEditProject(actor, { ownerUserId: p.ownerUserId }),
     type: p.type,
     progress: p.progress,
     progressLabel: progressDefinition(p.progress, p.type),

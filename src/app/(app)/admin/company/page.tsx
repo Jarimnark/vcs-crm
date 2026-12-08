@@ -1,13 +1,13 @@
 // Company settings — what prints on every document, plus the quotation
 // counter (ADR-0047: forward-only re-seed; the "700XX next year" control).
-import { requireSessionOrRedirect, isManager } from '@/lib/session'
+import { requireManagerOrRedirect, isManager } from '@/lib/session'
 import { getCompany } from '@/lib/data/admin'
 import { saveCompanyAction, setNextQuotationNumberAction } from '../actions'
 
 export const dynamic = 'force-dynamic'
 
 export default async function CompanyPage() {
-  const session = await requireSessionOrRedirect()
+  const session = await requireManagerOrRedirect()
   const company = await getCompany()
 
   return (

@@ -1,11 +1,19 @@
 import Link from 'next/link'
-import { requireSessionOrRedirect } from '@/lib/session'
+import { isManager, requireSessionOrRedirect } from '@/lib/session'
 
 export const dynamic = 'force-dynamic'
 
 // The four hand-built admin screens (docs/03-tech-stack.md §7.2).
 export default async function AdminPage() {
-  await requireSessionOrRedirect()
+  const session = await requireSessionOrRedirect()
+  if (!isManager(session)) {
+    return (
+      <>
+        <h1>Admin</h1>
+        <p className="muted">Admin is for managers. Ask a sales manager or the CEO to change picklists, company settings, snippets or users.</p>
+      </>
+    )
+  }
   return (
     <>
       <h1>Admin</h1>

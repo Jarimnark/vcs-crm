@@ -84,6 +84,9 @@ export const users = pgTable('user', {
   // v1.3: enforced in one place — edit rights (lib/permissions.ts, ADR-0053).
   role: varchar('role', { length: 20 }).$type<UserRole>().notNull().default('sales_engineer'),
   active: boolean('is_active').notNull().default(true),
+  // v1.5: set by a manager's password reset (07-api §4.8); the user picks a
+  // new password at next sign-in.
+  mustChangePassword: boolean('must_change_password').notNull().default(false),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 })
@@ -625,12 +628,18 @@ export const meetings = pgTable(
     ownerUserId: text('owner_user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'restrict' }),
+    // v1.5: the phone retries "Log meeting" after a dropped connection; the
+    // same request id returns the meeting already created (07-api §4.6).
+    clientRequestId: varchar('client_request_id', { length: 64 }),
     createdById: text('created_by_id').references(() => users.id, { onDelete: 'set null' }),
     updatedById: text('updated_by_id').references(() => users.id, { onDelete: 'set null' }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
+    uniqueIndex('meeting_client_request_uq')
+      .on(t.ownerUserId, t.clientRequestId)
+      .where(sql`${t.clientRequestId} IS NOT NULL`),
     check('meeting_duration_positive', sql`${t.durationHours} IS NULL OR ${t.durationHours} > 0`),
     index('meeting_date_idx').on(t.meetingDate),
     index('meeting_account_date_idx').on(t.accountId, t.meetingDate),

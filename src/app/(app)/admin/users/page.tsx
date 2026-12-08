@@ -1,7 +1,7 @@
 // Users — create, deactivate, role, phone_mobile (prints as the quotation
 // salesperson). Roles: ceo / finance / sales_engineer / sales_manager —
 // enforced in one place: edit rights (lib/permissions.ts, ADR-0053).
-import { requireSessionOrRedirect, isManager } from '@/lib/session'
+import { requireManagerOrRedirect, isManager } from '@/lib/session'
 import { listUsers } from '@/lib/data/admin'
 import { setUserActiveAction, setUserRoleAction } from '../actions'
 
@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic'
 const ROLES = ['sales_engineer', 'sales_manager', 'finance', 'ceo'] as const
 
 export default async function UsersPage() {
-  const session = await requireSessionOrRedirect()
+  const session = await requireManagerOrRedirect()
   const users = await listUsers()
   const manager = isManager(session)
 

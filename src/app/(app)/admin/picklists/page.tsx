@@ -1,6 +1,6 @@
 // One generic editor for all picklist kinds — seven: lost_reason dropped
 // (free text, ADR-0046 B9), visit_type added (v1.3).
-import { requireSessionOrRedirect } from '@/lib/session'
+import { requireManagerOrRedirect } from '@/lib/session'
 import { listPicklist, PICKLIST_KINDS } from '@/lib/data/admin'
 import type { PicklistKind } from '@/db/schema'
 import { addPicklistItemAction, setPicklistActiveAction } from '../actions'
@@ -22,7 +22,7 @@ export default async function PicklistsPage({
 }: {
   searchParams: Promise<{ kind?: string }>
 }) {
-  await requireSessionOrRedirect()
+  await requireManagerOrRedirect()
   const { kind: rawKind } = await searchParams
   const kind: PicklistKind = (PICKLIST_KINDS as readonly string[]).includes(rawKind ?? '')
     ? (rawKind as PicklistKind)

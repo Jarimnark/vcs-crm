@@ -4,8 +4,9 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { requireSession } from '@/lib/session'
-import { setFollowup, setProgress, setStatus, updateProject } from '@/lib/data/projects'
+import { reassignProject, setFollowup, setProgress, setStatus, updateProject } from '@/lib/data/projects'
 import { createOrder, voidOrder } from '@/lib/data/orders'
+import { runAction, type ActionResult } from '@/lib/action-result'
 
 export async function setProgressAction(formData: FormData): Promise<void> {
   const session = await requireSession()
@@ -31,21 +32,16 @@ export async function setStatusAction(formData: FormData): Promise<void> {
           .parse(formData.get('wonAmount'))
       : null
 
+  // Flow E: the Won moment is when the engineer knows the ordering rhythm.
+  const interval = ((formData.get('wonIntervalDays') as string | null) || '').trim()
   await setStatus(session, projectId, status, {
     lostReason: (formData.get('lostReason') as string | null) || null,
     lostNote: (formData.get('lostNote') as string | null) || null,
     competitor: (formData.get('competitor') as string | null) || null,
     wonAmount,
+    followupIntervalDays:
+      status === 'won' && interval ? z.coerce.number().int().min(5).max(365).parse(interval) : null,
   })
-
-  if (status === 'won') {
-    // Flow E: the Won moment is when the engineer knows the ordering rhythm.
-    const interval = ((formData.get('wonIntervalDays') as string | null) || '').trim()
-    if (interval) {
-      const days = z.coerce.number().int().min(1).max(999).parse(interval)
-      await setFollowup(session, projectId, { intervalDays: days, paused: false })
-    }
-  }
   revalidatePath(`/projects/${projectId}`)
 }
 
@@ -66,8 +62,10 @@ export async function updateProjectAction(formData: FormData): Promise<void> {
     expectedAmount: (formData.get('expectedAmount') as string | null) || null,
     expectedCloseDate: (formData.get('expectedCloseDate') as string | null) || null,
   })
-  const ok = await updateProject(session, parsed.projectId, parsed)
-  if (!ok) throw new Error('Project not found')
+  await updateProject(session, parsed.projectId, {
+    ...parsed,
+    expectedUpdatedAt: (formData.get('expectedUpdatedAt') as string | null) || null,
+  })
   revalidatePath(`/projects/${parsed.projectId}`)
   revalidatePath('/projects')
   redirect(`/projects/${parsed.projectId}`)
@@ -109,6 +107,30 @@ export async function voidOrderAction(formData: FormData): Promise<void> {
   const session = await requireSession()
   const projectId = z.coerce.number().int().positive().parse(formData.get('projectId'))
   const orderId = z.coerce.number().int().positive().parse(formData.get('orderId'))
-  await voidOrder(session, orderId)
+  // The current page has no reason field yet; the Void PO dialog (phase 8) asks for one.
+  const reason = ((formData.get('reason') as string | null) || '').trim() || 'Voided from the project page'
+  await voidOrder(session, orderId, reason)
   revalidatePath(`/projects/${projectId}`)
+}
+
+const ReassignSchema = z.object({
+  projectId: z.number().int().positive(),
+  ownerUserId: z.string().min(1).max(64),
+})
+
+/** Managers only (07-api §4.3). */
+export async function reassignProjectAction(input: unknown): Promise<ActionResult<void>> {
+  const session = await requireSession()
+  const result = await runAction(
+    ReassignSchema,
+    input,
+    (p) => reassignProject(session, p.projectId, p.ownerUserId),
+    'Project reassigned',
+  )
+  if (result.ok) {
+    const { projectId } = ReassignSchema.parse(input)
+    revalidatePath(`/projects/${projectId}`)
+    revalidatePath('/projects')
+  }
+  return result
 }

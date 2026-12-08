@@ -34,12 +34,15 @@ export function MeetingForm({
   initial,
   submitLabel,
   meetingId,
+  expectedUpdatedAt,
 }: {
   action: (formData: FormData) => Promise<void>
   options: MeetingFormOptions
   initial?: MeetingFormValues
   submitLabel: string
   meetingId?: number
+  /** The record's updatedAt as read; a stale save is refused (07-api §1.2). */
+  expectedUpdatedAt?: string
 }) {
   const [accountId, setAccountId] = useState<number | null>(initial?.accountId ?? null)
   const accountProjects = options.projects.filter((p) => p.accountId === accountId)
@@ -48,6 +51,7 @@ export function MeetingForm({
   return (
     <form className="stack" action={action}>
       {meetingId != null && <input type="hidden" name="meetingId" value={meetingId} />}
+      {expectedUpdatedAt && <input type="hidden" name="expectedUpdatedAt" value={expectedUpdatedAt} />}
       <label>
         Title
         <input name="title" required maxLength={255} defaultValue={initial?.title ?? ''} />

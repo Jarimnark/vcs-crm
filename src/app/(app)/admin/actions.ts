@@ -1,36 +1,40 @@
 'use server'
 
-// Admin actions. Flat permissions (ADR-0006) — any authenticated user may
-// manage reference data in Phase 1; user management is manager-only.
+// Admin actions. Managers only (07-api §2): the data layer refuses anyone
+// else with FORBIDDEN_ACTION, and every change is audited.
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
-import { requireSession, isManager } from '@/lib/session'
+import { requireSession } from '@/lib/session'
 import {
   addNoteSnippet,
   addPicklistItem,
   PICKLIST_KINDS,
+  resetUserPassword,
   setPicklistItemActive,
   setUserActive,
   setUserRole,
   updateCompany,
   updateNextQuotationNumber,
 } from '@/lib/data/admin'
+import { getAuditLog, type AuditRowDto } from '@/lib/data/audit'
+import { runAction, type ActionResult } from '@/lib/action-result'
+import type { Paged } from '@/lib/list'
 
 export async function addPicklistItemAction(formData: FormData): Promise<void> {
-  await requireSession()
+  const session = await requireSession()
   const kind = z.enum(PICKLIST_KINDS).parse(formData.get('kind'))
   const label = z.string().trim().min(1).max(255).parse(formData.get('label'))
   const codeRaw = ((formData.get('code') as string | null) || '').trim()
   const code = codeRaw !== '' ? codeRaw.slice(0, 50) : label.slice(0, 50)
-  await addPicklistItem(kind, code, label)
+  await addPicklistItem(session, kind, code, label)
   revalidatePath('/admin/picklists')
 }
 
 export async function setPicklistActiveAction(formData: FormData): Promise<void> {
-  await requireSession()
+  const session = await requireSession()
   const id = z.coerce.number().int().positive().parse(formData.get('id'))
   const active = formData.get('active') === 'true'
-  await setPicklistItemActive(id, active)
+  await setPicklistItemActive(session, id, active)
   revalidatePath('/admin/picklists')
 }
 
@@ -49,7 +53,7 @@ const CompanySchema = z.object({
 })
 
 export async function saveCompanyAction(formData: FormData): Promise<void> {
-  await requireSession()
+  const session = await requireSession()
   const parsed = CompanySchema.parse({
     nameTh: formData.get('nameTh'),
     nameEn: formData.get('nameEn'),
@@ -63,45 +67,63 @@ export async function saveCompanyAction(formData: FormData): Promise<void> {
     defaultVatRate: formData.get('defaultVatRate'),
     dateFormat: formData.get('dateFormat'),
   })
-  await updateCompany(parsed)
+  await updateCompany(session, parsed)
   revalidatePath('/admin/company')
 }
 
 /** ADR-0047: forward-only. Manager-only — this moves a customer-visible sequence. */
 export async function setNextQuotationNumberAction(formData: FormData): Promise<void> {
   const session = await requireSession()
-  if (!isManager(session)) throw new Error('Manager role required')
   const next = z.coerce.number().int().positive().parse(formData.get('next'))
-  await updateNextQuotationNumber(next)
+  await updateNextQuotationNumber(session, next)
   revalidatePath('/admin/company')
 }
 
 export async function addNoteSnippetAction(formData: FormData): Promise<void> {
-  await requireSession()
+  const session = await requireSession()
   const title = z.string().trim().min(1).max(255).parse(formData.get('title'))
   const category = z
     .enum(['lead_time', 'regulatory', 'terms', 'other'])
     .parse(formData.get('category'))
   const body = z.string().trim().min(1).max(10000).parse(formData.get('body'))
-  await addNoteSnippet(title, category, body)
+  await addNoteSnippet(session, title, category, body)
   revalidatePath('/admin/snippets')
 }
 
 export async function setUserActiveAction(formData: FormData): Promise<void> {
   const session = await requireSession()
-  if (!isManager(session)) throw new Error('Manager role required')
   const id = z.string().min(1).parse(formData.get('id'))
-  if (id === session.userId) throw new Error('You cannot deactivate yourself')
   const active = formData.get('active') === 'true'
-  await setUserActive(id, active)
+  await setUserActive(session, id, active)
   revalidatePath('/admin/users')
 }
 
 export async function setUserRoleAction(formData: FormData): Promise<void> {
   const session = await requireSession()
-  if (!isManager(session)) throw new Error('Manager role required')
   const id = z.string().min(1).parse(formData.get('id'))
   const role = z.enum(['ceo', 'finance', 'sales_engineer', 'sales_manager']).parse(formData.get('role'))
-  await setUserRole(id, role)
+  await setUserRole(session, id, role)
   revalidatePath('/admin/users')
+}
+
+/**
+ * Managers only. The temporary password is returned once, shown once in the
+ * dialog, and never logged or stored in clear (07-api §4.8).
+ */
+export async function resetUserPasswordAction(userId: string): Promise<ActionResult<{ temporaryPassword: string }>> {
+  const session = await requireSession()
+  return runAction(z.string().min(1).max(64), userId, (id) => resetUserPassword(session, id))
+}
+
+const AuditQuery = z.object({
+  table: z.string().max(40).optional(),
+  rowId: z.string().max(64).optional(),
+  userId: z.string().max(64).optional(),
+  page: z.number().int().positive().optional(),
+})
+
+/** Managers only (07-api §4.8). */
+export async function getAuditLogAction(input: unknown): Promise<ActionResult<Paged<AuditRowDto>>> {
+  const session = await requireSession()
+  return runAction(AuditQuery, input, (q) => getAuditLog(session, q))
 }

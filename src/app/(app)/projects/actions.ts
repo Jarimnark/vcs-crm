@@ -7,7 +7,6 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { requireSession } from '@/lib/session'
-import { createAccount } from '@/lib/data/accounts'
 import { createProject } from '@/lib/data/projects'
 
 const NewProjectSchema = z.object({
@@ -30,16 +29,9 @@ export async function createProjectAction(formData: FormData): Promise<void> {
     expectedCloseDate: (formData.get('expectedCloseDate') as string | null) || null,
   })
 
-  let accountId = parsed.accountId
-  if (accountId == null) {
-    if (!parsed.newAccountName) {
-      throw new Error('Select an account or type a new account name')
-    }
-    accountId = await createAccount({ name: parsed.newAccountName, createdById: session.userId })
-  }
-
-  const id = await createProject(session, {
-    accountId,
+  const { id, accountId } = await createProject(session, {
+    accountId: parsed.accountId,
+    newAccountName: parsed.newAccountName,
     name: parsed.name,
     type: parsed.type,
     expectedAmount: parsed.expectedAmount,

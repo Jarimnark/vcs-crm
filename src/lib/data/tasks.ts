@@ -5,7 +5,7 @@
 import 'server-only'
 import { and, asc, count, eq, ilike, or, sql, type SQL } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
-import { db } from '@/lib/db'
+import { db, type Tx } from '@/lib/db'
 import {
   accounts,
   people,
@@ -19,6 +19,12 @@ import {
 import { likePattern, offsetFor, PAGE_SIZE, paged, type Paged } from '@/lib/list'
 import type { AppSession } from '@/lib/session'
 import { formatDue, todayIso } from '@/lib/format/date'
+import { DomainError } from '@/lib/action-result'
+import { canEditTask, editableBy, type Actor } from '@/lib/permissions'
+import { diffRow, writeAudit } from './audit'
+import { addDays, scheduleFollowup } from './followups'
+import { assertFresh, explainMiss } from './guard'
+import { resolveOwner, type OwnerParam } from './scope'
 
 export interface TaskDto {
   id: number
@@ -41,6 +47,8 @@ export interface TaskDetailDto extends TaskDto {
   typeId: number | null
   personId: number | null
   completedDate: string | null
+  updatedAt: string // send back as expectedUpdatedAt
+  canEdit: boolean
 }
 
 const assignee = alias(users, 'assignee')
@@ -110,21 +118,29 @@ export async function listTasks(session: AppSession, f: TaskFilters): Promise<Pa
   return paged(rows, totalRows[0].n, page)
 }
 
-export async function getTask(id: number): Promise<TaskDetailDto | null> {
+export async function getTask(id: number, actor: Actor): Promise<TaskDetailDto | null> {
   const rows = await baseQuery().where(eq(tasks.id, id)).limit(1)
   const base = rows[0]
   if (!base) return null
-  const detail = await db
+  const [detail] = await db
     .select({
       description: tasks.description,
       typeId: tasks.typeId,
       personId: tasks.personId,
       completedDate: tasks.completedDate,
+      createdById: tasks.createdById,
+      updatedAt: tasks.updatedAt,
     })
     .from(tasks)
     .where(eq(tasks.id, id))
     .limit(1)
-  return { ...base, ...detail[0] }
+  const { createdById, updatedAt, ...rest } = detail
+  return {
+    ...base,
+    ...rest,
+    updatedAt: updatedAt.toISOString(),
+    canEdit: canEditTask(actor, { assigneeUserId: base.assigneeUserId, createdById }),
+  }
 }
 
 export interface TaskInput {
@@ -139,135 +155,201 @@ export interface TaskInput {
 }
 
 /**
- * A project-linked task carries its project's account (02 §8.1; enforced by
- * the composite FK). The account is always taken from the project, never
- * from the client.
+ * Resolve the task's links (07-api §4.1): a project-linked task carries its
+ * project's account (composite FK), never the client's; a contact must
+ * belong to that account; the assignee must be an active user.
  */
-async function accountForTask(input: TaskInput): Promise<number | null> {
-  if (input.projectId == null) return input.accountId ?? null
-  const rows = await db
-    .select({ accountId: projects.accountId })
-    .from(projects)
-    .where(eq(projects.id, input.projectId))
+async function resolveLinks(
+  tx: Tx,
+  input: TaskInput,
+  fallbackAssignee: string,
+): Promise<{ accountId: number | null; assigneeUserId: string }> {
+  let accountId = input.accountId ?? null
+  if (input.projectId != null) {
+    const [p] = await tx
+      .select({ accountId: projects.accountId })
+      .from(projects)
+      .where(eq(projects.id, input.projectId))
+      .limit(1)
+    if (!p) throw new DomainError('VALIDATION', undefined, { projectId: 'Choose a project' })
+    accountId = p.accountId
+  }
+  if (input.personId != null) {
+    const [person] = await tx
+      .select({ accountId: people.accountId })
+      .from(people)
+      .where(eq(people.id, input.personId))
+      .limit(1)
+    if (!person || (accountId != null && person.accountId !== accountId)) {
+      throw new DomainError('VALIDATION', undefined, { personId: 'This contact is not at the chosen account' })
+    }
+    accountId ??= person.accountId
+  }
+  const assigneeUserId = input.assigneeUserId || fallbackAssignee
+  const [u] = await tx
+    .select({ active: users.active })
+    .from(users)
+    .where(eq(users.id, assigneeUserId))
     .limit(1)
-  return rows[0]?.accountId ?? null
+  if (!u?.active) throw new DomainError('VALIDATION', undefined, { assigneeUserId: 'Choose an active user' })
+  return { accountId, assigneeUserId }
 }
 
-export async function createTask(session: AppSession, input: TaskInput): Promise<number> {
-  const accountId = await accountForTask(input)
-  const rows = await db
-    .insert(tasks)
-    .values({
-      title: input.title,
-      description: input.description ?? null,
-      typeId: input.typeId ?? null,
-      dueDate: input.dueDate || todayIso(), // v1.2: new task defaults to today
-      assigneeUserId: input.assigneeUserId ?? session.userId,
-      projectId: input.projectId ?? null,
-      accountId,
-      personId: input.personId ?? null,
-      createdById: session.userId,
-      updatedById: session.userId,
+export async function createTask(actor: Actor, input: TaskInput): Promise<number> {
+  return db.transaction(async (tx) => {
+    const links = await resolveLinks(tx, input, actor.userId)
+    const [row] = await tx
+      .insert(tasks)
+      .values({
+        title: input.title,
+        description: input.description ?? null,
+        typeId: input.typeId ?? null,
+        dueDate: input.dueDate || todayIso(), // v1.2: new task defaults to today
+        assigneeUserId: links.assigneeUserId,
+        projectId: input.projectId ?? null,
+        accountId: links.accountId,
+        personId: input.personId ?? null,
+        createdById: actor.userId,
+        updatedById: actor.userId,
+      })
+      .returning()
+    await writeAudit(tx, {
+      table: 'task',
+      rowId: row.id,
+      action: 'insert',
+      by: actor.userId,
+      changes: { title: row.title, due_date: row.dueDate, assignee_user_id: row.assigneeUserId },
     })
-    .returning({ id: tasks.id })
-  return rows[0].id
+    return row.id
+  })
 }
 
-/** Flat permissions (ADR-0006): any user may update any task. */
+type TaskRowSel = typeof tasks.$inferSelect
+
+/** Lock a task the actor may edit (assignee, creator or manager), or explain why not. */
+async function lockTask(tx: Tx, actor: Actor, taskId: number): Promise<TaskRowSel> {
+  const [row] = await tx
+    .select()
+    .from(tasks)
+    .where(and(eq(tasks.id, taskId), editableBy(actor, tasks.assigneeUserId, tasks.createdById)))
+    .for('update')
+  return row ?? explainMiss(tx, tasks, tasks.id, taskId, 'Only the assignee, the creator or a manager can change this task.')
+}
+
+const AUDITED_TASK_FIELDS = [
+  'title',
+  'description',
+  'typeId',
+  'dueDate',
+  'assigneeUserId',
+  'projectId',
+  'accountId',
+  'personId',
+  'status',
+  'completedDate',
+] as const
+
+/** Assignee, creator or manager (07-api §2). Returns the previous values for Undo. */
 export async function updateTask(
-  session: AppSession,
+  actor: Actor,
   taskId: number,
-  input: TaskInput & { status: TaskStatus },
-): Promise<boolean> {
-  const accountId = await accountForTask(input)
-  const rows = await db
-    .update(tasks)
-    .set({
+  input: TaskInput & { status: TaskStatus; expectedUpdatedAt?: string | null },
+): Promise<{ previous: Partial<TaskRowSel> }> {
+  return db.transaction(async (tx) => {
+    const before = await lockTask(tx, actor, taskId)
+    assertFresh(before.updatedAt, input.expectedUpdatedAt)
+    const links = await resolveLinks(tx, input, before.assigneeUserId)
+    const completedDate =
+      input.status === 'done' ? (before.status === 'done' ? before.completedDate : todayIso()) : null
+    const next = {
       title: input.title,
       description: input.description ?? null,
       typeId: input.typeId ?? null,
-      ...(input.dueDate ? { dueDate: input.dueDate } : {}),
-      assigneeUserId: input.assigneeUserId ?? session.userId,
+      dueDate: input.dueDate || before.dueDate,
+      assigneeUserId: links.assigneeUserId,
       projectId: input.projectId ?? null,
-      accountId,
+      accountId: links.accountId,
       personId: input.personId ?? null,
       status: input.status,
-      completedDate:
-        input.status === 'done' ? sql`coalesce(${tasks.completedDate}, current_date)` : null,
-      updatedById: session.userId,
-      updatedAt: new Date(),
-    })
-    .where(eq(tasks.id, taskId))
-    .returning({ id: tasks.id })
-  return rows.length > 0
-}
-
-function addDays(iso: string, days: number): string {
-  const d = new Date(`${iso}T00:00:00Z`)
-  d.setUTCDate(d.getUTCDate() + days)
-  return d.toISOString().slice(0, 10)
+      completedDate,
+    }
+    const changes = diffRow(before, next, AUDITED_TASK_FIELDS)
+    if (!changes) return { previous: {} }
+    await tx
+      .update(tasks)
+      .set({ ...next, updatedById: actor.userId, updatedAt: new Date() })
+      .where(eq(tasks.id, taskId))
+    await writeAudit(tx, { table: 'task', rowId: taskId, action: 'update', by: actor.userId, changes })
+    const previous = Object.fromEntries(Object.keys(changes).map((k) => [k, before[k as keyof TaskRowSel]]))
+    return { previous }
+  })
 }
 
 /**
- * Complete a task (scoped to the assignee). If it is an auto-generated
- * reorder follow-up on a project with an active interval, the NEXT one is
- * scheduled one interval ahead in the same transaction (ADR-0029 §2.4).
+ * Tick a task (assignee, creator or manager). Ticking an auto reorder
+ * follow-up schedules the next one in the same transaction (ADR-0029).
+ * Ticking a task that is already done or cancelled changes nothing.
  */
-export async function completeTask(session: AppSession, taskId: number): Promise<boolean> {
+export async function completeTask(
+  actor: Actor,
+  taskId: number,
+): Promise<{ nextFollowup?: { id: number; dueDate: string } }> {
   return db.transaction(async (tx) => {
-    const rows = await tx
+    const before = await lockTask(tx, actor, taskId)
+    if (before.status === 'done' || before.status === 'cancelled') return {}
+    const today = todayIso()
+    await tx
       .update(tasks)
-      .set({
-        status: 'done',
-        completedDate: todayIso(),
-        updatedById: session.userId,
-        updatedAt: new Date(),
-      })
+      .set({ status: 'done', completedDate: today, updatedById: actor.userId, updatedAt: new Date() })
+      .where(eq(tasks.id, taskId))
+    await writeAudit(tx, {
+      table: 'task',
+      rowId: taskId,
+      action: 'update',
+      by: actor.userId,
+      changes: { status: [before.status, 'done'], completedDate: [null, today] },
+    })
+    if (!before.isAutoGenerated || before.projectId == null) return {}
+    const next = await scheduleFollowup(tx, before.projectId, today, actor.userId, taskId)
+    return next ? { nextFollowup: next } : {}
+  })
+}
+
+/**
+ * Undo of a tick (07-api §4.1): back to open, completed date cleared, and the
+ * follow-up the tick created is removed if nobody has touched it yet.
+ */
+export async function reopenTask(actor: Actor, taskId: number): Promise<void> {
+  await db.transaction(async (tx) => {
+    const before = await lockTask(tx, actor, taskId)
+    if (before.status !== 'done') {
+      throw new DomainError('PRECONDITION', 'Only a done task can be reopened.')
+    }
+    const removed = await tx
+      .delete(tasks)
       .where(
         and(
-          eq(tasks.id, taskId),
-          eq(tasks.assigneeUserId, session.userId),
-          sql`${tasks.status} IN ('open', 'in_progress')`,
+          eq(tasks.recurrenceParentTaskId, taskId),
+          eq(tasks.isAutoGenerated, true),
+          eq(tasks.status, 'open'),
+          sql`${tasks.updatedAt} = ${tasks.createdAt}`,
         ),
       )
-      .returning({
-        id: tasks.id,
-        projectId: tasks.projectId,
-        isAutoGenerated: tasks.isAutoGenerated,
-        typeId: tasks.typeId,
-      })
-    const done = rows[0]
-    if (!done) return false
-
-    if (done.isAutoGenerated && done.projectId != null) {
-      const proj = await tx
-        .select({
-          id: projects.id,
-          name: projects.name,
-          ownerUserId: projects.ownerUserId,
-          intervalDays: projects.followupIntervalDays,
-          paused: projects.followupPaused,
-          status: projects.status,
-        })
-        .from(projects)
-        .where(eq(projects.id, done.projectId))
-        .limit(1)
-      const p = proj[0]
-      if (p && !p.paused && p.status === 'won' && p.intervalDays != null) {
-        await tx.insert(tasks).values({
-          title: `Reorder follow-up: ${p.name}`,
-          typeId: done.typeId,
-          projectId: p.id,
-          assigneeUserId: p.ownerUserId,
-          dueDate: addDays(todayIso(), p.intervalDays),
-          isAutoGenerated: true,
-          recurrenceParentTaskId: done.id,
-          createdById: session.userId,
-          updatedById: session.userId,
-        })
-      }
+      .returning({ id: tasks.id })
+    for (const r of removed) {
+      await writeAudit(tx, { table: 'task', rowId: r.id, action: 'delete', by: actor.userId, changes: { reason: 'reopened parent' } })
     }
-    return true
+    await tx
+      .update(tasks)
+      .set({ status: 'open', completedDate: null, updatedById: actor.userId, updatedAt: new Date() })
+      .where(eq(tasks.id, taskId))
+    await writeAudit(tx, {
+      table: 'task',
+      rowId: taskId,
+      action: 'update',
+      by: actor.userId,
+      changes: { status: ['done', 'open'], completedDate: [before.completedDate, null] },
+    })
   })
 }
 
@@ -282,6 +364,7 @@ export async function generateFollowupTasks(): Promise<number> {
     .select({
       id: projects.id,
       name: projects.name,
+      accountId: projects.accountId,
       ownerUserId: projects.ownerUserId,
       intervalDays: projects.followupIntervalDays,
     })
@@ -326,6 +409,7 @@ export async function generateFollowupTasks(): Promise<number> {
     await db.insert(tasks).values({
       title: `Reorder follow-up: ${p.name}`,
       projectId: p.id,
+      accountId: p.accountId,
       assigneeUserId: p.ownerUserId,
       dueDate: due,
       isAutoGenerated: true,
@@ -403,6 +487,8 @@ export interface MyTasksResult {
 export interface MyTasksParams {
   due?: '' | 'later' | 'all'
   status?: TaskStatus | '' | 'all'
+  /** me (salesperson default) · all (manager default) · a user id (07-api §3.1). */
+  owner?: OwnerParam
 }
 
 /**
@@ -469,8 +555,9 @@ export async function getMyTasks(
   // Base filter: mine, active (open/in_progress by default), not a paused
   // reorder follow-up. We fold the paused-filter into the WHERE via a join
   // on project (nullable — a task without a project passes through).
+  const ownerId = resolveOwner(session, params.owner)
   const baseWhere = and(
-    eq(tasks.assigneeUserId, session.userId),
+    ownerId ? eq(tasks.assigneeUserId, ownerId) : undefined,
     sql`${tasks.status} IN ('open', 'in_progress')`,
     sql`NOT (${tasks.isAutoGenerated} AND coalesce(${projects.followupPaused}, false))`,
     sql`${tasks.dueDate} IS NOT NULL`,
@@ -493,6 +580,7 @@ export async function getMyTasks(
     dueLabel: formatDue(r.dueDate ?? today, today),
     status: r.status,
     isReorder: r.isAutoGenerated,
+    ...(r.assigneeUserId !== session.userId ? { ownerName: r.assigneeName ?? undefined } : {}),
   })
 
   const late: MyTaskRow[] = []
@@ -534,7 +622,7 @@ export async function getMyTasks(
     WHERE q.status = 'issued'
       AND q.issued_at IS NOT NULL
       AND (CURRENT_DATE - q.issued_at::date) > 7
-      AND p.owner_user_id = ${session.userId}
+      AND (${ownerId}::text IS NULL OR p.owner_user_id = ${ownerId})
     ORDER BY waiting_days DESC, q.id DESC
     LIMIT 10
   `)
@@ -570,7 +658,7 @@ export async function getMyTasks(
         ) AS last_activity
       FROM project p
       JOIN account a ON a.id = p.account_id
-      WHERE p.status = 'open' AND p.owner_user_id = ${session.userId}
+      WHERE p.status = 'open' AND (${ownerId}::text IS NULL OR p.owner_user_id = ${ownerId})
     )
     SELECT
       id AS project_id,

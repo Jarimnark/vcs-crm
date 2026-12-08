@@ -1,13 +1,13 @@
 // Note snippets — reusable paragraphs, e.g. the Hazardous Substances import-
 // permission text that recurs on restricted-chemical lead times.
-import { requireSessionOrRedirect } from '@/lib/session'
+import { requireManagerOrRedirect } from '@/lib/session'
 import { listNoteSnippets } from '@/lib/data/admin'
 import { addNoteSnippetAction } from '../actions'
 
 export const dynamic = 'force-dynamic'
 
 export default async function SnippetsPage() {
-  await requireSessionOrRedirect()
+  await requireManagerOrRedirect()
   const snippets = await listNoteSnippets()
 
   return (

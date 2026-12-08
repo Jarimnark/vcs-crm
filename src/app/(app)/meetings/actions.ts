@@ -4,7 +4,8 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { requireSession } from '@/lib/session'
-import { createMeeting, updateMeeting } from '@/lib/data/meetings'
+import { completeMeeting, createMeeting, updateMeeting } from '@/lib/data/meetings'
+import { runAction, type ActionResult } from '@/lib/action-result'
 
 const MeetingSchema = z.object({
   title: z.string().trim().min(1).max(255),
@@ -70,46 +71,49 @@ const NewMeetingSchema = z.object({
   outcomeNotes: z.string().trim().max(5000).nullable(),
   projectIds: z.array(z.number().int().positive()),
   attendeePersonIds: z.array(z.number().int().positive()),
+  clientRequestId: z.uuid().nullable().optional(),
 })
 
 export type NewMeetingInput = z.infer<typeof NewMeetingSchema>
 
-export type SaveMeetingResult =
-  | { ok: true; id: number; accountId: number | null }
-  | { ok: false; error: string; fields?: Record<string, string> }
-
-export async function saveMeeting(input: unknown): Promise<SaveMeetingResult> {
-  'use server'
+/** Log a meeting from the client form. Idempotent by clientRequestId (07-api §4.6). */
+export async function saveMeeting(input: unknown): Promise<ActionResult<{ id: number; accountId: number | null }>> {
   const session = await requireSession()
-  const parsed = NewMeetingSchema.safeParse(input)
-  if (!parsed.success) {
-    const fields: Record<string, string> = {}
-    for (const issue of parsed.error.issues) {
-      const key = issue.path.join('.')
-      if (key && !fields[key]) fields[key] = issue.message
-    }
-    return { ok: false, error: 'Please fix the highlighted fields.', fields }
+  const result = await runAction(
+    NewMeetingSchema,
+    input,
+    async (p) => ({ id: await createMeeting(session, p), accountId: p.accountId }),
+    'Meeting logged',
+  )
+  if (result.ok) {
+    revalidatePath('/meetings')
+    if (result.data.accountId) revalidatePath(`/accounts/${result.data.accountId}`)
   }
-  const p = parsed.data
-  const meetingId = await createMeeting(session, {
-    ...p,
-    attendeeUserIds: [session.userId],
-  })
+  return result
+}
+
+/** Owner or manager (07-api §4.6). */
+export async function completeMeetingAction(meetingId: number): Promise<ActionResult<void>> {
+  const session = await requireSession()
+  const result = await runAction(
+    z.number().int().positive(),
+    meetingId,
+    (id) => completeMeeting(session, id),
+    'Meeting marked completed',
+  )
   revalidatePath('/meetings')
-  if (p.accountId) revalidatePath(`/accounts/${p.accountId}`)
-  return {
-    ok: true,
-    id: meetingId,
-    accountId: p.accountId,
-  }
+  revalidatePath(`/meetings/${meetingId}`)
+  return result
 }
 
 export async function updateMeetingAction(formData: FormData): Promise<void> {
   const session = await requireSession()
   const meetingId = z.coerce.number().int().positive().parse(formData.get('meetingId'))
   const parsed = parseMeetingForm(formData)
-  const ok = await updateMeeting(session, meetingId, parsed)
-  if (!ok) throw new Error('Meeting not found')
+  await updateMeeting(session, meetingId, {
+    ...parsed,
+    expectedUpdatedAt: (formData.get('expectedUpdatedAt') as string | null) || null,
+  })
   revalidatePath('/meetings')
   revalidatePath(`/meetings/${meetingId}`)
   if (parsed.accountId) revalidatePath(`/accounts/${parsed.accountId}`)

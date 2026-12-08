@@ -4,7 +4,8 @@
 // edits save immediately.
 
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
+import { canEditProject } from '@/lib/permissions'
 import { requireSessionOrRedirect } from '@/lib/session'
 import { getProject, progressDefinition } from '@/lib/data/projects'
 import { listPeople } from '@/lib/data/accounts'
@@ -16,12 +17,14 @@ import { setFollowupAction, updateProjectAction } from '../actions'
 export const dynamic = 'force-dynamic'
 
 export default async function EditProjectPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireSessionOrRedirect()
+  const session = await requireSessionOrRedirect()
   const { id } = await params
   const projectId = Number(id)
   if (!Number.isInteger(projectId)) notFound()
   const project = await getProject(projectId)
   if (!project) notFound()
+  // Read-only for everyone but the owner and managers (07-api §2).
+  if (!canEditProject(session, project)) redirect(`/projects/${project.id}`)
   const contacts = await listPeople(project.accountId)
 
   return (

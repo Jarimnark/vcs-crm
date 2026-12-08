@@ -52,14 +52,14 @@ export default async function ProjectPage({
   params: Promise<{ id: string }>
   searchParams: Promise<{ tab?: string; actPage?: string }>
 }) {
-  await requireSessionOrRedirect()
+  const session = await requireSessionOrRedirect()
   const { id } = await params
   const projectId = Number(id)
   if (!Number.isInteger(projectId)) notFound()
   const sp = await searchParams
   const tab = tabFromSearch(sp.tab)
 
-  const p = await getProjectDetail(projectId)
+  const p = await getProjectDetail(projectId, session)
   if (!p) notFound()
 
   const activity = tab === 'activity'
@@ -102,6 +102,7 @@ export default async function ProjectPage({
             <Progress value={p.progress} label={p.progressLabel} />
             <StatusBadge status={statusLabel} />
             <Tag tone="grey">{typeLabel}</Tag>
+            <Tag tone="grey">{p.projectNo}</Tag>
             {p.status === 'lost' && p.lost?.reason ? (
               <Tag tone="alert-soft">Lost: {p.lost.reason}</Tag>
             ) : null}
@@ -111,9 +112,11 @@ export default async function ProjectPage({
           <Button variant="secondary" icon="calendar" href="/meetings/new">
             Log meeting
           </Button>
-          <Button variant="secondary" icon="edit" href={`/projects/${p.id}/edit`}>
-            Edit project
-          </Button>
+          {p.canEdit ? (
+            <Button variant="secondary" icon="edit" href={`/projects/${p.id}/edit`}>
+              Edit project
+            </Button>
+          ) : null}
           {canRevise ? (
             <Button icon="quote" href={`/quotations/${latestIssuedQuote!.id}`}>
               Revise quotation
@@ -344,7 +347,7 @@ function OrdersTab({ project: p }: { project: P }) {
             <Money amount={o.amount} currency={o.currency} />
             {o.isVoid ? (
               <Tag tone="alert-soft">Void</Tag>
-            ) : (
+            ) : !p.canEdit ? null : (
               <form action={voidOrderAction} style={{ display: 'inline' }}>
                 <input type="hidden" name="projectId" value={p.id} />
                 <input type="hidden" name="orderId" value={o.id} />
@@ -357,6 +360,7 @@ function OrdersTab({ project: p }: { project: P }) {
         ))
       )}
 
+      {p.canEdit ? (
       <section
         style={{
           border: '1px solid var(--border)',
@@ -387,6 +391,7 @@ function OrdersTab({ project: p }: { project: P }) {
           </button>
         </form>
       </section>
+      ) : null}
     </div>
   )
 }

@@ -97,7 +97,7 @@ async function seedPricedProject() {
 describe('§6.2 client DTO leak — getProjectDetail', () => {
   it('does not expose cost/margin/FX fields as keys anywhere in the DTO', async () => {
     const id = await seedPricedProject()
-    const dto = await getProjectDetail(id)
+    const dto = await getProjectDetail(id, { userId: UID, role: "sales_engineer" })
     expect(dto).not.toBeNull()
 
     const found: string[] = []
@@ -109,7 +109,7 @@ describe('§6.2 client DTO leak — getProjectDetail', () => {
 
   it('does not include the FX rate value in the serialized DTO', async () => {
     const id = await seedPricedProject()
-    const dto = await getProjectDetail(id)
+    const dto = await getProjectDetail(id, { userId: UID, role: "sales_engineer" })
     const serialized = JSON.stringify(dto)
     expect(serialized).not.toContain(FX_SENTINEL)
   })

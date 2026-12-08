@@ -7,20 +7,22 @@ import { formatDate } from '@/lib/format/date'
 export const dynamic = 'force-dynamic'
 
 export default async function MeetingPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireSessionOrRedirect()
+  const session = await requireSessionOrRedirect()
   const { id } = await params
   const meetingId = Number(id)
   if (!Number.isInteger(meetingId)) notFound()
-  const m = await getMeeting(meetingId)
+  const m = await getMeeting(meetingId, session)
   if (!m) notFound()
 
   return (
     <>
       <div className="toolbar">
         <h1>{m.title}</h1>
-        <Link className="button" href={`/meetings/${m.id}/edit`}>
-          Edit
-        </Link>
+        {m.canEdit ? (
+          <Link className="button" href={`/meetings/${m.id}/edit`}>
+            Edit
+          </Link>
+        ) : null}
       </div>
       <div className="card">
         <p>

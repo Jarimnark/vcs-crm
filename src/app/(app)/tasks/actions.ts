@@ -5,7 +5,9 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { requireSession } from '@/lib/session'
-import { completeTask, createTask, updateTask } from '@/lib/data/tasks'
+import { completeTask, createTask, reopenTask, updateTask } from '@/lib/data/tasks'
+import { runAction, type ActionResult } from '@/lib/action-result'
+import { formatDate } from '@/lib/format/date'
 
 const TaskSchema = z.object({
   title: z.string().trim().min(1).max(255),
@@ -46,22 +48,38 @@ export async function updateTaskAction(formData: FormData): Promise<void> {
   const taskId = z.coerce.number().int().positive().parse(formData.get('taskId'))
   const status = z.enum(['open', 'in_progress', 'done', 'cancelled']).parse(formData.get('status'))
   const parsed = parseTaskForm(formData)
-  const ok = await updateTask(session, taskId, {
-    ...parsed,
-    assigneeUserId: parsed.assigneeUserId ?? session.userId,
-    status,
-  })
-  if (!ok) throw new Error('Task not found')
+  const expectedUpdatedAt = (formData.get('expectedUpdatedAt') as string | null) || null
+  await updateTask(session, taskId, { ...parsed, status, expectedUpdatedAt })
   revalidatePath('/tasks')
   revalidatePath(`/tasks/${taskId}`)
   redirect(`/tasks/${taskId}`)
 }
 
-export async function completeTaskAction(formData: FormData): Promise<void> {
+const TaskId = z.coerce.number().int().positive()
+
+/**
+ * Tick a task (assignee, creator or manager). Ticking an auto reorder
+ * follow-up schedules the next one in the same transaction (ADR-0029).
+ */
+export async function completeTaskAction(
+  formData: FormData,
+): Promise<ActionResult<{ nextFollowup?: { id: number; dueDate: string } }>> {
   const session = await requireSession()
-  const taskId = z.coerce.number().int().positive().parse(formData.get('taskId'))
-  // Assignee-scoped; completing an auto follow-up schedules the next one
-  // inside the same transaction (ADR-0029).
-  await completeTask(session, taskId)
+  const result = await runAction(
+    TaskId,
+    formData.get('taskId'),
+    (taskId) => completeTask(session, taskId),
+    (r) => (r.nextFollowup ? `Done. Next reorder follow-up ${formatDate(r.nextFollowup.dueDate, 'weekday')}` : 'Done'),
+  )
   revalidatePath('/tasks')
+  return result
+}
+
+/** Undo of a tick (07-api §4.1). */
+export async function reopenTaskAction(taskId: number): Promise<ActionResult<void>> {
+  const session = await requireSession()
+  const result = await runAction(TaskId, taskId, (id) => reopenTask(session, id), 'Task reopened')
+  revalidatePath('/tasks')
+  revalidatePath(`/tasks/${taskId}`)
+  return result
 }

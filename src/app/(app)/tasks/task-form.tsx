@@ -17,12 +17,15 @@ export interface TaskFormValues {
 export function TaskForm({
   action,
   taskId,
+  expectedUpdatedAt,
   initial,
   options,
   submitLabel,
 }: {
   action: (formData: FormData) => Promise<void>
   taskId?: number
+  /** The record's updatedAt as read; a stale save is refused (07-api §1.2). */
+  expectedUpdatedAt?: string
   initial: TaskFormValues
   options: {
     accounts: AccountOption[]
@@ -42,6 +45,7 @@ export function TaskForm({
   return (
     <form className="stack" action={action}>
       {taskId != null && <input type="hidden" name="taskId" value={taskId} />}
+      {expectedUpdatedAt && <input type="hidden" name="expectedUpdatedAt" value={expectedUpdatedAt} />}
       <label>
         Title
         <input name="title" required maxLength={255} defaultValue={initial.title} />

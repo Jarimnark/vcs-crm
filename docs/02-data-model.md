@@ -2,13 +2,22 @@
 
 | | |
 |---|---|
-| **Status** | Draft v1.4 — v1.2 ([ADR-0052](decisions/0052-backend-aligned-to-phase-1-prototype.md)) + owner answers ([ADR-0053](decisions/0053-owner-answers-visibility-edit-rights-scope.md)) + account documents ([ADR-0056](decisions/0056-documents-file-to-an-account-or-a-project.md)) |
+| **Status** | Draft v1.5 — v1.2 ([ADR-0052](decisions/0052-backend-aligned-to-phase-1-prototype.md)) + owner answers ([ADR-0053](decisions/0053-owner-answers-visibility-edit-rights-scope.md)) + account documents ([ADR-0056](decisions/0056-documents-file-to-an-account-or-a-project.md)) |
 | **Last updated** | 2026-12-08 |
 | **Target** | PostgreSQL 16, via **Drizzle** ([ADR-0042](decisions/0042-nextjs-stack-choices.md)) |
 | **Reads from** | [Product concept](00-product-concept.md), [decision log](decisions/README.md), the Phase 1 prototype ([`prototype/`](prototype/)) |
 | **Read with** | [`07-api.md`](07-api.md) — the server API that writes and reads these tables |
 
 ---
+
+## 0b. Changes in v1.5
+
+Two columns the API needed (migration `0005`), still 20 tables:
+
+| Column | Why |
+|---|---|
+| `meeting.client_request_id` VARCHAR(64), unique per `(owner_user_id, client_request_id)` when set | `logMeeting` is idempotent: the phone retries after a dropped connection and must not log twice ([07-api §4.6](07-api.md)) |
+| `user.must_change_password` BOOLEAN NOT NULL DEFAULT false | Set by a manager's `resetUserPassword`; the user picks a new password at next sign-in ([07-api §4.8](07-api.md)) |
 
 ## 0a. Changes in v1.4
 
@@ -172,6 +181,7 @@ Managed by **Better Auth** ([ADR-0042](decisions/0042-nextjs-stack-choices.md)),
 | `email` | VARCHAR(254) | | Unique. Login identifier |
 | `phone_mobile` | VARCHAR(50) | ✓ | **Prints in the quotation Sales Person column** — required for anyone issuing quotations. Enforced in the form, not the schema |
 | `role` | VARCHAR(20) | | `ceo` / `finance` / `sales_engineer` / `sales_manager`. **v1.3: enforced in one place — edit rights** (§1). Read access is flat ([ADR-0053](decisions/0053-owner-answers-visibility-edit-rights-scope.md)). Managers also reset passwords and reassign project owners |
+| `must_change_password` | BOOLEAN | NOT NULL, default false | **v1.5.** Set by a manager's password reset; cleared when the user sets a new one |
 | `is_active` | BOOLEAN | | |
 
 Password hashing **Argon2id** (`@node-rs/argon2`); PDPA baseline in [`04-infrastructure.md`](04-infrastructure.md).
@@ -606,8 +616,9 @@ A task may attach to a project, an account, a person, or **nothing** — which i
 | `location` | VARCHAR(255) | ✓ | Free text — `Rayong plant` |
 | `account_id` | FK → account | ✓ | **v1.3: nullable again.** A meeting links to an account, projects, both or neither |
 | `owner_user_id` | FK → user | | **v1.2.** Who logged it. PROTECT. Inserted as an internal attendee too. Drives the list scope and edit rights |
+| `client_request_id` | VARCHAR(64) | NULL | **v1.5.** Set by the Log meeting form; a retry with the same id returns the meeting already created |
 
-Index: `(meeting_date DESC)` · `(account_id, meeting_date DESC) WHERE account_id IS NOT NULL` · `(owner_user_id, meeting_date DESC)` *(v1.2)* · `(status, meeting_date)` *(v1.2)* · `title` trigram *(v1.2)*
+Index: `(meeting_date DESC)` · `(account_id, meeting_date DESC) WHERE account_id IS NOT NULL` · `(owner_user_id, meeting_date DESC)` *(v1.2)* · `(status, meeting_date)` *(v1.2)* · `title` trigram *(v1.2)* · `(owner_user_id, client_request_id) UNIQUE WHERE client_request_id IS NOT NULL` *(v1.5)*
 
 ```sql
 CHECK (duration_hours IS NULL OR duration_hours > 0)

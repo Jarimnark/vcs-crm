@@ -1,7 +1,7 @@
 // Data access for accounts and people (02 §4). DTOs only (G2).
 import 'server-only'
-import { and, asc, count, eq, ilike, or, sql, type SQL } from 'drizzle-orm'
-import { db } from '@/lib/db'
+import { and, asc, count, eq, ilike, ne, or, sql, type SQL } from 'drizzle-orm'
+import { db, type Tx } from '@/lib/db'
 import {
   accounts,
   people,
@@ -10,6 +10,10 @@ import {
   type DecisionRole,
 } from '@/db/schema'
 import { likePattern, offsetFor, PAGE_SIZE, paged, type Paged } from '@/lib/list'
+import { DomainError } from '@/lib/action-result'
+import type { Actor } from '@/lib/permissions'
+import { diffRow, writeAudit } from './audit'
+import { assertFresh, isUniqueViolation } from './guard'
 
 export interface AccountDto {
   id: number
@@ -122,55 +126,89 @@ export interface AccountInput {
   status?: AccountStatus
   phone?: string | null
   address?: string | null
+  province?: string | null
+  mapUrl?: string | null
   industry?: string | null
   taxId?: string | null
   taxBranch?: string | null
   defaultPaymentTerm?: string | null
 }
 
-export async function createAccount(input: AccountInput & { createdById: string }): Promise<number> {
-  const rows = await db
-    .insert(accounts)
-    .values({
-      name: input.name,
-      types: input.types?.length ? input.types : ['client'],
-      status: input.status ?? 'active',
-      phone: input.phone ?? null,
-      address: input.address ?? null,
-      industry: input.industry ?? null,
-      taxId: input.taxId ?? null,
-      taxBranch: input.taxBranch ?? null,
-      defaultPaymentTerm: input.defaultPaymentTerm ?? null,
-      ownerUserId: input.createdById,
-      createdById: input.createdById,
-      updatedById: input.createdById,
-    })
-    .returning({ id: accounts.id })
-  return rows[0].id
+const DUPLICATE = () =>
+  new DomainError('CONFLICT', 'This account already exists', { name: 'This account already exists' })
+
+function accountValues(input: AccountInput) {
+  return {
+    name: input.name,
+    types: input.types?.length ? input.types : (['client'] as AccountType[]),
+    status: input.status ?? 'active',
+    phone: input.phone ?? null,
+    address: input.address ?? null,
+    province: input.province ?? null,
+    mapUrl: input.mapUrl ?? null,
+    industry: input.industry ?? null,
+    taxId: input.taxId ?? null,
+    taxBranch: input.taxBranch ?? null,
+    defaultPaymentTerm: input.defaultPaymentTerm ?? null,
+  }
 }
 
+/** Insert inside a caller's transaction (also used by inline create in Flow B). */
+export async function insertAccount(tx: Tx, actor: Actor, input: AccountInput): Promise<number> {
+  const [dup] = await tx
+    .select({ id: accounts.id })
+    .from(accounts)
+    .where(sql`lower(${accounts.name}) = lower(${input.name})`)
+    .limit(1)
+  if (dup) throw DUPLICATE()
+  try {
+    const [row] = await tx
+      .insert(accounts)
+      .values({
+        ...accountValues(input),
+        ownerUserId: actor.userId,
+        createdById: actor.userId,
+        updatedById: actor.userId,
+      })
+      .returning({ id: accounts.id })
+    await writeAudit(tx, { table: 'account', rowId: row.id, action: 'insert', by: actor.userId, changes: { name: input.name } })
+    return row.id
+  } catch (e) {
+    if (isUniqueViolation(e, 'account_name_ci')) throw DUPLICATE()
+    throw e
+  }
+}
+
+/** Anyone may create an account (07-api §2). */
+export async function createAccount(actor: Actor, input: AccountInput): Promise<number> {
+  return db.transaction((tx) => insertAccount(tx, actor, input))
+}
+
+/** Anyone may edit an account; every change is audited. */
 export async function updateAccount(
+  actor: Actor,
   id: number,
-  input: AccountInput & { updatedById: string },
-): Promise<boolean> {
-  const rows = await db
-    .update(accounts)
-    .set({
-      name: input.name,
-      types: input.types?.length ? input.types : ['client'],
-      status: input.status ?? 'active',
-      phone: input.phone ?? null,
-      address: input.address ?? null,
-      industry: input.industry ?? null,
-      taxId: input.taxId ?? null,
-      taxBranch: input.taxBranch ?? null,
-      defaultPaymentTerm: input.defaultPaymentTerm ?? null,
-      updatedById: input.updatedById,
-      updatedAt: new Date(),
-    })
-    .where(eq(accounts.id, id))
-    .returning({ id: accounts.id })
-  return rows.length > 0
+  input: AccountInput & { expectedUpdatedAt?: string | null },
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    const [before] = await tx.select().from(accounts).where(eq(accounts.id, id)).for('update')
+    if (!before) throw new DomainError('NOT_FOUND')
+    assertFresh(before.updatedAt, input.expectedUpdatedAt)
+    const [dup] = await tx
+      .select({ id: accounts.id })
+      .from(accounts)
+      .where(and(sql`lower(${accounts.name}) = lower(${input.name})`, ne(accounts.id, id)))
+      .limit(1)
+    if (dup) throw DUPLICATE()
+    const next = accountValues(input)
+    const changes = diffRow(before, next)
+    if (!changes) return
+    await tx
+      .update(accounts)
+      .set({ ...next, updatedById: actor.userId, updatedAt: new Date() })
+      .where(eq(accounts.id, id))
+    await writeAudit(tx, { table: 'account', rowId: id, action: 'update', by: actor.userId, changes })
+  })
 }
 
 export async function getPerson(id: number): Promise<PersonDto | null> {
@@ -190,59 +228,54 @@ export interface PersonInput {
   decisionRole?: DecisionRole | null
 }
 
-export async function updatePerson(
-  id: number,
-  input: PersonInput & { updatedById: string },
-): Promise<boolean> {
-  const rows = await db
-    .update(people)
-    .set({
-      name: input.name,
-      position: input.position ?? null,
-      department: input.department ?? null,
-      email: input.email ?? null,
-      phone: input.phone ?? null,
-      mobile: input.mobile ?? null,
-      lineId: input.lineId ?? null,
-      isPrimary: input.isPrimary ?? false,
-      decisionRole: input.decisionRole ?? null,
-      updatedById: input.updatedById,
-      updatedAt: new Date(),
-    })
-    .where(eq(people.id, id))
-    .returning({ id: people.id })
-  return rows.length > 0
+function personValues(input: PersonInput) {
+  return {
+    name: input.name,
+    position: input.position ?? null,
+    department: input.department ?? null,
+    email: input.email ?? null,
+    phone: input.phone ?? null,
+    mobile: input.mobile ?? null,
+    lineId: input.lineId ?? null,
+    isPrimary: input.isPrimary ?? false,
+    decisionRole: input.decisionRole ?? null,
+  }
 }
 
-export async function createPerson(input: {
-  accountId: number
-  name: string
-  position?: string | null
-  department?: string | null
-  email?: string | null
-  phone?: string | null
-  mobile?: string | null
-  lineId?: string | null
-  isPrimary?: boolean
-  decisionRole?: DecisionRole | null
-  createdById: string
-}): Promise<number> {
-  const rows = await db
-    .insert(people)
-    .values({
-      accountId: input.accountId,
-      name: input.name,
-      position: input.position ?? null,
-      department: input.department ?? null,
-      email: input.email ?? null,
-      phone: input.phone ?? null,
-      mobile: input.mobile ?? null,
-      lineId: input.lineId ?? null,
-      isPrimary: input.isPrimary ?? false,
-      decisionRole: input.decisionRole ?? null,
-      createdById: input.createdById,
-      updatedById: input.createdById,
+/** Anyone may edit a contact; audited. */
+export async function updatePerson(actor: Actor, id: number, input: PersonInput): Promise<void> {
+  await db.transaction(async (tx) => {
+    const [before] = await tx.select().from(people).where(eq(people.id, id)).for('update')
+    if (!before) throw new DomainError('NOT_FOUND')
+    const next = personValues(input)
+    const changes = diffRow(before, next)
+    if (!changes) return
+    await tx
+      .update(people)
+      .set({ ...next, updatedById: actor.userId, updatedAt: new Date() })
+      .where(eq(people.id, id))
+    await writeAudit(tx, { table: 'person', rowId: id, action: 'update', by: actor.userId, changes })
+  })
+}
+
+export async function createPerson(actor: Actor, input: PersonInput & { accountId: number }): Promise<number> {
+  return db.transaction(async (tx) => {
+    const [row] = await tx
+      .insert(people)
+      .values({
+        accountId: input.accountId,
+        ...personValues(input),
+        createdById: actor.userId,
+        updatedById: actor.userId,
+      })
+      .returning({ id: people.id })
+    await writeAudit(tx, {
+      table: 'person',
+      rowId: row.id,
+      action: 'insert',
+      by: actor.userId,
+      changes: { name: input.name, account_id: input.accountId },
     })
-    .returning({ id: people.id })
-  return rows[0].id
+    return row.id
+  })
 }

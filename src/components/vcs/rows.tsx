@@ -82,15 +82,22 @@ export function ListRow({ title, context, href, children }: ListRowProps) {
     <div className="vcs-listrow">
       <div className="vcs-row__grid">
         <div className="vcs-row__main">
-          <a className="vcs-row__title" href={href ?? '#'}>
-            {title}
-          </a>
+          {/* Not a link when there is nowhere to go (a "#" link jumps to the top). */}
+          {href ? (
+            <a className="vcs-row__title" href={href}>
+              {title}
+            </a>
+          ) : (
+            <span className="vcs-row__title">{title}</span>
+          )}
           {context ? <div className="vcs-row__ctx">{context}</div> : null}
         </div>
         <div className="vcs-row__side">{children}</div>
-        <span className="vcs-row__chev" aria-hidden="true">
-          <Icon name="chevron" />
-        </span>
+        {href ? (
+          <span className="vcs-row__chev" aria-hidden="true">
+            <Icon name="chevron" />
+          </span>
+        ) : null}
       </div>
     </div>
   )

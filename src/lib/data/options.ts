@@ -1,7 +1,7 @@
 // Small id+label option lists for select inputs. Fields only (G2) — never
 // whole rows.
 import 'server-only'
-import { asc, eq } from 'drizzle-orm'
+import { and, asc, eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { accounts, people, picklists, projects, users, type PicklistKind } from '@/db/schema'
 
@@ -59,6 +59,8 @@ export async function listPicklistOptions(kind: PicklistKind): Promise<PicklistO
   return db
     .select({ id: picklists.id, label: picklists.label })
     .from(picklists)
-    .where(eq(picklists.kind, kind))
+    // Active only (07-api §3.10): a retired value still renders on old records
+    // through its join, but is no longer offered.
+    .where(and(eq(picklists.kind, kind), eq(picklists.isActive, true)))
     .orderBy(asc(picklists.sortOrder), asc(picklists.label))
 }

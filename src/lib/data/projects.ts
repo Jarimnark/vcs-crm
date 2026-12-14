@@ -27,6 +27,7 @@ import { DomainError } from '@/lib/action-result'
 import { todayIso } from '@/lib/format/date'
 import { canEditProject, editableBy, isManagerRole, type Actor } from '@/lib/permissions'
 import { insertAccount } from './accounts'
+import { listDocuments, type DocumentRow } from './documents'
 import { diffRow, writeAudit } from './audit'
 import { scheduleFollowup } from './followups'
 import { assertFresh, explainMiss } from './guard'
@@ -548,6 +549,7 @@ export interface ProjectDetailDto {
     sourceQuotation: string | null
     isVoid: boolean
   }[]
+  documents: DocumentRow[] // not paged (07-api §3.3)
 }
 
 export async function getProjectDetail(id: number, actor: Actor): Promise<ProjectDetailDto | null> {
@@ -795,6 +797,7 @@ export async function getProjectDetail(id: number, actor: Actor): Promise<Projec
       sourceQuotation: o.sourceQuotationNo,
       isVoid: o.isVoid,
     })),
+    documents: await listDocuments(actor, { projectId: id }),
   }
 }
 

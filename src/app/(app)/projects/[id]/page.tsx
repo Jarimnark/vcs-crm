@@ -38,8 +38,8 @@ import { formatDate } from '@/lib/format/date'
 
 export const dynamic = 'force-dynamic'
 
-type Tab = 'quotations' | 'orders' | 'activity' | 'tasks'
-const TAB_LIST: Tab[] = ['quotations', 'orders', 'activity', 'tasks']
+type Tab = 'quotations' | 'orders' | 'documents' | 'activity' | 'tasks'
+const TAB_LIST: Tab[] = ['quotations', 'orders', 'documents', 'activity', 'tasks']
 
 function tabFromSearch(raw: string | undefined): Tab {
   return TAB_LIST.includes((raw as Tab) ?? 'quotations') ? ((raw as Tab) ?? 'quotations') : 'quotations'
@@ -75,6 +75,7 @@ export default async function ProjectPage({
   const tabCounts: Record<Tab, number | undefined> = {
     quotations: p.quotations.length || undefined,
     orders: p.orders.length || undefined,
+    documents: p.documents.length || undefined,
     activity: activity?.total || undefined,
     tasks: p.tasks.openCount || undefined,
   }
@@ -194,6 +195,8 @@ export default async function ProjectPage({
               <QuotationsTab project={p} />
             ) : tab === 'orders' ? (
               <OrdersTab project={p} />
+            ) : tab === 'documents' ? (
+              <DocumentsTab project={p} />
             ) : tab === 'activity' ? (
               <ActivityTab activity={activity!} projectId={projectId} />
             ) : (
@@ -483,6 +486,24 @@ function Empty({ children }: { children: React.ReactNode }) {
   return (
     <div style={{ padding: '14px 16px', color: 'var(--ink-muted)', font: 'var(--text-meta)' }}>
       {children}
+    </div>
+  )
+}
+
+/** Read-only until uploads land (phase 4) and the tab is rebuilt (phase 8). */
+function DocumentsTab({ project: p }: { project: P }) {
+  if (p.documents.length === 0) return <Empty>No documents filed to this project yet.</Empty>
+  return (
+    <div>
+      {p.documents.map((d) => (
+        <ListRow
+          key={d.id}
+          title={d.title}
+          context={[d.type, d.issueDate ? formatDate(d.issueDate) : null, d.generated ? 'Generated' : d.uploadedBy]
+            .filter(Boolean)
+            .join(' · ')}
+        />
+      ))}
     </div>
   )
 }

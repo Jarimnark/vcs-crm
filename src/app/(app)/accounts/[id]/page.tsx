@@ -6,21 +6,23 @@ import { accountMeetingHours, listMeetingsForAccount } from '@/lib/data/meetings
 import { PersonForm } from '../person-form'
 import { createPersonAction } from '../actions'
 import { formatDate } from '@/lib/format/date'
+import { listDocuments } from '@/lib/data/documents'
 
 export const dynamic = 'force-dynamic'
 
 export default async function AccountPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireSessionOrRedirect()
+  const session = await requireSessionOrRedirect()
   const { id } = await params
   const accountId = Number(id)
   if (!Number.isInteger(accountId)) notFound()
 
   const account = await getAccount(accountId)
   if (!account) notFound()
-  const [contacts, meetings, meetingHours] = await Promise.all([
+  const [contacts, meetings, meetingHours, documents] = await Promise.all([
     listPeople(accountId),
     listMeetingsForAccount(accountId),
     accountMeetingHours(accountId),
+    listDocuments(session, { accountId }),
   ])
 
   return (
@@ -133,6 +135,37 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
                 ))}
               </td>
               <td>{m.createdByName}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <h2 id="documents">Documents</h2>
+      <table className="list">
+        <thead>
+          <tr>
+            <th>File</th>
+            <th>Type</th>
+            <th>Date</th>
+            <th>Project</th>
+            <th>By</th>
+          </tr>
+        </thead>
+        <tbody>
+          {documents.length === 0 && (
+            <tr>
+              <td colSpan={5} className="muted">
+                No documents filed to this account or its projects yet.
+              </td>
+            </tr>
+          )}
+          {documents.map((d) => (
+            <tr key={d.id}>
+              <td>{d.title}</td>
+              <td>{d.type}</td>
+              <td>{d.issueDate ? formatDate(d.issueDate) : '—'}</td>
+              <td>{d.projectId ? <Link href={`/projects/${d.projectId}?tab=documents`}>{d.projectName}</Link> : 'Account only'}</td>
+              <td>{d.generated ? 'Generated' : (d.uploadedBy ?? '—')}</td>
             </tr>
           ))}
         </tbody>

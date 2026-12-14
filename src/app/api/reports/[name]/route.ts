@@ -12,7 +12,12 @@ import {
   type ReportPeriod,
 } from '@/lib/data/reports'
 
+import { parseOwnerParam } from '@/lib/data/scope'
+import type { ProjectType } from '@/db/schema'
+
 export const dynamic = 'force-dynamic'
+
+const PROJECT_TYPES: ProjectType[] = ['consumable', 'equipment', 'part', 'service']
 
 function periodFromSearch(raw: string | null): ReportPeriod {
   if (raw === 'month' || raw === 'quarter' || raw === 'year') return raw
@@ -20,8 +25,9 @@ function periodFromSearch(raw: string | null): ReportPeriod {
 }
 
 export async function GET(req: Request, ctx: { params: Promise<{ name: string }> }) {
+  let session
   try {
-    await requireSession()
+    session = await requireSession()
   } catch {
     return NextResponse.json({ error: 'Unauthenticated' }, { status: 401 })
   }
@@ -35,7 +41,10 @@ export async function GET(req: Request, ctx: { params: Promise<{ name: string }>
   const url = new URL(req.url)
   const period = periodFromSearch(url.searchParams.get('period'))
 
-  const table = await runReport(name, { period })
+  const owner = parseOwnerParam(url.searchParams.get('owner') ?? undefined)
+  const rawType = url.searchParams.get('type')
+  const type = PROJECT_TYPES.includes(rawType as ProjectType) ? (rawType as ProjectType) : undefined
+  const table = await runReport(session, name, { period, owner, type })
   const csv = toCsv(table)
   const today = new Date().toISOString().slice(0, 10)
   const filename = `${name}${period ? '-' + period : ''}-${today}.csv`

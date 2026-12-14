@@ -1,6 +1,6 @@
 // Shared list conventions: every module list takes ?q= (search), module
 // filters, and ?page= — 20 rows per page (review round 1).
-export const PAGE_SIZE = 20
+export const PAGE_SIZE = 25 // design system 3.1 (07-api said 20 on phone; the design uses 25)
 
 export interface Paged<T> {
   rows: T[]

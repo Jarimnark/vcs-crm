@@ -22,12 +22,15 @@ export interface AccountDto {
   status: AccountStatus
   phone: string | null
   address: string | null
+  province: string | null
+  mapUrl: string | null
   industry: string | null
   taxId: string | null
   taxBranch: string | null
   defaultCurrency: string
   defaultPaymentTerm: string | null
   ownerUserId: string | null
+  updatedAt: string // send back as expectedUpdatedAt
 }
 
 export interface PersonDto {
@@ -52,12 +55,15 @@ function toAccountDto(row: typeof accounts.$inferSelect): AccountDto {
     status: row.status,
     phone: row.phone,
     address: row.address,
+    province: row.province,
+    mapUrl: row.mapUrl,
     industry: row.industry,
     taxId: row.taxId,
     taxBranch: row.taxBranch,
     defaultCurrency: row.defaultCurrency,
     defaultPaymentTerm: row.defaultPaymentTerm,
     ownerUserId: row.ownerUserId,
+    updatedAt: row.updatedAt.toISOString(),
   }
 }
 
@@ -89,7 +95,16 @@ export async function listAccounts(f: AccountFilters = {}): Promise<Paged<Accoun
   const conditions: SQL[] = []
   if (f.q) {
     const p = likePattern(f.q)
-    conditions.push(or(ilike(accounts.name, p), ilike(accounts.taxId, p))!)
+    // 07-api §3.4: name, tax ID, province, or a person's name or phone there.
+    conditions.push(
+      or(
+        ilike(accounts.name, p),
+        ilike(accounts.taxId, p),
+        ilike(accounts.province, p),
+        sql`EXISTS (SELECT 1 FROM person pe WHERE pe.account_id = ${accounts.id}
+              AND (pe.name ILIKE ${p} OR pe.phone ILIKE ${p} OR pe.mobile ILIKE ${p}))`,
+      )!,
+    )
   }
   if (f.type) conditions.push(sql`${accounts.types} @> ARRAY[${f.type}]::text[]`)
   if (f.status) conditions.push(eq(accounts.status, f.status))

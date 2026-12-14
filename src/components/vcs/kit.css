@@ -1,0 +1,54 @@
+/* Hand-written layout for kit components whose placement the design system
+   shows only inside its demo frames (3.3 containers, 2.3 toast). The
+   components' own looks come from vcs.css (generated). */
+
+/* The legacy global `label { display: grid }` (globals.css) must not stack a
+   field label's text and its red *. */
+.vcs-field__label { display: block; }
+/* The box shows focus (.vcs-input:focus-within); the legacy global
+   input:focus-visible outline would draw a second ring inside it. */
+.vcs-root .vcs-input .vcs-input__el:focus-visible { outline: none; }
+.vcs-check { color: var(--ink); }
+
+/* ---------- Overlay (3.3) ---------- */
+.vcs-ov { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: var(--space-9) var(--space-6); }
+.vcs-ov__scrim { all: unset; position: absolute; inset: 0; background: var(--scrim); }
+.vcs-ov .vcs-dlg { position: relative; }
+.vcs-ov--confirm { z-index: 50; }
+.vcs-dlg__note { margin-right: auto; align-self: center; font: var(--text-meta); color: var(--ink-muted); }
+.vcs-dlg--wide .vcs-dlg__body .vcs-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--space-4); }
+
+@media (max-width: 599px) {
+  .vcs-ov { padding: 0; align-items: flex-end; }
+  /* Bottom sheet: short forms and confirmations. Action full width, Cancel under it. */
+  .vcs-ov--sheet .vcs-dlg { width: 100%; max-width: none; max-height: 92dvh; border-radius: 14px 14px 0 0; box-shadow: var(--shadow-sheet); }
+  .vcs-ov--sheet .vcs-dlg__foot { flex-direction: column-reverse; align-items: stretch; padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+  .vcs-ov--sheet .vcs-dlg__foot .vcs-btn { width: 100%; height: var(--btn-lg, 48px); }
+  /* Full screen: long forms. Close (×) top left, the action pinned at the bottom. */
+  .vcs-ov--full .vcs-dlg { width: 100%; max-width: none; height: 100dvh; max-height: none; border-radius: 0; }
+  .vcs-ov--full .vcs-dlg__body { flex: 1; }
+  .vcs-ov--full .vcs-dlg__head { flex-direction: row-reverse; justify-content: flex-end; padding-left: 4px; }
+  .vcs-ov--full .vcs-dlg__cancel { display: none; }
+  .vcs-ov--full .vcs-dlg__foot { padding-bottom: calc(12px + env(safe-area-inset-bottom)); box-shadow: var(--shadow-actionbar); }
+  .vcs-ov--full .vcs-dlg__foot .vcs-btn { flex: 1; height: 48px; }
+  .vcs-dlg--wide .vcs-dlg__body .vcs-grid2 { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------- Toast (2.3): one at a time, above the phone tab bar ---------- */
+.vcs-toasts { position: fixed; left: 50%; bottom: var(--space-6); transform: translateX(-50%); z-index: 60; width: max-content; max-width: calc(100vw - 32px); pointer-events: none; }
+.vcs-toasts .vcs-toast { pointer-events: auto; }
+@media (max-width: 599px) {
+  .vcs-toasts { bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + 12px); }
+}
+
+/* ---------- Phone "Show 25 more" replaces the pager (2.5) ---------- */
+.vcs-showmore { display: none; }
+@media (max-width: 599px) {
+  .vcs-pager--desk { display: none; }
+  .vcs-showmore { display: flex; justify-content: center; padding: var(--space-3) 0; }
+}
+
+/* ---------- Combo / date on phone: the list must not hide under the keyboard ---------- */
+@media (max-width: 599px) {
+  .vcs-cal { left: 0; right: auto; }
+}

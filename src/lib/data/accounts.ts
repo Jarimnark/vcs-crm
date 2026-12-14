@@ -88,10 +88,13 @@ export interface AccountFilters {
   type?: AccountType
   status?: AccountStatus
   page?: number
+  /** Rows per page: 25, or more after "Show 25 more" on phone. */
+  size?: number
 }
 
 export async function listAccounts(f: AccountFilters = {}): Promise<Paged<AccountDto>> {
   const page = f.page ?? 1
+  const size = f.size ?? PAGE_SIZE
   const conditions: SQL[] = []
   if (f.q) {
     const p = likePattern(f.q)
@@ -115,10 +118,10 @@ export async function listAccounts(f: AccountFilters = {}): Promise<Paged<Accoun
     .from(accounts)
     .where(where)
     .orderBy(asc(accounts.name))
-    .limit(PAGE_SIZE)
-    .offset(offsetFor(page))
+    .limit(size)
+    .offset(offsetFor(page, size))
   const total = await db.select({ n: count() }).from(accounts).where(where)
-  return paged(rows.map(toAccountDto), total[0].n, page)
+  return paged(rows.map(toAccountDto), total[0].n, page, size)
 }
 
 export async function getAccount(id: number): Promise<AccountDto | null> {

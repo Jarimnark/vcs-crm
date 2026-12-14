@@ -241,6 +241,7 @@ type SelectProps = {
   style?: CSSProperties
 }
 
+/** Native select in the design's box (2.2): `.vcs-select` + chevron. */
 export function Select(p: SelectProps) {
   const onChange = p.onChange ? (e: ChangeEvent<HTMLSelectElement>) => p.onChange!(e.target.value) : undefined
   const common = {
@@ -248,31 +249,32 @@ export function Select(p: SelectProps) {
     name: p.name,
     required: p.required,
     disabled: p.disabled,
-    className: 'vcs-picker vcs-picker--select',
+    className: 'vcs-select__el',
     'aria-label': p.ariaLabel,
     style: p.style,
   }
+  const opts = (
+    <>
+      {p.placeholder ? <option value="">{p.placeholder}</option> : null}
+      {p.options.map((o) => (
+        <option key={o.value} value={o.value}>
+          {o.label}
+        </option>
+      ))}
+    </>
+  )
   return (
-    <div className="vcs-input" style={{ padding: 0 }}>
+    <div className="vcs-select">
       {p.value !== undefined ? (
         <select {...common} value={p.value} onChange={onChange ?? (() => {})}>
-          {p.placeholder ? <option value="">{p.placeholder}</option> : null}
-          {p.options.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
+          {opts}
         </select>
       ) : (
         <select {...common} defaultValue={p.defaultValue} onChange={onChange}>
-          {p.placeholder ? <option value="">{p.placeholder}</option> : null}
-          {p.options.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
+          {opts}
         </select>
       )}
+      <Icon name="down" size={16} />
     </div>
   )
 }

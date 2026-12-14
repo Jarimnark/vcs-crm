@@ -5,8 +5,9 @@ import { formatCurrency } from '@/lib/format/money'
 import { listUserOptions } from '@/lib/data/options'
 import { parseOwnerParam } from '@/lib/data/scope'
 import { ownerFilter } from '@/lib/owner-filter'
-import { parsePage, PAGE_SIZE } from '@/lib/list'
-import { Button, ListFilters, Pagination, StatusBadge, Tag } from '@/components/vcs'
+import { PAGE_SIZE, parsePage, parseSize } from '@/lib/list'
+import { restoreListState } from '@/lib/list-state'
+import { Button, ListFilters, Pagination, StatusBadge, Tag, ListStateSaver, ShowMore } from '@/components/vcs'
 import type { ProjectStatus, ProjectType } from '@/db/schema'
 
 export const dynamic = 'force-dynamic'
@@ -17,30 +18,41 @@ const TYPES: ProjectType[] = ['consumable', 'equipment', 'part', 'service']
 export default async function ProjectsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; status?: string; type?: string; page?: string; owner?: string }>
+  searchParams: Promise<{ q?: string; status?: string; type?: string; page?: string; size?: string; owner?: string }>
 }) {
   const session = await requireSessionOrRedirect()
   const sp = await searchParams
+  await restoreListState(session.userId, 'projects', sp, '/projects')
   const q = sp.q?.trim() ?? ''
   const status = STATUSES.includes(sp.status as ProjectStatus) ? (sp.status as ProjectStatus) : undefined
   const type = TYPES.includes(sp.type as ProjectType) ? (sp.type as ProjectType) : undefined
   const page = parsePage(sp.page)
+  const size = parseSize(sp.size)
   const owner = parseOwnerParam(sp.owner)
   const [result, users] = await Promise.all([
-    listProjects(session, { q: q || undefined, status, type, owner, page }),
+    listProjects(session, { q: q || undefined, status, type, owner, page, size }),
     listUserOptions(),
   ])
 
-  function hrefFor(p: number): string {
+  function params(): URLSearchParams {
     const params = new URLSearchParams()
     if (q) params.set('q', q)
     if (status) params.set('status', status)
     if (type) params.set('type', type)
     if (owner) params.set('owner', owner)
-    if (p > 1) params.set('page', String(p))
-    const qs = params.toString()
+    return params
+  }
+  function hrefFor(p: number): string {
+    const params_ = params()
+    if (size !== PAGE_SIZE) params_.set('size', String(size))
+    if (p > 1) params_.set('page', String(p))
+    const qs = params_.toString()
     return qs ? `/projects?${qs}` : '/projects'
   }
+  // Phone: "Show 25 more" grows the page instead of paging (2.5).
+  const moreParams = params()
+  moreParams.set('size', String(Math.min(size + PAGE_SIZE, 200)))
+  const moreHref = `/projects?${moreParams.toString()}`
 
   return (
     <div style={{ display: 'grid', gap: 16, maxWidth: 1200 }}>
@@ -123,10 +135,13 @@ export default async function ProjectsPage({
       <Pagination
         page={result.page}
         pageCount={result.pageCount}
-        pageSize={PAGE_SIZE}
+        pageSize={size}
+        desktopOnly
         total={result.total}
         hrefFor={hrefFor}
       />
+      <ShowMore href={moreHref} shown={(result.page - 1) * size + result.rows.length} total={result.total} />
+      <ListStateSaver list="projects" />
     </div>
   )
 }

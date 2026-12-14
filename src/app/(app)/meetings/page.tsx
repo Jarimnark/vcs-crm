@@ -8,8 +8,9 @@ import { listUserOptions } from '@/lib/data/options'
 import { parseOwnerParam } from '@/lib/data/scope'
 import { ownerFilter } from '@/lib/owner-filter'
 import { bangkokToday } from '@/lib/data/tasks'
-import { parsePage, PAGE_SIZE } from '@/lib/list'
-import { Button, ListFilters, Pagination, Tag } from '@/components/vcs'
+import { PAGE_SIZE, parsePage, parseSize } from '@/lib/list'
+import { restoreListState } from '@/lib/list-state'
+import { Button, ListFilters, Pagination, Tag, ListStateSaver, ShowMore } from '@/components/vcs'
 import type { MeetingStatus } from '@/db/schema'
 import { formatDate } from '@/lib/format/date'
 
@@ -27,29 +28,40 @@ const STATUS_LABEL: Record<MeetingStatus, string> = {
 export default async function MeetingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; status?: string; page?: string; scope?: string }>
+  searchParams: Promise<{ q?: string; status?: string; page?: string; size?: string; scope?: string }>
 }) {
   const session = await requireSessionOrRedirect()
   const sp = await searchParams
+  await restoreListState(session.userId, 'meetings', sp, '/meetings')
   const q = sp.q?.trim() ?? ''
   const status = STATUSES.includes(sp.status as MeetingStatus) ? (sp.status as MeetingStatus) : undefined
   const page = parsePage(sp.page)
+  const size = parseSize(sp.size)
   const scope = parseOwnerParam(sp.scope)
   const [result, users] = await Promise.all([
-    listMeetings(session, { q: q || undefined, status, scope, page }),
+    listMeetings(session, { q: q || undefined, status, scope, page, size }),
     listUserOptions(),
   ])
   const today = bangkokToday()
 
-  function hrefFor(p: number): string {
+  function params(): URLSearchParams {
     const params = new URLSearchParams()
     if (q) params.set('q', q)
     if (status) params.set('status', status)
     if (scope) params.set('scope', scope)
-    if (p > 1) params.set('page', String(p))
-    const qs = params.toString()
+    return params
+  }
+  function hrefFor(p: number): string {
+    const params_ = params()
+    if (size !== PAGE_SIZE) params_.set('size', String(size))
+    if (p > 1) params_.set('page', String(p))
+    const qs = params_.toString()
     return qs ? `/meetings?${qs}` : '/meetings'
   }
+  // Phone: "Show 25 more" grows the page instead of paging (2.5).
+  const moreParams = params()
+  moreParams.set('size', String(Math.min(size + PAGE_SIZE, 200)))
+  const moreHref = `/meetings?${moreParams.toString()}`
 
   return (
     <div style={{ display: 'grid', gap: 16, maxWidth: 1200 }}>
@@ -155,10 +167,13 @@ export default async function MeetingsPage({
       <Pagination
         page={result.page}
         pageCount={result.pageCount}
-        pageSize={PAGE_SIZE}
+        pageSize={size}
+        desktopOnly
         total={result.total}
         hrefFor={hrefFor}
       />
+      <ShowMore href={moreHref} shown={(result.page - 1) * size + result.rows.length} total={result.total} />
+      <ListStateSaver list="meetings" />
     </div>
   )
 }

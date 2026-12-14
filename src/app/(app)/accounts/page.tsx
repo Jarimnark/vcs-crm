@@ -1,8 +1,9 @@
 import Link from 'next/link'
 import { requireSessionOrRedirect } from '@/lib/session'
 import { listAccounts } from '@/lib/data/accounts'
-import { parsePage, PAGE_SIZE } from '@/lib/list'
-import { Button, ListFilters, Pagination, Tag } from '@/components/vcs'
+import { PAGE_SIZE, parsePage, parseSize } from '@/lib/list'
+import { restoreListState } from '@/lib/list-state'
+import { Button, ListFilters, Pagination, Tag, ListStateSaver, ShowMore } from '@/components/vcs'
 import type { AccountStatus, AccountType } from '@/db/schema'
 
 export const dynamic = 'force-dynamic'
@@ -19,25 +20,36 @@ const STATUSES: AccountStatus[] = ['active', 'prospect', 'inactive']
 export default async function AccountsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; type?: string; status?: string; page?: string }>
+  searchParams: Promise<{ q?: string; type?: string; status?: string; page?: string; size?: string }>
 }) {
-  await requireSessionOrRedirect()
+  const session = await requireSessionOrRedirect()
   const sp = await searchParams
+  await restoreListState(session.userId, 'accounts', sp, '/accounts')
   const q = sp.q?.trim() ?? ''
   const type = Object.keys(TYPE_LABELS).includes(sp.type ?? '') ? (sp.type as AccountType) : undefined
   const status = STATUSES.includes(sp.status as AccountStatus) ? (sp.status as AccountStatus) : undefined
   const page = parsePage(sp.page)
-  const result = await listAccounts({ q: q || undefined, type, status, page })
+  const size = parseSize(sp.size)
+  const result = await listAccounts({ q: q || undefined, type, status, page, size })
 
-  function hrefFor(p: number): string {
+  function params(): URLSearchParams {
     const params = new URLSearchParams()
     if (q) params.set('q', q)
     if (type) params.set('type', type)
     if (status) params.set('status', status)
-    if (p > 1) params.set('page', String(p))
-    const qs = params.toString()
+    return params
+  }
+  function hrefFor(p: number): string {
+    const params_ = params()
+    if (size !== PAGE_SIZE) params_.set('size', String(size))
+    if (p > 1) params_.set('page', String(p))
+    const qs = params_.toString()
     return qs ? `/accounts?${qs}` : '/accounts'
   }
+  // Phone: "Show 25 more" grows the page instead of paging (2.5).
+  const moreParams = params()
+  moreParams.set('size', String(Math.min(size + PAGE_SIZE, 200)))
+  const moreHref = `/accounts?${moreParams.toString()}`
 
   return (
     <div style={{ display: 'grid', gap: 16, maxWidth: 1200 }}>
@@ -128,10 +140,13 @@ export default async function AccountsPage({
       <Pagination
         page={result.page}
         pageCount={result.pageCount}
-        pageSize={PAGE_SIZE}
+        pageSize={size}
+        desktopOnly
         total={result.total}
         hrefFor={hrefFor}
       />
+      <ShowMore href={moreHref} shown={(result.page - 1) * size + result.rows.length} total={result.total} />
+      <ListStateSaver list="accounts" />
     </div>
   )
 }

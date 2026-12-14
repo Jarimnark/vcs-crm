@@ -71,11 +71,12 @@ export function ActionBar({ children }: { children: ReactNode }) {
 const BANNER_ICON: Record<string, IconName> = {
   info: 'info',
   alert: 'alert',
+  warn: 'alert',
   success: 'check',
 }
 
 type BannerProps = {
-  tone?: 'info' | 'alert' | 'success'
+  tone?: 'info' | 'warn' | 'alert' | 'success'
   icon?: IconName
   title?: string
   actionLabel?: string

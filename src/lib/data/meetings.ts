@@ -116,10 +116,13 @@ export interface MeetingFilters {
   /** me (salesperson default) · all (manager default) · a user id (07-api §3.6). */
   scope?: OwnerParam
   page?: number
+  /** Rows per page: 25, or more after "Show 25 more" on phone. */
+  size?: number
 }
 
 export async function listMeetings(actor: Actor, f: MeetingFilters = {}): Promise<Paged<MeetingDto>> {
   const page = f.page ?? 1
+  const size = f.size ?? PAGE_SIZE
   const conditions: SQL[] = []
   const ownerId = resolveOwner(actor, f.scope)
   if (ownerId) conditions.push(eq(meetings.ownerUserId, ownerId))
@@ -139,15 +142,15 @@ export async function listMeetings(actor: Actor, f: MeetingFilters = {}): Promis
     .leftJoin(picklists, eq(meetings.visitTypeId, picklists.id))
     .where(where)
     .orderBy(desc(meetings.meetingDate), desc(meetings.id))
-    .limit(PAGE_SIZE)
-    .offset(offsetFor(page))
+    .limit(size)
+    .offset(offsetFor(page, size))
   const total = await db
     .select({ n: count() })
     .from(meetings)
     .leftJoin(accounts, eq(meetings.accountId, accounts.id))
     .where(where)
   const withRelations = await attachRelations(rows)
-  return paged(withRelations, total[0].n, page)
+  return paged(withRelations, total[0].n, page, size)
 }
 
 export interface MeetingDetailDto extends MeetingDto {

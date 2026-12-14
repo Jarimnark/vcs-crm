@@ -7,13 +7,14 @@ import Link from 'next/link'
 import { requireSessionOrRedirect } from '@/lib/session'
 import { bangkokToday, getMyTasks, type MyTaskRow } from '@/lib/data/tasks'
 import { parseOwnerParam, resolveOwner } from '@/lib/data/scope'
+import { restoreListState } from '@/lib/list-state'
 import {
   listAccountOptions,
   listPersonOptions,
   listPicklistOptions,
   listProjectOptions,
 } from '@/lib/data/options'
-import { Button, ListRow, Money, SectionPanel, Tag } from '@/components/vcs'
+import { Button, ListRow, ListStateSaver, Money, SectionPanel, Tag } from '@/components/vcs'
 import { TaskCheckRow } from './task-check-form'
 import { NewTaskButton } from './new-task-sheet'
 import { formatDate } from '@/lib/format/date'
@@ -25,10 +26,11 @@ const COLLAPSE_AT = 3 // show N tasks per section, with "Show M more" when more 
 export default async function TasksPage({
   searchParams,
 }: {
-  searchParams: Promise<{ all?: string; owner?: string }>
+  searchParams: Promise<{ all?: string; owner?: string; clear?: string }>
 }) {
   const session = await requireSessionOrRedirect()
   const sp = await searchParams
+  await restoreListState(session.userId, 'tasks', sp, '/tasks')
   const expandAll = sp.all === '1'
   const owner = parseOwnerParam(sp.owner)
   const everyone = resolveOwner(session, owner) === null
@@ -46,6 +48,7 @@ export default async function TasksPage({
 
   return (
     <div style={{ display: 'grid', gap: 16, maxWidth: 1200 }}>
+      <ListStateSaver list="tasks" />
       <header
         style={{
           display: 'flex',

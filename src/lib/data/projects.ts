@@ -115,10 +115,13 @@ export interface ProjectFilters {
   type?: ProjectType
   owner?: OwnerParam
   page?: number
+  /** Rows per page: 25, or more after "Show 25 more" on phone. */
+  size?: number
 }
 
 export async function listProjects(actor: Actor, f: ProjectFilters = {}): Promise<Paged<ProjectDto>> {
   const page = f.page ?? 1
+  const size = f.size ?? PAGE_SIZE
   const conditions: SQL[] = []
   const ownerId = resolveOwner(actor, f.owner)
   if (ownerId) conditions.push(eq(projects.ownerUserId, ownerId))
@@ -143,14 +146,14 @@ export async function listProjects(actor: Actor, f: ProjectFilters = {}): Promis
     .innerJoin(accounts, eq(projects.accountId, accounts.id))
     .where(where)
     .orderBy(desc(projects.updatedAt))
-    .limit(PAGE_SIZE)
-    .offset(offsetFor(page))
+    .limit(size)
+    .offset(offsetFor(page, size))
   const total = await db
     .select({ n: count() })
     .from(projects)
     .innerJoin(accounts, eq(projects.accountId, accounts.id))
     .where(where)
-  return paged(rows, total[0].n, page)
+  return paged(rows, total[0].n, page, size)
 }
 
 /** Unpaged list for reports. */

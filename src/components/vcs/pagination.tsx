@@ -29,15 +29,17 @@ type PaginationProps = {
   /** Builds a URL for a given page number. Takes the page over the URL route. */
   hrefFor: (page: number) => string
   label?: string
+  /** Hide below 600 px, where "Show 25 more" (ShowMore) takes over (2.5). */
+  desktopOnly?: boolean
 }
 
-export function Pagination({ page, pageCount, pageSize, total, hrefFor, label }: PaginationProps) {
+export function Pagination({ page, pageCount, pageSize, total, hrefFor, label, desktopOnly }: PaginationProps) {
   const from = total === 0 ? 0 : (page - 1) * pageSize + 1
   const to = Math.min(page * pageSize, total)
   const range = total ? `${from}–${to} of ${total}` : 'No results'
 
   return (
-    <nav className="vcs-pager" aria-label={label ?? 'Pages'}>
+    <nav className={cx('vcs-pager', desktopOnly && 'vcs-pager--desk')} aria-label={label ?? 'Pages'}>
       <span className="vcs-pager__range">{range}</span>
       {pageCount > 1 ? (
         <div className="vcs-pager__pages">

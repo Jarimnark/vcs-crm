@@ -63,7 +63,6 @@ export default function ShowcasePage() {
           <Row>
             <Tag tone="alert">2 days late</Tag>
             <Tag tone="alert-soft">Overdue</Tag>
-            <Tag tone="alert-solid">Blocked</Tag>
             <Tag tone="warn">Today</Tag>
             <Tag tone="info">Planned</Tag>
             <Tag tone="neutral">Thu 5 Nov</Tag>

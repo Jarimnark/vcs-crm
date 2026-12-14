@@ -28,6 +28,11 @@ const ROUTES: { path: string; label: string; auth?: boolean }[] = [
   { path: '/dev/shell', label: 'dev-shell' },
   { path: '/dev/forms', label: 'dev-forms' },
   { path: '/dev/forms?open=1', label: 'dev-forms-sheet' },
+  { path: '/dev/kit', label: 'dev-kit' },
+  { path: '/dev/kit?open=sheet', label: 'dev-kit-sheet' },
+  { path: '/dev/kit?open=full', label: 'dev-kit-full' },
+  { path: '/dev/kit?open=wide', label: 'dev-kit-wide' },
+  { path: '/dev/kit?open=confirm', label: 'dev-kit-confirm' },
   // Signed-in routes: only with SMOKE_USER / SMOKE_PASS.
   { path: '/tasks', label: 'tasks', auth: true },
   { path: '/projects', label: 'projects', auth: true },

@@ -1,6 +1,7 @@
 /* App-wide CSS. Design tokens and components: components/vcs/vcs.css. */
 
 @import url('../components/vcs/vcs.css');
+@import url('../components/vcs/kit.css');
 
 :root {
   /* Tokens live in components/vcs/vcs.css (generated from docs/design-system.html).

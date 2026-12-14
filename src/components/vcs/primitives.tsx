@@ -20,7 +20,15 @@ type ButtonProps = {
   onClick?: () => void
   disabled?: boolean
   type?: 'button' | 'submit' | 'reset'
+  /** Submit a form by id (a dialog's action sits outside the form). */
+  form?: string
   ariaLabel?: string
+  /**
+   * Loading (2.1): spinner + "Saving…", locked so a double tap cannot submit
+   * twice. Not the same as disabled: Save is never greyed out.
+   */
+  loading?: boolean
+  loadingLabel?: string
   children?: ReactNode
 }
 
@@ -35,8 +43,23 @@ export function Button(p: ButtonProps) {
       </a>
     )
   }
+  if (p.loading) {
+    return (
+      <button type="button" className={cls} aria-busy="true" aria-disabled="true" aria-label={p.ariaLabel}>
+        <span className="vcs-spin" aria-hidden="true" />
+        {p.loadingLabel ?? 'Saving…'}
+      </button>
+    )
+  }
   return (
-    <button type={p.type ?? 'button'} className={cls} onClick={p.onClick} disabled={p.disabled} aria-label={p.ariaLabel}>
+    <button
+      type={p.type ?? 'button'}
+      form={p.form}
+      className={cls}
+      onClick={p.onClick}
+      disabled={p.disabled}
+      aria-label={p.ariaLabel}
+    >
       {icon}
       {p.children}
     </button>
@@ -45,7 +68,8 @@ export function Button(p: ButtonProps) {
 
 /* ---------- Tag ---------- */
 
-export type TagTone = 'alert' | 'alert-soft' | 'alert-solid' | 'info' | 'neutral' | 'grey' | 'outline' | 'success' | 'warn'
+// 2.3: eight tones; alert-solid was dropped (nothing needs a louder signal than red text).
+export type TagTone = 'alert' | 'alert-soft' | 'info' | 'neutral' | 'grey' | 'outline' | 'success' | 'warn'
 
 export function Tag({ tone = 'grey', icon, children }: { tone?: TagTone; icon?: IconName; children?: ReactNode }) {
   return (

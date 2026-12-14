@@ -19,6 +19,7 @@ import { explainMiss } from './guard'
 export interface DocumentRow {
   id: number
   title: string // the file name as uploaded
+  href: string // /api/media/… (session-checked)
   type: string
   issueDate: string | null
   generated: boolean
@@ -71,6 +72,7 @@ export async function listDocuments(
   return rows.map((r) => ({
     id: r.id,
     title: r.originalFilename ?? r.file.split('/').pop() ?? r.file,
+    href: `/api/media/${r.file.split('/').map(encodeURIComponent).join('/')}`,
     type: r.type,
     issueDate: r.issueDate,
     generated: r.generated,

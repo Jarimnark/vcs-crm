@@ -1,4 +1,5 @@
-// Reorder follow-up generation (ADR-0029) — called daily by system cron:
+// Reorder follow-up generation (ADR-0029) and expired-upload cleanup —
+// called daily by system cron:
 //
 //   15 1 * * * curl -fsS -H "Authorization: Bearer $CRON_SECRET" \
 //                http://127.0.0.1:3000/api/cron/followups
@@ -9,6 +10,7 @@
 import crypto from 'node:crypto'
 import { NextResponse } from 'next/server'
 import { generateFollowupTasks } from '@/lib/data/tasks'
+import { purgeExpiredUploads } from '@/lib/media'
 
 export const dynamic = 'force-dynamic'
 
@@ -27,7 +29,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
   const created = await generateFollowupTasks()
-  return NextResponse.json({ created })
+  // Housekeeping on the same daily tick: uploads never filed within an hour.
+  const purgedUploads = await purgeExpiredUploads()
+  return NextResponse.json({ created, purgedUploads })
 }
 
 // Allow GET for curl convenience — same auth, same idempotent behaviour.

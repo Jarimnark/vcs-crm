@@ -6,7 +6,8 @@ import { accountMeetingHours, listMeetingsForAccount } from '@/lib/data/meetings
 import { PersonForm } from '../person-form'
 import { createPersonAction } from '../actions'
 import { formatDate } from '@/lib/format/date'
-import { listDocuments } from '@/lib/data/documents'
+import { listDocuments, listFileableTypes } from '@/lib/data/documents'
+import { DocumentUpload, RemoveDocumentButton } from '../../documents/document-upload'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,6 +25,7 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
     accountMeetingHours(accountId),
     listDocuments(session, { accountId }),
   ])
+  const documentTypes = await listFileableTypes()
 
   return (
     <>
@@ -149,27 +151,35 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
             <th>Date</th>
             <th>Project</th>
             <th>By</th>
+            <th />
           </tr>
         </thead>
         <tbody>
           {documents.length === 0 && (
             <tr>
-              <td colSpan={5} className="muted">
+              <td colSpan={6} className="muted">
                 No documents filed to this account or its projects yet.
               </td>
             </tr>
           )}
           {documents.map((d) => (
             <tr key={d.id}>
-              <td>{d.title}</td>
+              <td>
+                <a href={d.href} target="_blank" rel="noreferrer">
+                  {d.title}
+                </a>
+              </td>
               <td>{d.type}</td>
               <td>{d.issueDate ? formatDate(d.issueDate) : '—'}</td>
               <td>{d.projectId ? <Link href={`/projects/${d.projectId}?tab=documents`}>{d.projectName}</Link> : 'Account only'}</td>
               <td>{d.generated ? 'Generated' : (d.uploadedBy ?? '—')}</td>
+              <td>{d.canEdit ? <RemoveDocumentButton id={d.id} accountId={accountId} projectId={d.projectId} /> : null}</td>
             </tr>
           ))}
         </tbody>
       </table>
+      {/* Anyone may file to an account (ADR-0056); to a project, from the project. */}
+      <DocumentUpload accountId={accountId} types={documentTypes} />
     </>
   )
 }

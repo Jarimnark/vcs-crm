@@ -344,6 +344,8 @@ Supporting reads: `GET /api/items?q=` (autocomplete) and `GET /api/quotations/:i
 |---|---|---|
 | `POST /api/upload` | session | Multipart, **one file**, ≤ 10 MB, MIME allowlist (pdf, jpg, png, heic, xlsx, docx). Images resized on arrival. Returns `{ uploadId }` |
 | `GET /api/media/[...path]` | session | Serves documents and line images. Session required: an unguessable path is not access control |
+
+**Upload details (phase 4).** The type is decided by the file's first bytes, not the name or the browser's claim; `.xlsx`/`.docx` are ZIPs, so for those the name decides between the two. JPG and PNG are re-encoded (EXIF rotation, longest side ≤ 2400 px). HEIC is stored as sent: the server's image library cannot decode it. Pending uploads live in `MEDIA_ROOT/tmp` for an hour, can be claimed only by the person who uploaded them, and are purged by the daily cron. Filed documents go to `documents/YYYY/MM/<uuid>.<ext>`. Media responses send `nosniff`, `Cache-Control: private, no-store` and the original file name (UTF-8, RFC 6266); `?download=1` forces a download.
 | `GET /api/quotations/:id/pdf?download=1` | session | Renders through the PDF service from `lib/pdf/context.ts` (whitelist). Drafts get a "DRAFT" watermark. Issued revisions serve the **filed** PDF, never a re-render |
 | `GET /api/items?q=` | session | Autocomplete, ≥ 2 chars, max 8: `{ code; name; unitCode; lastUnitPrice; lastCurrency; lastUnitCost; lastCostCurrency; componentCount; components[] }`. **Desktop builder only.** Cost fields are why this is not exposed to a phone screen |
 | `GET /api/reports/:name.csv?…` | session (+ margin rule) | Same params as `getReport`, unpaged, UTF-8 with BOM (Excel + Thai) |

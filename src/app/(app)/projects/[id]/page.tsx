@@ -33,6 +33,8 @@ import {
 import { TaskCheckRow } from '../../tasks/task-check-form'
 import { QuotationSheetTrigger } from './quotation-sheet'
 import { createOrderAction, voidOrderAction } from './actions'
+import { listFileableTypes } from '@/lib/data/documents'
+import { DocumentUpload, RemoveDocumentButton } from '../../documents/document-upload'
 import { formatCurrency } from '@/lib/format/money'
 import { formatDate } from '@/lib/format/date'
 
@@ -61,6 +63,7 @@ export default async function ProjectPage({
 
   const p = await getProjectDetail(projectId, session)
   if (!p) notFound()
+  const documentTypes = tab === 'documents' && p.canEdit ? await listFileableTypes() : []
 
   const activity = tab === 'activity'
     ? await getProjectActivity(projectId, { page: Number(sp.actPage) || 1 })
@@ -196,7 +199,7 @@ export default async function ProjectPage({
             ) : tab === 'orders' ? (
               <OrdersTab project={p} />
             ) : tab === 'documents' ? (
-              <DocumentsTab project={p} />
+              <DocumentsTab project={p} types={documentTypes} />
             ) : tab === 'activity' ? (
               <ActivityTab activity={activity!} projectId={projectId} />
             ) : (
@@ -490,20 +493,24 @@ function Empty({ children }: { children: React.ReactNode }) {
   )
 }
 
-/** Read-only until uploads land (phase 4) and the tab is rebuilt (phase 8). */
-function DocumentsTab({ project: p }: { project: P }) {
-  if (p.documents.length === 0) return <Empty>No documents filed to this project yet.</Empty>
+/** Interim until the tab is rebuilt (phase 8): list, open, remove, file. */
+function DocumentsTab({ project: p, types }: { project: P; types: { id: number; label: string }[] }) {
   return (
     <div>
+      {p.documents.length === 0 ? <Empty>No documents filed to this project yet.</Empty> : null}
       {p.documents.map((d) => (
         <ListRow
           key={d.id}
           title={d.title}
+          href={d.href}
           context={[d.type, d.issueDate ? formatDate(d.issueDate) : null, d.generated ? 'Generated' : d.uploadedBy]
             .filter(Boolean)
             .join(' · ')}
-        />
+        >
+          {d.canEdit ? <RemoveDocumentButton id={d.id} accountId={p.account.id} projectId={p.id} /> : null}
+        </ListRow>
       ))}
+      {p.canEdit ? <DocumentUpload accountId={p.account.id} projectId={p.id} types={types} /> : null}
     </div>
   )
 }

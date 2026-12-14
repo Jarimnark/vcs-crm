@@ -33,6 +33,9 @@ export function DocumentUpload({
     const files = Array.from(input.current?.files ?? [])
     if (files.length === 0) return setError('Choose at least one file.')
     if (!typeId) return setError('Choose a document type.')
+    // Same cap as /api/upload, checked here first so a phone does not send 10 MB for nothing.
+    const tooBig = files.find((f) => f.size > 10 * 1024 * 1024)
+    if (tooBig) return setError(`${tooBig.name}: File too large (10 MB max).`)
     start(async () => {
       const uploadIds: string[] = []
       for (const f of files) {

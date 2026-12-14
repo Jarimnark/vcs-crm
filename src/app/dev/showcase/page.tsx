@@ -9,7 +9,6 @@ import {
   ListRow,
   Money,
   MoneyStat,
-  NavRail,
   Progress,
   SearchField,
   SectionPanel,
@@ -18,20 +17,10 @@ import {
   Tag,
   TaskRow,
   Timeline,
-  MobileHeader,
-  MobileTabBar,
-  type NavItem,
 } from '@/components/vcs'
 
 export const dynamic = 'force-static'
 
-const NAV: NavItem[] = [
-  { label: 'My Tasks', href: '/tasks', icon: 'tasks', active: true, count: 3 },
-  { label: 'Projects', href: '/projects', icon: 'folder' },
-  { label: 'Accounts', href: '/accounts', icon: 'phone' },
-  { label: 'Meetings', href: '/meetings', icon: 'calendar' },
-  { label: 'Admin', href: '/admin', icon: 'edit', bottom: true },
-]
 
 export default function ShowcasePage() {
   return (
@@ -203,51 +192,11 @@ export default function ShowcasePage() {
           <SearchField size="lg" style={{ maxWidth: 420 }} placeholder="Search projects…" />
         </Showcase>
 
-        {/* ---- NavRail (desktop) ---- */}
-        <Showcase title="NavRail (desktop shell)">
-          <div style={{ display: 'flex', minHeight: 420, border: '1px solid var(--border)', borderRadius: 6, overflow: 'hidden' }}>
-            <div style={{ flex: '0 0 216px', display: 'flex' }}>
-              <NavRail items={NAV} user={{ name: 'Jarim N.', initials: 'JN' }} brandName="VCS" />
-            </div>
-            <div style={{ flex: 1, background: 'var(--surface-page)', padding: 24 }}>
-              <div style={{ font: 'var(--text-section-label)', color: 'var(--ink-muted)' }}>
-                MAIN CONTENT AREA
-              </div>
-              <div style={{ marginTop: 8 }}>The NavRail is 216px wide and holds the brand, nav items, a spacer, bottom items, and the signed-in user.</div>
-            </div>
-          </div>
-        </Showcase>
-
-        {/* ---- Mobile shell ---- */}
-        <Showcase title="Mobile shell (390 × 844)">
-          <div
-            style={{
-              width: 390,
-              height: 844,
-              display: 'flex',
-              flexDirection: 'column',
-              overflow: 'hidden',
-              background: '#fff',
-              border: '1px solid var(--border)',
-              borderRadius: 6,
-            }}
-          >
-            <MobileHeader title="Project" backHref="#" onNew={false} />
-            <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '12px 12px 96px' }}>
-              <SectionPanel title="Open tasks" count={3} aside="Earliest first">
-                <TaskRow title="Send TDS to K. Somchai" context="In progress" due="2 days late" overdue />
-                <TaskRow title="Call back K. Nattapon" context="AD4950 pilot" due="Today" dueTone="warn" />
-                <TaskRow title="Reorder AD4950 · 4 drums" context="Consumable reorder" due="Thu 5 Nov" reorder />
-              </SectionPanel>
-            </div>
-            <MobileTabBar
-              items={[
-                { label: 'Tasks', icon: 'tasks', active: true, count: 3 },
-                { label: 'Projects', icon: 'folder' },
-                { label: 'Accounts', icon: 'phone' },
-                { label: 'Meet', icon: 'calendar' },
-              ]}
-            />
+        {/* ---- Navigation ---- */}
+        <Showcase title="Navigation">
+          <div style={{ color: 'var(--ink-muted)' }}>
+            The rails, phone header, tab bar and menus are shown live at <a href="/dev/shell">/dev/shell</a> — resize
+            the window: full rail ≥ 1024 px, compact rail 600–1023 px, header and tab bar below 600 px.
           </div>
         </Showcase>
 
@@ -279,6 +228,11 @@ export default function ShowcasePage() {
                 'doc',
                 'flag',
                 'quote',
+                'building',
+                'chart',
+                'sliders',
+                'dots',
+                'logout',
               ] as const
             ).map((n) => (
               <span key={n} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>

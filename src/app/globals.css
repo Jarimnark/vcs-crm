@@ -1,68 +1,10 @@
-/* VCS DS tokens — extracted from the Phase 1 prototype (canonical source: docs/design-system.html, Token source section). */
+/* App-wide CSS. Design tokens and components: components/vcs/vcs.css. */
 
 @import url('../components/vcs/vcs.css');
 
 :root {
-  /* Brand */
-  --brand-navy: #0f2a52;
-  --brand-navy-700: #18396b;
-  --brand-blue: #1b4f9c;
-  --brand-blue-hover: #163f7d;
-  --rail-text: #c9d4e5;
-  --blue-tint: #e3eaf5;
-  --blue-border: #a9bedf;
-
-  /* Status */
-  --signal-red: #c8102e;
-  --red-tint: #fdf1f1;
-  --red-border: #f0c2c4;
-  --warn-amber: #b45309;
-  --amber-tint: #fef4e2;
-  --amber-border: #f3d19e;
-  --success-green: #1e7a46;
-  --green-tint: #e6f4ec;
-
-  /* Surface */
-  --surface-page: #f3f5f8;
-  --surface-card: #ffffff;
-  --surface-subtle: #f6f8fb;
-  --border: #dce1e8;
-  --border-strong: #c9d1dc;
-  --divider: #eef1f5;
-
-  /* Ink */
-  --ink: #16202e;
-  --ink-muted: #556173;
-  --neutral-tag: #eef0f3;
-
-  /* Spacing + radius */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-6: 24px;
-  --space-7: 28px;
-  --radius-sm: 3px;
-  --radius-md: 4px;
-  --radius-lg: 6px;
-  --radius-pill: 10px;
-
-  /* Rows + layout */
-  --row-min: 48px;
-  --tap-min: 44px;
-  --rail-width: 216px;
-
-  /* Type */
-  --font-sans: var(--font-plex-thai, 'IBM Plex Sans Thai'), system-ui, sans-serif;
-  --text-page-title: 600 22px/30px var(--font-sans);
-  --text-section-label: 600 12px/16px var(--font-sans);
-  --text-row-title: 500 14px/20px var(--font-sans);
-  --text-row-title-mobile: 500 16px/22px var(--font-sans);
-  --text-body: 400 14px/20px var(--font-sans);
-  --text-meta: 400 13px/18px var(--font-sans);
-  --text-number: 500 14px/20px var(--font-sans);
-
-  /* Legacy aliases — kept so existing routes render in the new palette until each slice replaces them. */
+  /* Tokens live in components/vcs/vcs.css (generated from docs/design-system.html).
+     Legacy aliases — kept so the old routes render until each is rebuilt. */
   --muted: var(--ink-muted);
   --line: var(--border);
   --bg: var(--surface-page);
@@ -86,35 +28,7 @@ body {
 a { color: var(--brand-blue); }
 a:hover { color: var(--brand-blue-hover); }
 
-/* ---------- Legacy shell / list / form styles (kept until the slice that replaces each) ---------- */
-
-.shell { display: flex; min-height: 100vh; }
-
-.sidebar {
-  width: 210px;
-  flex-shrink: 0;
-  background: var(--brand-navy);
-  color: #fff;
-  padding: 1rem 0;
-  display: flex;
-  flex-direction: column;
-}
-.sidebar .brand {
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  padding: 0.25rem 1.25rem 1rem;
-  font-size: 1.05rem;
-}
-.sidebar nav a {
-  display: block;
-  padding: 0.5rem 1.25rem;
-  color: var(--rail-text);
-  text-decoration: none;
-}
-.sidebar nav a:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
-.sidebar .foot { margin-top: auto; padding: 1rem 1.25rem; font-size: 0.85rem; color: #8b95a1; }
-
-.main { flex: 1; padding: 1.5rem 2rem; max-width: 1100px; }
+/* ---------- Legacy list / form styles (kept until the screen that uses each is rebuilt) ---------- */
 
 h1 { font: var(--text-page-title); margin: 0 0 1rem; }
 h2 { font-size: 1.05rem; margin: 1.5rem 0 0.5rem; }
@@ -135,6 +49,11 @@ table.list th, table.list td {
 }
 table.list th { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink-muted); }
 table.list td.num { text-align: right; font-variant-numeric: tabular-nums; }
+/* Until the account and meeting pages are rebuilt (phase 9): on a phone a wide
+   legacy table scrolls inside its own box instead of widening the page. */
+@media (max-width: 599px) {
+  table.list { display: block; overflow-x: auto; }
+}
 
 .badge {
   display: inline-block;
@@ -236,90 +155,74 @@ a.button:hover { background: var(--brand-blue-hover); color: #fff; }
 .signin-wrap { min-height: 100vh; display: grid; place-items: center; }
 .signin { width: 340px; }
 
-@media (max-width: 760px) {
-  .shell { flex-direction: column; }
-  .sidebar { width: 100%; flex-direction: row; align-items: center; overflow-x: auto; padding: 0.25rem 0; }
-  .sidebar .brand { padding: 0.5rem 1rem; }
-  .sidebar nav { display: flex; }
-  .sidebar .foot { display: none; }
-  .main { padding: 1rem; }
-}
 
-/* ---------- AppShell (authenticated layout) — responsive at 768px ---------- */
 
-/* Mobile-first: header → scrollable main → tab bar. NavRail hidden. */
+/* ---------- App shell (design system 2.5, 3.1) ----------
+ * Three sizes, mobile first: phone < 600 px (header + tab bar), tablet
+ * 600–1023 px (64 px icon rail), desktop ≥ 1024 px (216 px rail). Both rails
+ * are rendered; CSS shows one. */
 .vcs-shell {
   min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
-  grid-template-columns: 1fr;
-  grid-template-rows: auto 1fr auto;
-  grid-template-areas:
-    'mhead'
-    'main'
-    'tabbar';
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  grid-template-areas: 'mhead' 'main';
   background: var(--surface-page);
 }
-.vcs-shell__rail { display: none; }
-.vcs-shell__mhead { grid-area: mhead; }
+.vcs-shell__rail,
+.vcs-shell__crail { display: none; }
+.vcs-shell__mhead { grid-area: mhead; position: sticky; top: 0; z-index: 10; }
 .vcs-shell__main {
   grid-area: main;
   min-width: 0;
-  padding: 16px 16px 96px; /* bottom pad so last row clears the tab bar */
-  overflow-y: auto;
+  /* the last row clears the fixed tab bar and the iPhone home bar */
+  padding: var(--space-4) var(--space-4) calc(var(--tabbar-height) + env(safe-area-inset-bottom) + var(--space-6));
 }
-.vcs-shell__tabbar {
-  grid-area: tabbar;
-  position: sticky;
-  bottom: 0;
-}
+.vcs-shell__tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; }
+.vcs-shell__tabbar .vcs-tabbar { box-shadow: var(--shadow-actionbar); }
 
-@media (min-width: 768px) {
+/* A page's top-level grid gets one column that may shrink: an implicit
+   auto column grows to its widest unbreakable content and overflows a phone. */
+.vcs-shell__main > div { grid-template-columns: minmax(0, 1fr); }
+
+/* One page frame: content stops at 1200 px and centres (3.1). */
+.vcs-page { max-width: var(--content-max); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+.vcs-page__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.vcs-page__title { margin: 0; font: var(--text-page-title-mobile); flex: 1 1 240px; min-width: 0; }
+
+@media (min-width: 600px) {
   .vcs-shell {
-    grid-template-columns: var(--rail-width, 216px) 1fr;
+    grid-template-columns: var(--rail-width-compact) minmax(0, 1fr);
     grid-template-rows: 1fr;
     grid-template-areas: 'rail main';
-    min-height: 100vh;
   }
-  .vcs-shell__rail {
-    grid-area: rail;
-    display: flex;
-    flex-direction: column;
-    background: var(--brand-navy);
-    position: sticky;
-    top: 0;
-    max-height: 100vh;
-    overflow-y: auto;
-  }
-  .vcs-shell__rail > .vcs-rail { flex: 1; }
-  .vcs-shell__rail-foot {
-    padding: 12px;
-    border-top: 1px solid var(--brand-navy-700);
-  }
-  .vcs-shell__rail-foot button {
-    background: transparent;
-    color: var(--rail-text);
-    border-color: transparent;
-    width: 100%;
-    padding: 6px 12px;
-    font-size: 13px;
-    justify-self: stretch;
-  }
-  .vcs-shell__rail-foot button:hover {
-    background: var(--brand-navy-700);
-    color: #fff;
-    border-color: transparent;
-  }
-  .vcs-shell__mhead { display: none; }
-  .vcs-shell__tabbar { display: none; }
-  .vcs-shell__main { padding: 20px 28px 48px; }
+  .vcs-shell__crail { display: flex; grid-area: rail; position: sticky; top: 0; z-index: 5; height: 100vh; height: 100dvh; }
+  .vcs-shell__crail > .vcs-rail { flex: 1; overflow: visible; }
+  .vcs-shell__mhead, .vcs-shell__tabbar { display: none; }
+  .vcs-shell__main { padding: var(--space-6) var(--space-6) var(--space-9); }
+  .vcs-page__title { font: var(--text-page-title); }
+}
+@media (min-width: 1024px) {
+  .vcs-shell { grid-template-columns: var(--rail-width) minmax(0, 1fr); }
+  .vcs-shell__crail { display: none; }
+  /* z-index + visible overflow: the + New menu and tooltips open over the page. */
+  .vcs-shell__rail { display: flex; grid-area: rail; position: sticky; top: 0; z-index: 5; height: 100vh; height: 100dvh; }
+  .vcs-shell__rail > .vcs-rail { flex: 1; overflow: visible; }
+  .vcs-shell__main { padding: var(--space-5) var(--space-7) var(--space-9); }
 }
 
-/* ---------- Sheet overlay tweaks ----------
- * The prototype's `.vcs-sheet` is position: absolute (it lives inside a
- * phone-shaped wrapper). In this app the sheet is rendered inline on any
- * page, so bump it to fixed so it covers the viewport.
- * Also lay the dialog-variant action bar out horizontally on desktop. */
-.vcs-sheet { position: fixed; }
+/* Popover menu (+ New) anchored to its button; bottom sheet on phone. */
+.vcs-anchor { position: relative; }
+.vcs-rail .vcs-menu { left: 0; }
+.vcs-rail--compact .vcs-menu { top: 0; left: calc(100% + 8px); }
+.vcs-msheet { position: fixed; inset: 0; z-index: 30; }
+.vcs-msheet__scrim { all: unset; position: absolute; inset: 0; background: var(--scrim); }
+.vcs-msheet .vcs-sheet { position: absolute; padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+.vcs-rail__user button { all: unset; cursor: pointer; color: var(--rail-text); text-decoration: underline; text-underline-offset: 2px; }
+.vcs-rail__user button:hover { color: #fff; }
+
+/* Old Sheet (sheet.tsx) until Overlay replaces it in phase 6. */
 .vcs-sheet--dialog .vcs-actionbar {
   flex-direction: row;
   justify-content: flex-end;

@@ -1,7 +1,7 @@
 // Inline SVG icons from the Phase 1 prototype's DS bundle.
 // Keep the path set minimal — add paths only as new screens need them.
 
-const PATHS: Record<string, string> = {
+const PATHS = {
   chevron: 'M9 6l6 6-6 6',
   back: 'M15 6l-6 6 6 6',
   search: 'M18 11a7 7 0 1 1-14 0a7 7 0 1 1 14 0zM20 20l-4-4',
@@ -25,7 +25,13 @@ const PATHS: Record<string, string> = {
   doc: 'M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h6',
   flag: 'M5 21V4h11l-2 4 2 4H5',
   quote: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3',
-}
+  // Design system 2.5 (accepted 2026-12-07)
+  building: 'M4 21V5l8-2v18M12 9l8 2v10M2 21h20M7 8h2M7 12h2M7 16h2M15 14h2M15 17h2',
+  chart: 'M3 20h18M6 20v-8M11 20V5M16 20v-11M21 20v-4',
+  sliders: 'M4 6h9M17 6h3M15 4v4M4 12h3M11 12h9M9 10v4M4 18h11M19 18h1M17 16v4',
+  dots: 'M6.2 12a1.2 1.2 0 1 1-2.4 0a1.2 1.2 0 1 1 2.4 0zM13.2 12a1.2 1.2 0 1 1-2.4 0a1.2 1.2 0 1 1 2.4 0zM20.2 12a1.2 1.2 0 1 1-2.4 0a1.2 1.2 0 1 1 2.4 0z',
+  logout: 'M10 4H5v16h5M15 8l4 4-4 4M19 12H9',
+} as const satisfies Record<string, string>
 
 export type IconName = keyof typeof PATHS
 
@@ -43,7 +49,7 @@ export function Icon({ name, size = 16, className }: { name: IconName; size?: nu
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <path d={PATHS[name] ?? ''} />
+      <path d={PATHS[name]} />
     </svg>
   )
 }

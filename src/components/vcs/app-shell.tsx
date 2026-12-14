@@ -1,38 +1,35 @@
 'use client'
 
-// AppShell — responsive wrapper used by the authenticated layout.
-// Desktop: NavRail on the left + main content on the right.
-// Phone (< 768px): MobileHeader on top + main content + MobileTabBar on the bottom.
-// Visibility is driven by CSS media queries in globals.css, so the server
-// renders both and the client only pays for the one the viewport shows.
-
+// AppShell (design system 2.5, 3.1). Both rails, the phone header and the tab
+// bar are rendered; CSS in globals.css shows the one the width needs:
+// phone < 600 · tablet 600–1023 (compact rail) · desktop ≥ 1024 (full rail).
+// Menu: My Tasks · Projects · Meetings · Accounts · Reports, Admin at the
+// bottom for managers. Search sits under + New. Late tasks: red count on My
+// Tasks only.
 import type { ReactNode } from 'react'
-import { usePathname } from 'next/navigation'
-import { MobileHeader, MobileTabBar, NavRail, type NavItem, type TabBarItem } from './nav'
+import { usePathname, useRouter } from 'next/navigation'
+import { signOut as authSignOut } from '@/lib/auth-client'
+import { CompactRail, MobileHeader, MobileTabBar, NavRail, type CreateItem, type NavItem } from './nav'
 
-type Entry = {
-  label: string
-  href: string
-  icon: NavItem['icon']
-  // Nav items that appear in both the desktop rail and the mobile tab bar.
-  // Items without `onTabBar: true` live only in the desktop rail (e.g. Admin).
-  onTabBar?: boolean
-  // Bottom section of the desktop rail (e.g. Admin, Sign out).
-  bottom?: boolean
-}
+const SECTIONS: Omit<NavItem, 'active' | 'count'>[] = [
+  { label: 'My Tasks', href: '/tasks', icon: 'tasks' },
+  { label: 'Projects', href: '/projects', icon: 'folder' },
+  { label: 'Meetings', href: '/meetings', icon: 'calendar' },
+  { label: 'Accounts', href: '/accounts', icon: 'building' },
+  { label: 'Reports', href: '/reports', icon: 'chart' },
+]
+const ADMIN = { label: 'Admin', href: '/admin', icon: 'sliders' as const }
+const SEARCH = '/search'
 
-const NAV: Entry[] = [
-  { label: 'My Tasks', href: '/tasks', icon: 'tasks', onTabBar: true },
-  { label: 'Projects', href: '/projects', icon: 'folder', onTabBar: true },
-  { label: 'Accounts', href: '/accounts', icon: 'phone', onTabBar: true },
-  { label: 'Meetings', href: '/meetings', icon: 'calendar', onTabBar: true },
-  { label: 'Reports', href: '/reports', icon: 'flag' },
-  { label: 'Search', href: '/search', icon: 'search' },
-  { label: 'Admin', href: '/admin', icon: 'edit', bottom: true },
+// Quotation is left out: the builder is desktop-only (flows doc §C). Order and
+// Document are filed from their project or account until their dialogs land.
+const CREATE: CreateItem[] = [
+  { label: 'Project', href: '/projects/new', icon: 'folder' },
+  { label: 'Task', href: '/tasks/new', icon: 'tasks' },
+  { label: 'Meeting', href: '/meetings/new', icon: 'calendar' },
 ]
 
 function isActive(pathname: string, href: string) {
-  if (href === '/') return pathname === '/'
   return pathname === href || pathname.startsWith(href + '/')
 }
 
@@ -45,51 +42,61 @@ function initialsOf(name: string) {
 
 type AppShellProps = {
   user: { name: string }
-  signOut: ReactNode
+  isManager: boolean
+  /** Open tasks assigned to me that are past due. */
+  lateCount: number
   children: ReactNode
 }
 
-export function AppShell({ user, signOut, children }: AppShellProps) {
+export function AppShell({ user, isManager, lateCount, children }: AppShellProps) {
   const pathname = usePathname() ?? ''
+  const router = useRouter()
 
-  const railItems: NavItem[] = NAV.map((e) => ({
-    label: e.label,
-    href: e.href,
-    icon: e.icon,
-    active: isActive(pathname, e.href),
-    bottom: e.bottom,
+  const items: NavItem[] = SECTIONS.map((s) => ({
+    ...s,
+    active: isActive(pathname, s.href),
+    count: s.href === '/tasks' && lateCount > 0 ? lateCount : undefined,
   }))
-
-  const tabBarItems: TabBarItem[] = NAV.filter((e) => e.onTabBar).map((e) => ({
-    label: e.label,
-    href: e.href,
-    icon: e.icon,
-    active: isActive(pathname, e.href),
-  }))
-
-  const current = NAV.find((e) => isActive(pathname, e.href))
-  const mobileTitle = current?.label ?? 'VCS CRM'
+  const admin: NavItem | null = isManager ? { ...ADMIN, active: isActive(pathname, ADMIN.href) } : null
+  const navUser = { name: user.name, initials: initialsOf(user.name) }
+  const signOut = async () => {
+    await authSignOut()
+    router.push('/sign-in')
+    router.refresh()
+  }
+  const rail = {
+    items,
+    admin,
+    create: CREATE,
+    searchHref: SEARCH,
+    searchActive: isActive(pathname, SEARCH),
+    user: navUser,
+    onSignOut: signOut,
+  }
+  const title =
+    [...items, ...(admin ? [admin] : [])].find((i) => i.active)?.label ??
+    (isActive(pathname, SEARCH) ? 'Search' : 'VCS CRM')
 
   return (
     <div className="vcs-root vcs-shell">
       <aside className="vcs-shell__rail">
-        <NavRail
-          items={railItems}
-          brandName="VCS"
-          user={{ name: user.name, initials: initialsOf(user.name) }}
-        />
-        <div className="vcs-shell__rail-foot">{signOut}</div>
+        <NavRail {...rail} />
       </aside>
-
-      <header className="vcs-shell__mhead">
-        <MobileHeader title={mobileTitle} onNew={false} />
-      </header>
-
+      <aside className="vcs-shell__crail">
+        <CompactRail {...rail} />
+      </aside>
+      <div className="vcs-shell__mhead">
+        <MobileHeader title={title} searchHref={SEARCH} create={CREATE} />
+      </div>
       <main className="vcs-shell__main">{children}</main>
-
-      <nav className="vcs-shell__tabbar">
-        <MobileTabBar items={tabBarItems} />
-      </nav>
+      <div className="vcs-shell__tabbar">
+        <MobileTabBar
+          items={items.slice(0, 4)}
+          more={[items[4], ...(admin ? [admin] : [])]}
+          user={navUser}
+          onSignOut={signOut}
+        />
+      </div>
     </div>
   )
 }

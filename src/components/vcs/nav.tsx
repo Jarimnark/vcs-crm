@@ -1,139 +1,289 @@
 'use client'
 
-// Navigation shells — NavRail (desktop), MobileHeader + MobileTabBar (phone).
-import type { ReactNode } from 'react'
+// Navigation (design system 2.5): full rail (desktop ≥ 1024), compact 64 px
+// rail (tablet 600–1023), header + tab bar (phone < 600). The + New menu is a
+// popover on the rails and a bottom sheet on phone; the fifth tab, More,
+// opens a sheet with Reports, Admin and Sign out.
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
-import Image from 'next/image'
 import { Icon, type IconName } from './icon'
 import { CountBadge } from './primitives'
-
-/* ---------- NavRail (desktop) ---------- */
 
 export type NavItem = {
   label: string
   href: string
-  icon?: IconName
+  icon: IconName
   active?: boolean
+  /** Red count (late tasks). Nothing else carries a count (2.5). */
   count?: number
-  bottom?: boolean
 }
 
-type NavRailProps = {
-  items: NavItem[]
-  brandName?: string
-  logo?: string
-  user?: { name: string; initials: string }
+export type CreateItem = { label: string; href: string; icon: IconName; hint?: string }
+
+export type NavUser = { name: string; initials: string }
+
+/* ---------- shared: close on Escape / outside click ---------- */
+
+function useDismiss(open: boolean, close: () => void, ref: React.RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close()
+    const onDown = (e: PointerEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) close()
+    }
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('pointerdown', onDown)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('pointerdown', onDown)
+    }
+  }, [open, close, ref])
 }
 
-function RailItem(it: NavItem) {
+function MenuItems({ items, onPick }: { items: CreateItem[]; onPick: () => void }) {
   return (
-    <Link key={it.href} className="vcs-rail__item" href={it.href} aria-current={it.active ? 'page' : undefined}>
-      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-        <Icon name={it.icon ?? 'tasks'} size={18} />
-        {it.label}
-      </span>
-      {it.count ? <CountBadge tone="onDark">{it.count}</CountBadge> : null}
-    </Link>
+    <>
+      {items.map((it) => (
+        <Link key={it.href} className="vcs-menu__item" role="menuitem" href={it.href} onClick={onPick}>
+          <Icon name={it.icon} size={20} />
+          <span>
+            {it.label}
+            {it.hint ? <small>{it.hint}</small> : null}
+          </span>
+        </Link>
+      ))}
+    </>
   )
 }
 
-export function NavRail({ items, brandName = 'Customer', logo, user }: NavRailProps) {
-  const top = items.filter((i) => !i.bottom)
-  const bottom = items.filter((i) => i.bottom)
+/** + New: popover menu anchored to its trigger (rails). */
+function NewMenu({ items, compact }: { items: CreateItem[]; compact?: boolean }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useDismiss(open, () => setOpen(false), ref)
+  return (
+    <div className="vcs-anchor" ref={ref} style={compact ? undefined : { width: '100%' }}>
+      {compact ? (
+        <button
+          type="button"
+          className="vcs-rail__item"
+          aria-label="New"
+          aria-haspopup="menu"
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+          style={{ background: 'var(--brand-blue)', color: '#fff' }}
+        >
+          <Icon name="plus" size={22} />
+          <span className="vcs-tip vcs-tip--right">New</span>
+        </button>
+      ) : (
+        <button
+          type="button"
+          className="vcs-btn vcs-btn--primary vcs-rail__new"
+          aria-haspopup="menu"
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+        >
+          <Icon name="plus" size={16} />
+          New
+        </button>
+      )}
+      <div className={`vcs-menu${open ? ' is-open' : ''}`} role="menu" aria-label="Create new">
+        <MenuItems items={items} onPick={() => setOpen(false)} />
+      </div>
+    </div>
+  )
+}
+
+/** Bottom sheet menu (phone). */
+function SheetMenu({
+  open,
+  onClose,
+  title,
+  children,
+}: {
+  open: boolean
+  onClose: () => void
+  title: string
+  children: ReactNode
+}) {
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open, onClose])
+  if (!open) return null
+  return (
+    <div className="vcs-msheet">
+      <button type="button" className="vcs-msheet__scrim" aria-label="Close" onClick={onClose} />
+      <div className="vcs-sheet" role="menu" aria-label={title}>
+        <div className="vcs-sheet__grab" />
+        <div className="vcs-sheet__title">{title}</div>
+        {children}
+      </div>
+    </div>
+  )
+}
+
+/* ---------- Full rail (desktop) ---------- */
+
+type RailProps = {
+  items: NavItem[]
+  admin?: NavItem | null
+  create: CreateItem[]
+  searchHref: string
+  searchActive?: boolean
+  user: NavUser
+  onSignOut: () => void
+  brandName?: string
+}
+
+export function NavRail({ items, admin, create, searchHref, searchActive, user, onSignOut, brandName = 'VCS' }: RailProps) {
   return (
     <nav className="vcs-rail" aria-label="Main">
       <Link className="vcs-brand" href="/" aria-label={`${brandName} CRM home`}>
         <span className="vcs-brand__logo">
-          {logo ? (
-            <Image src={logo} alt="" width={120} height={32} />
-          ) : (
-            <span className="vcs-brand__ph">{brandName} logo</span>
-          )}
+          <span className="vcs-brand__ph">{brandName} logo</span>
         </span>
         <span aria-hidden="true">CRM</span>
       </Link>
-      {top.map((it) => (
-        <RailItem key={it.href} {...it} />
+      <NewMenu items={create} />
+      <Link className="vcs-rail__item" href={searchHref} aria-current={searchActive ? 'page' : undefined}>
+        <Icon name="search" size={20} />
+        Search
+      </Link>
+      <span style={{ height: 8 }} />
+      {items.map((it) => (
+        <Link
+          key={it.href}
+          className="vcs-rail__item"
+          href={it.href}
+          aria-current={it.active ? 'page' : undefined}
+          aria-label={it.count ? `${it.label}, ${it.count} late` : undefined}
+        >
+          <Icon name={it.icon} size={20} />
+          {it.label}
+          {it.count ? <CountBadge tone="red">{it.count}</CountBadge> : null}
+        </Link>
       ))}
       <span className="vcs-rail__spacer" />
-      {bottom.map((it) => (
-        <RailItem key={it.href} {...it} />
-      ))}
-      {user ? (
-        <div className="vcs-rail__user">
-          <span className="vcs-avatar" aria-hidden="true">
-            {user.initials}
-          </span>
-          {user.name}
-        </div>
+      {admin ? (
+        <Link className="vcs-rail__item" href={admin.href} aria-current={admin.active ? 'page' : undefined}>
+          <Icon name={admin.icon} size={20} />
+          {admin.label}
+        </Link>
       ) : null}
+      <div className="vcs-rail__user">
+        <span className="vcs-avatar" aria-hidden="true">
+          {user.initials}
+        </span>
+        <div>
+          <b>{user.name}</b>
+          <button type="button" onClick={onSignOut}>
+            Sign out
+          </button>
+        </div>
+      </div>
     </nav>
   )
 }
 
-/* ---------- MobileHeader ---------- */
+/* ---------- Compact rail (tablet) ---------- */
 
-type MobileHeaderProps = {
-  title: string
-  backHref?: string
-  onBack?: () => void
-  onMenu?: () => void
-  /** Pass a handler to wire the "+" button, or `false` to hide it entirely. */
-  onNew?: (() => void) | false
-  action?: ReactNode
+export function CompactRail({ items, admin, create, searchHref, searchActive, onSignOut, brandName = 'VCS' }: RailProps) {
+  const tipped = (it: NavItem) => (
+    <Link
+      key={it.href}
+      className="vcs-rail__item"
+      href={it.href}
+      aria-label={it.count ? `${it.label}, ${it.count} late` : it.label}
+      aria-current={it.active ? 'page' : undefined}
+    >
+      <Icon name={it.icon} size={22} />
+      {it.count ? (
+        <span className="vcs-rail__dot" aria-hidden="true">
+          {it.count > 99 ? '99+' : it.count}
+        </span>
+      ) : null}
+      <span className="vcs-tip vcs-tip--right">{it.label}</span>
+    </Link>
+  )
+  return (
+    <nav className="vcs-rail vcs-rail--compact" aria-label="Main">
+      <Link className="vcs-brand" href="/" aria-label={`${brandName} CRM home`}>
+        <span className="vcs-brand__mark">{brandName}</span>
+      </Link>
+      <NewMenu items={create} compact />
+      {tipped({ label: 'Search', href: searchHref, icon: 'search', active: searchActive })}
+      <span style={{ height: 8 }} />
+      {items.map(tipped)}
+      <span className="vcs-rail__spacer" />
+      {admin ? tipped(admin) : null}
+      <button type="button" className="vcs-rail__item" aria-label="Sign out" onClick={onSignOut}>
+        <Icon name="logout" size={22} />
+        <span className="vcs-tip vcs-tip--right">Sign out</span>
+      </button>
+    </nav>
+  )
 }
 
-export function MobileHeader(p: MobileHeaderProps) {
-  const leftButton = p.backHref ? (
-    <a className="vcs-iconbtn" href={p.backHref} aria-label="Back">
-      <Icon name="back" size={22} />
-    </a>
-  ) : p.onBack ? (
-    <button type="button" className="vcs-iconbtn" onClick={p.onBack} aria-label="Back">
-      <Icon name="back" size={22} />
-    </button>
-  ) : (
-    <button type="button" className="vcs-iconbtn" onClick={p.onMenu} aria-label="Menu">
-      <Icon name="menu" size={22} />
-    </button>
-  )
-  const rightButton = p.action
-    ? p.action
-    : p.onNew !== false
-      ? (
-          <button type="button" className="vcs-iconbtn" onClick={p.onNew} aria-label="Create new">
-            <Icon name="plus" size={22} />
-          </button>
-        )
-      : null
+/* ---------- Phone header ---------- */
+
+export function MobileHeader({ title, searchHref, create }: { title: string; searchHref: string; create: CreateItem[] }) {
+  const [open, setOpen] = useState(false)
   return (
     <header className="vcs-mhead">
-      {leftButton}
-      <h1 className="vcs-mhead__title" style={{ margin: 0 }}>
-        {p.title}
-      </h1>
-      {rightButton}
+      <h1 className="vcs-mhead__title">{title}</h1>
+      <Link className="vcs-iconbtn vcs-iconbtn--dark" href={searchHref} aria-label="Search">
+        <Icon name="search" size={22} />
+      </Link>
+      <button
+        type="button"
+        className={`vcs-iconbtn vcs-iconbtn--dark${open ? ' is-active' : ''}`}
+        aria-label="Create new"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen(true)}
+      >
+        <Icon name="plus" size={22} />
+      </button>
+      <SheetMenu open={open} onClose={() => setOpen(false)} title="Create new">
+        <MenuItems items={create} onPick={() => setOpen(false)} />
+      </SheetMenu>
     </header>
   )
 }
 
-/* ---------- MobileTabBar ---------- */
+/* ---------- Phone tab bar ---------- */
 
-export type TabBarItem = { label: string; href?: string; icon?: IconName; active?: boolean; count?: number; onClick?: () => void }
-
-export function MobileTabBar({ items }: { items: TabBarItem[] }) {
+export function MobileTabBar({
+  items,
+  more,
+  user,
+  onSignOut,
+}: {
+  /** The first four sections; More is added here. */
+  items: NavItem[]
+  /** Behind More: Reports, Admin (managers). */
+  more: NavItem[]
+  user: NavUser
+  onSignOut: () => void
+}) {
+  const [open, setOpen] = useState(false)
+  const moreActive = more.some((m) => m.active)
   return (
-    <nav className="vcs-tabbar" aria-label="Main">
-      {items.map((it, i) =>
-        it.href ? (
+    <>
+      <nav className="vcs-tabbar" aria-label="Main">
+        {items.map((it) => (
           <Link
-            key={i}
+            key={it.href}
             className="vcs-tab"
             href={it.href}
-            onClick={it.onClick}
             aria-current={it.active ? 'page' : undefined}
+            aria-label={it.count ? `${it.label}, ${it.count} late` : undefined}
           >
-            <Icon name={it.icon ?? 'tasks'} size={22} />
+            <Icon name={it.icon} size={22} />
             {it.label}
             {it.count ? (
               <span className="vcs-tab__badge">
@@ -141,24 +291,38 @@ export function MobileTabBar({ items }: { items: TabBarItem[] }) {
               </span>
             ) : null}
           </Link>
-        ) : (
-          <button
-            key={i}
-            type="button"
-            className="vcs-tab"
-            onClick={it.onClick}
-            aria-current={it.active ? 'page' : undefined}
-          >
-            <Icon name={it.icon ?? 'tasks'} size={22} />
-            {it.label}
-            {it.count ? (
-              <span className="vcs-tab__badge">
-                <CountBadge tone="red">{it.count}</CountBadge>
-              </span>
-            ) : null}
-          </button>
-        ),
-      )}
-    </nav>
+        ))}
+        <button
+          type="button"
+          className="vcs-tab"
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-current={moreActive ? 'page' : undefined}
+          onClick={() => setOpen(true)}
+        >
+          <Icon name="menu" size={22} />
+          More
+        </button>
+      </nav>
+      <SheetMenu open={open} onClose={() => setOpen(false)} title="More">
+        {more.map((m) => (
+          <Link key={m.href} className="vcs-menu__item" role="menuitem" href={m.href} onClick={() => setOpen(false)}>
+            <Icon name={m.icon} size={20} />
+            <span>
+              {m.label}
+              {m.icon === 'sliders' ? <small>Managers only</small> : null}
+            </span>
+          </Link>
+        ))}
+        <div className="vcs-menu__sep" />
+        <button type="button" className="vcs-menu__item" role="menuitem" onClick={onSignOut}>
+          <Icon name="logout" size={20} />
+          <span>
+            Sign out
+            <small>Signed in as {user.name}</small>
+          </span>
+        </button>
+      </SheetMenu>
+    </>
   )
 }

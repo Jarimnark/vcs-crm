@@ -4,6 +4,8 @@
 // and fails if any page had a console error or an HTTP 4xx/5xx status.
 //
 // Usage: `npm run smoke` (assumes `npm run dev` is already running).
+// With SMOKE_USER and SMOKE_PASS set it also signs in and visits the app's
+// own pages. Horizontal overflow (a page wider than the window) fails too.
 
 import { chromium, type ConsoleMessage, type Response } from '@playwright/test'
 import { mkdir, rm, writeFile } from 'node:fs/promises'
@@ -16,18 +18,32 @@ const OUT = path.resolve(process.cwd(), 'smoke-output')
 type Viewport = { name: string; width: number; height: number }
 const VIEWPORTS: Viewport[] = [
   { name: 'desktop', width: 1440, height: 900 },
+  { name: 'tablet', width: 768, height: 1024 }, // compact rail (600–1023)
   { name: 'phone', width: 390, height: 844 },
 ]
 
-// Add routes here as slices land. Each is public (no sign-in required) for now.
-const ROUTES: { path: string; label: string }[] = [
+// Public routes (no sign-in).
+const ROUTES: { path: string; label: string; auth?: boolean }[] = [
   { path: '/dev/showcase', label: 'dev-showcase' },
   { path: '/dev/shell', label: 'dev-shell' },
   { path: '/dev/forms', label: 'dev-forms' },
   { path: '/dev/forms?open=1', label: 'dev-forms-sheet' },
+  // Signed-in routes: only with SMOKE_USER / SMOKE_PASS.
+  { path: '/tasks', label: 'tasks', auth: true },
+  { path: '/projects', label: 'projects', auth: true },
+  { path: '/projects/1', label: 'project', auth: true },
+  { path: '/projects/1?tab=documents', label: 'project-documents', auth: true },
+  { path: '/meetings', label: 'meetings', auth: true },
+  { path: '/accounts', label: 'accounts', auth: true },
+  { path: '/accounts/2', label: 'account', auth: true },
+  { path: '/reports', label: 'reports', auth: true },
+  { path: '/search?q=qa', label: 'search', auth: true },
+  { path: '/admin', label: 'admin', auth: true },
 ]
+const USER = process.env.SMOKE_USER
+const PASS = process.env.SMOKE_PASS
 
-type Issue = { route: string; viewport: string; kind: 'console' | 'http'; detail: string }
+type Issue = { route: string; viewport: string; kind: 'console' | 'http' | 'overflow'; detail: string }
 
 async function main() {
   if (existsSync(OUT)) await rm(OUT, { recursive: true })
@@ -40,8 +56,15 @@ async function main() {
     for (const vp of VIEWPORTS) {
       const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height } })
       const page = await context.newPage()
+      if (USER && PASS) {
+        await page.goto(BASE + '/sign-in')
+        await page.getByRole('textbox', { name: 'Email' }).fill(USER)
+        await page.getByRole('textbox', { name: 'Password' }).fill(PASS)
+        await page.getByRole('button', { name: 'Sign in' }).click()
+        await page.waitForURL(/\/tasks/, { timeout: 20000 })
+      }
 
-      for (const r of ROUTES) {
+      for (const r of ROUTES.filter((x) => !x.auth || (USER && PASS))) {
         const url = BASE + r.path
 
         const consoleErrors: string[] = []
@@ -60,6 +83,13 @@ async function main() {
         const status = response?.status() ?? 0
         if (status >= 400) {
           issues.push({ route: r.path, viewport: vp.name, kind: 'http', detail: `HTTP ${status}` })
+        }
+
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        )
+        if (overflow > 0) {
+          issues.push({ route: r.path, viewport: vp.name, kind: 'overflow', detail: `${overflow}px wider than the window` })
         }
 
         const file = path.join(OUT, `${r.label}.${vp.name}.png`)

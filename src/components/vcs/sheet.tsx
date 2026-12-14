@@ -42,7 +42,9 @@ export function Sheet({ open, onClose, title, variant = 'sheet', children, foote
 
   if (!open) return null
   return (
-    <div className={cx('vcs-sheet', variant === 'dialog' && 'vcs-sheet--dialog')}>
+    // Legacy container (.vcs-osheet): the design's .vcs-sheet is the bottom
+    // panel itself (2.5). Replaced by Overlay in phase 6.
+    <div className={cx('vcs-osheet', variant === 'dialog' && 'vcs-sheet--dialog')}>
       <button type="button" className="vcs-sheet__scrim" onClick={onClose} aria-label="Close" />
       <div className="vcs-sheet__panel" role="dialog" aria-modal="true" aria-label={title}>
         <div className="vcs-sheet__head">

@@ -2,7 +2,7 @@ export { Icon, type IconName } from './icon'
 export { Button, Tag, CountBadge, Money, Progress, StatusBadge, type TagTone } from './primitives'
 export { SectionPanel, MoneyStat, Tabs, Timeline } from './layout'
 export { TaskRow, ListRow } from './rows'
-export { NavRail, MobileHeader, MobileTabBar, type NavItem, type TabBarItem } from './nav'
+export { NavRail, CompactRail, MobileHeader, MobileTabBar, type NavItem, type CreateItem, type NavUser } from './nav'
 export { SearchField } from './search'
 export { AppShell } from './app-shell'
 export {

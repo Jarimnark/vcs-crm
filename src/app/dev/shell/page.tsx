@@ -1,19 +1,12 @@
 // Unauthenticated preview of the AppShell so the smoke harness can screenshot
-// the desktop rail + mobile header/tab-bar without a real session.
+// the rails, phone header and tab bar without a real session.
 import { AppShell, MoneyStat, SectionPanel, TaskRow } from '@/components/vcs'
 
 export const dynamic = 'force-static'
 
 export default function DevShellPage() {
   return (
-    <AppShell
-      user={{ name: 'Jarim Krailuk' }}
-      signOut={
-        <button type="button" className="quiet" style={{ background: 'transparent', color: 'inherit', border: 0 }}>
-          Sign out
-        </button>
-      }
-    >
+    <AppShell user={{ name: 'Jarim Krailuk' }} isManager lateCount={3}>
       <PreviewContent />
     </AppShell>
   )
@@ -21,11 +14,11 @@ export default function DevShellPage() {
 
 function PreviewContent() {
   return (
-    <div style={{ display: 'grid', gap: 16, maxWidth: 1100 }}>
+    <div className="vcs-page">
       <header>
         <h1 style={{ font: 'var(--text-page-title)', margin: 0 }}>Project detail — preview</h1>
         <div style={{ font: 'var(--text-meta)', color: 'var(--ink-muted)' }}>
-          Shell preview. The desktop rail sits on the left ≥ 768px; the mobile header + tab bar replace it below.
+          Shell preview: full rail ≥ 1024 px, compact rail 600–1023 px, header + tab bar below 600 px.
         </div>
       </header>
 

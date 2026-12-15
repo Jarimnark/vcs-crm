@@ -1,22 +1,17 @@
-// My Tasks — sectioned layout (docs/07-api.md §3.1).
-// Default view: Late + Today + This week, plus the two supplementary strips
-// (Quotations awaiting client, Open projects gone quiet).
-// Full filter set (due/status/type/account/owner) is added in Slice 6.
+// My Tasks (design 3.4, 07-api §3.1). Desktop: tasks on the left (Late,
+// Today, This week), Quotations awaiting client and Projects gone quiet on the
+// right; below 1024 px they stack in that order. Phone: jump chips under
+// Mine / Everyone. Later and done tasks are one link at the end.
 
 import Link from 'next/link'
 import { requireSessionOrRedirect } from '@/lib/session'
 import { bangkokToday, getMyTasks, type MyTaskRow } from '@/lib/data/tasks'
+import { loadTaskFormOptions } from '@/lib/data/options'
 import { parseOwnerParam, resolveOwner } from '@/lib/data/scope'
 import { restoreListState } from '@/lib/list-state'
-import {
-  listAccountOptions,
-  listPersonOptions,
-  listPicklistOptions,
-  listProjectOptions,
-} from '@/lib/data/options'
-import { Button, ListRow, ListStateSaver, Money, SectionPanel, Tag } from '@/components/vcs'
-import { TaskCheckRow } from './task-check-form'
-import { NewTaskButton } from './new-task-sheet'
+import { ListRow, ListStateSaver, Money, ScopeSwitch, SectionPanel, Tag } from '@/components/vcs'
+import { TaskTickRow } from './task-check-form'
+import { NewTaskLauncher } from './new-task-launcher'
 import { formatDate } from '@/lib/format/date'
 
 export const dynamic = 'force-dynamic'
@@ -26,7 +21,7 @@ const COLLAPSE_AT = 3 // show N tasks per section, with "Show M more" when more 
 export default async function TasksPage({
   searchParams,
 }: {
-  searchParams: Promise<{ all?: string; owner?: string; clear?: string }>
+  searchParams: Promise<{ all?: string; owner?: string; clear?: string; new?: string }>
 }) {
   const session = await requireSessionOrRedirect()
   const sp = await searchParams
@@ -35,87 +30,52 @@ export default async function TasksPage({
   const owner = parseOwnerParam(sp.owner)
   const everyone = resolveOwner(session, owner) === null
 
-  const [result, accounts, projects, people, taskTypes] = await Promise.all([
-    getMyTasks(session, { owner }),
-    listAccountOptions(),
-    listProjectOptions(),
-    listPersonOptions(),
-    listPicklistOptions('task_type'),
-  ])
+  const [result, options] = await Promise.all([getMyTasks(session, { owner }), loadTaskFormOptions()])
   const today = bangkokToday()
-
   const dateLine = `${formatDate(today, 'weekday').split(' ')[0]} ${formatDate(today, 'long')}`
+  const jumps = [
+    { id: 's-late', label: 'Late', n: result.counts.late, tone: 'alert' },
+    { id: 's-today', label: 'Today', n: result.counts.today },
+    { id: 's-this-week', label: 'This week', n: result.counts.week },
+    { id: 's-waiting', label: 'Quotations', n: result.waitingQuotes.length },
+  ]
 
   return (
-    <div style={{ display: 'grid', gap: 16, maxWidth: 1200 }}>
+    <div className="vcs-page">
       <ListStateSaver list="tasks" />
-      <header
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          gap: 12,
-        }}
-      >
-        <div style={{ flex: '1 1 240px' }}>
-          <h1 style={{ margin: 0, font: 'var(--text-page-title)' }}>My Tasks</h1>
-          <div style={{ font: 'var(--text-meta)', color: 'var(--ink-muted)' }}>
-            {dateLine} ·{' '}
-            {/* Mine / Everyone — a default, not a permission (07-api §2). Scope switch in phase 6. */}
-            {everyone ? (
-              <>
-                Everyone · <Link href="/tasks?owner=me">Show mine</Link>
-              </>
-            ) : (
-              <>
-                Mine · <Link href="/tasks?owner=all">Show everyone</Link>
-              </>
-            )}
-          </div>
+      <header className="vcs-page__head">
+        <div style={{ flex: '1 1 240px', minWidth: 0 }}>
+          <h1 className="vcs-page__title vcs-page__title--main">My Tasks</h1>
+          <div style={{ font: 'var(--text-meta)', color: 'var(--ink-muted)' }}>{dateLine}</div>
         </div>
-        <Button variant="secondary" icon="calendar" href="/meetings/new">
-          Log meeting
-        </Button>
-        <NewTaskButton accounts={accounts} projects={projects} people={people} taskTypes={taskTypes} />
+        <NewTaskLauncher options={options} me={session.userId} openOnLoad={sp.new === '1'} />
       </header>
 
-      <TaskSection
-        owner={owner}
-        title="Late"
-        tone="alert"
-        rows={result.late}
-        expandAll={expandAll}
-        emptyLabel="Nothing late."
-        overdue
-      />
-      <TaskSection
-        owner={owner}
-        title="Today"
-        tone="warn"
-        rows={result.today}
-        expandAll={expandAll}
-        emptyLabel="Nothing due today."
-        dueTone="warn"
-      />
-      <TaskSection
-        owner={owner}
-        title="This week"
-        rows={result.week}
-        expandAll={expandAll}
-        emptyLabel="Nothing else this week."
-        aside="Earliest first"
-      />
+      <div className="vcs-toolbar">
+        <ScopeSwitch value={everyone ? 'all' : 'mine'} mineHref="/tasks?owner=me" allHref="/tasks?owner=all" />
+      </div>
+      <nav className="vcs-jumps" aria-label="Jump to section">
+        {jumps.map((j) => (
+          <a key={j.id} className="vcs-chip" href={`#${j.id}`}>
+            {j.label}{' '}
+            <span className={`vcs-count ${j.tone === 'alert' && j.n ? 'vcs-count--red' : 'vcs-count--blue'}`}>{j.n}</span>
+          </a>
+        ))}
+      </nav>
 
-      <div
-        style={{
-          display: 'grid',
-          gap: 16,
-          gridTemplateColumns: 'repeat(auto-fit, minmax(min(360px, 100%), 1fr))',
-          alignItems: 'start',
-        }}
-      >
-        <WaitingQuotesPanel rows={result.waitingQuotes} />
-        <GoneQuietPanel rows={result.goneQuiet} />
+      <div className="vcs-mytasks">
+        <div className="vcs-mytasks__tasks">
+          <TaskSection owner={owner} title="Late" tone="alert" rows={result.late} expandAll={expandAll} emptyLabel="Nothing late." overdue />
+          <TaskSection owner={owner} title="Today" tone="warn" rows={result.today} expandAll={expandAll} emptyLabel="Nothing due today." dueTone="warn" />
+          <TaskSection owner={owner} title="This week" rows={result.week} expandAll={expandAll} emptyLabel="Nothing else this week." aside="Earliest first" />
+          <Link className="vcs-more" href={`/tasks/list${owner ? `?owner=${encodeURIComponent(owner)}` : ''}`}>
+            Later and done tasks<span>{result.counts.later ? `${result.counts.later} later` : ''}</span>
+          </Link>
+        </div>
+        <div className="vcs-mytasks__side">
+          <WaitingQuotesPanel rows={result.waitingQuotes} />
+          <GoneQuietPanel rows={result.goneQuiet} />
+        </div>
       </div>
     </div>
   )
@@ -166,19 +126,7 @@ function TaskSection({
       {shown.length === 0 ? (
         <EmptyRow>{emptyLabel}</EmptyRow>
       ) : (
-        shown.map((t) => (
-          <TaskCheckRow
-            key={t.id}
-            id={t.id}
-            title={t.title}
-            context={t.context}
-            dueDate={t.dueDate}
-            dueLabel={t.dueLabel}
-            overdue={overdue}
-            dueTone={dueTone}
-            isReorder={t.isReorder}
-          />
-        ))
+        shown.map((t) => <TaskTickRow key={t.id} row={t} overdue={overdue} dueTone={dueTone} />)
       )}
     </SectionPanel>
   )

@@ -3,7 +3,7 @@
 // external attendees. Hours are reported per ACCOUNT and per user, never
 // per project.
 import 'server-only'
-import { and, count, desc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm'
+import { and, asc, desc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm'
 import { db, type Tx } from '@/lib/db'
 import {
   accounts,
@@ -18,6 +18,7 @@ import {
 } from '@/db/schema'
 import { likePattern, offsetFor, PAGE_SIZE, paged, type Paged } from '@/lib/list'
 import { DomainError } from '@/lib/action-result'
+import { todayIso } from '@/lib/format/date'
 import { canEditMeeting, editableBy, type Actor } from '@/lib/permissions'
 import { diffRow, writeAudit } from './audit'
 import { assertFresh, explainMiss, isUniqueViolation } from './guard'
@@ -109,9 +110,14 @@ async function attachRelations(rows: BaseRow[]): Promise<MeetingDto[]> {
   }))
 }
 
+export type MeetingWhen = 'upcoming' | 'past' | 'all'
+
 export interface MeetingFilters {
   q?: string
-  status?: MeetingStatus
+  /** upcoming (default: planned, today or later, soonest first) · past · all (07-api §3.6). */
+  when?: MeetingWhen
+  /** A status, or `stale` = Not updated (planned, date passed). */
+  status?: MeetingStatus | 'stale'
   accountId?: number
   /** me (salesperson default) · all (manager default) · a user id (07-api §3.6). */
   scope?: OwnerParam
@@ -120,19 +126,41 @@ export interface MeetingFilters {
   size?: number
 }
 
-export async function listMeetings(actor: Actor, f: MeetingFilters = {}): Promise<Paged<MeetingDto>> {
+export async function listMeetings(
+  actor: Actor,
+  f: MeetingFilters = {},
+): Promise<Paged<MeetingDto> & { counts: Record<MeetingWhen, number> }> {
   const page = f.page ?? 1
   const size = f.size ?? PAGE_SIZE
+  const when = f.when ?? 'upcoming'
+  const today = todayIso()
   const conditions: SQL[] = []
   const ownerId = resolveOwner(actor, f.scope)
   if (ownerId) conditions.push(eq(meetings.ownerUserId, ownerId))
   if (f.q) {
     const p = likePattern(f.q)
-    conditions.push(or(ilike(meetings.title, p), ilike(accounts.name, p))!)
+    conditions.push(
+      or(
+        ilike(meetings.title, p),
+        ilike(accounts.name, p),
+        sql`EXISTS (SELECT 1 FROM meeting_attendee ma LEFT JOIN person pe ON pe.id = ma.person_id
+              LEFT JOIN "user" u ON u.id = ma.user_id
+              WHERE ma.meeting_id = ${meetings.id} AND (pe.name ILIKE ${p} OR u.name ILIKE ${p}))`,
+      )!,
+    )
   }
-  if (f.status) conditions.push(eq(meetings.status, f.status))
+  if (f.status === 'stale') conditions.push(sql`${meetings.status} = 'planned' AND ${meetings.meetingDate} < ${today}`)
+  else if (f.status) conditions.push(eq(meetings.status, f.status))
   if (f.accountId) conditions.push(eq(meetings.accountId, f.accountId))
-  const where = conditions.length ? and(...conditions) : undefined
+  const upcoming = sql`(${meetings.status} = 'planned' AND ${meetings.meetingDate} >= ${today})`
+  const base = conditions.length ? and(...conditions) : undefined
+  const where = when === 'all' ? base : and(base, when === 'upcoming' ? upcoming : sql`NOT ${upcoming}`)
+  const order =
+    when === 'upcoming'
+      ? [asc(meetings.meetingDate), asc(meetings.startTime), asc(meetings.id)]
+      : when === 'past'
+        ? [desc(meetings.meetingDate), desc(meetings.id)]
+        : [sql`${upcoming} DESC`, sql`CASE WHEN ${upcoming} THEN ${meetings.meetingDate} END ASC`, desc(meetings.meetingDate), desc(meetings.id)]
 
   const rows = await db
     .select(baseSelect)
@@ -141,16 +169,20 @@ export async function listMeetings(actor: Actor, f: MeetingFilters = {}): Promis
     .leftJoin(users, eq(meetings.ownerUserId, users.id))
     .leftJoin(picklists, eq(meetings.visitTypeId, picklists.id))
     .where(where)
-    .orderBy(desc(meetings.meetingDate), desc(meetings.id))
+    .orderBy(...order)
     .limit(size)
     .offset(offsetFor(page, size))
-  const total = await db
-    .select({ n: count() })
+  const [c] = await db
+    .select({
+      upcoming: sql<number>`count(*) FILTER (WHERE ${upcoming})::int`,
+      past: sql<number>`count(*) FILTER (WHERE NOT ${upcoming})::int`,
+      all: sql<number>`count(*)::int`,
+    })
     .from(meetings)
     .leftJoin(accounts, eq(meetings.accountId, accounts.id))
-    .where(where)
+    .where(base)
   const withRelations = await attachRelations(rows)
-  return paged(withRelations, total[0].n, page, size)
+  return { ...paged(withRelations, c[when], page, size), counts: { upcoming: c.upcoming, past: c.past, all: c.all } }
 }
 
 export interface MeetingDetailDto extends MeetingDto {

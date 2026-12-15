@@ -1,41 +1,54 @@
 'use client'
 
-// Thin client wrapper that turns a TaskRow checkbox toggle into a Server
-// Action POST. The row renders dumb markup; this adds behavior.
+// A task row whose tick completes the task (assignee, creator or manager).
+// Optimistic: the row shows done at once; the toast offers Undo, which is
+// another action (reopenTask, 07-api §1.2), not a client rollback.
+import { useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
+import { TaskRow, useToast } from '@/components/vcs'
+import type { MyTaskRow } from '@/lib/data/tasks'
+import { completeTaskAction, reopenTaskAction } from './actions'
 
-import { useTransition } from 'react'
-import { TaskRow } from '@/components/vcs'
-import { completeTaskAction } from './actions'
+export function TaskTickRow({ row, overdue, dueTone }: { row: MyTaskRow; overdue?: boolean; dueTone?: 'alert' | 'warn' | 'neutral' }) {
+  const router = useRouter()
+  const toast = useToast()
+  const [done, setDone] = useState(row.status === 'done')
+  const [, start] = useTransition()
 
-type Props = {
-  id: number
-  title: string
-  context?: string
-  dueDate: string
-  dueLabel: string
-  overdue?: boolean
-  dueTone?: 'alert' | 'warn' | 'neutral'
-  isReorder?: boolean
-  done?: boolean
-}
-
-export function TaskCheckRow(p: Props) {
-  const [pending, start] = useTransition()
   return (
     <TaskRow
-      title={p.title}
-      context={p.context}
-      due={p.dueLabel}
-      overdue={p.overdue}
-      dueTone={p.dueTone}
-      reorder={p.isReorder}
-      done={p.done || pending}
-      href={`/tasks/${p.id}`}
+      title={row.title}
+      type={row.type}
+      context={row.context || undefined}
+      owner={row.ownerName}
+      due={row.dueLabel}
+      overdue={overdue}
+      dueTone={dueTone}
+      reorder={row.isReorder}
+      done={done}
+      canTick={row.canTick}
+      href={`/tasks/${row.id}`}
       onToggle={() => {
+        if (done) return
+        setDone(true)
         start(async () => {
           const fd = new FormData()
-          fd.set('taskId', String(p.id))
-          await completeTaskAction(fd)
+          fd.set('taskId', String(row.id))
+          const r = await completeTaskAction(fd)
+          if (!r.ok) {
+            setDone(false)
+            toast.show(r.error.message)
+            return
+          }
+          toast.show(r.toast ?? 'Done', {
+            onUndo: async () => {
+              setDone(false)
+              const u = await reopenTaskAction(row.id)
+              if (!u.ok) toast.show(u.error.message)
+              router.refresh()
+            },
+          })
+          router.refresh()
         })
       }}
     />

@@ -30,7 +30,7 @@ import {
   Tag,
   Timeline,
 } from '@/components/vcs'
-import { TaskCheckRow } from '../../tasks/task-check-form'
+import { TaskTickRow } from '../../tasks/task-check-form'
 import { QuotationSheetTrigger } from './quotation-sheet'
 import { createOrderAction, voidOrderAction } from './actions'
 import { listFileableTypes } from '@/lib/data/documents'
@@ -409,39 +409,13 @@ function TasksTab({ project: p }: { project: P }) {
   return (
     <div>
       {p.tasks.late.map((t) => (
-        <TaskCheckRow
-          key={t.id}
-          id={t.id}
-          title={t.title}
-          context={t.context}
-          dueDate={t.dueDate}
-          dueLabel={t.dueLabel}
-          overdue
-          isReorder={t.isReorder}
-        />
+        <TaskTickRow key={t.id} row={t} overdue />
       ))}
       {p.tasks.today.map((t) => (
-        <TaskCheckRow
-          key={t.id}
-          id={t.id}
-          title={t.title}
-          context={t.context}
-          dueDate={t.dueDate}
-          dueLabel={t.dueLabel}
-          dueTone="warn"
-          isReorder={t.isReorder}
-        />
+        <TaskTickRow key={t.id} row={t} dueTone="warn" />
       ))}
-      {p.tasks.week.map((t) => (
-        <TaskCheckRow
-          key={t.id}
-          id={t.id}
-          title={t.title}
-          context={t.context}
-          dueDate={t.dueDate}
-          dueLabel={t.dueLabel}
-          isReorder={t.isReorder}
-        />
+      {[...p.tasks.week, ...p.tasks.later].map((t) => (
+        <TaskTickRow key={t.id} row={t} />
       ))}
     </div>
   )

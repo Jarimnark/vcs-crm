@@ -6,7 +6,7 @@ import { useEffect, useRef } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { saveListStateAction } from '@/app/(app)/list-state-actions'
 
-const NOT_SAVED = new Set(['page', 'size', 'clear', 'all'])
+const NOT_SAVED = new Set(['page', 'size', 'clear', 'all', 'new', 'edit'])
 
 export function ListStateSaver({ list }: { list: 'tasks' | 'projects' | 'accounts' | 'meetings' | 'reports' }) {
   const sp = useSearchParams()

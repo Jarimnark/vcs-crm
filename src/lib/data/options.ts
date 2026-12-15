@@ -64,3 +64,41 @@ export async function listPicklistOptions(kind: PicklistKind): Promise<PicklistO
     .where(and(eq(picklists.kind, kind), eq(picklists.isActive, true)))
     .orderBy(asc(picklists.sortOrder), asc(picklists.label))
 }
+
+export interface TaskFormOptions {
+  accounts: AccountOption[]
+  projects: ProjectOption[]
+  people: PersonOption[]
+  users: UserOption[]
+  types: PicklistOption[]
+}
+
+/** Everything the task dialog offers, in one round trip. */
+export async function loadTaskFormOptions(): Promise<TaskFormOptions> {
+  const [accounts, projects, people, users, types] = await Promise.all([
+    listAccountOptions(),
+    listProjectOptions(),
+    listPersonOptions(),
+    listUserOptions(),
+    listPicklistOptions('task_type'),
+  ])
+  return { accounts, projects, people, users, types }
+}
+
+export interface MeetingFormOptions {
+  accounts: AccountOption[]
+  projects: ProjectOption[]
+  people: PersonOption[]
+  visitTypes: PicklistOption[]
+}
+
+/** Everything the Log meeting dialog offers. */
+export async function loadMeetingFormOptions(): Promise<MeetingFormOptions> {
+  const [accounts, projects, people, visitTypes] = await Promise.all([
+    listAccountOptions(),
+    listProjectOptions(),
+    listPersonOptions(),
+    listPicklistOptions('visit_type'),
+  ])
+  return { accounts, projects, people, visitTypes }
+}

@@ -195,7 +195,7 @@ describe('meetings: owner', () => {
       createMeeting(REP, { ...input, clientRequestId }),
     ])
     expect(a).toBe(b)
-    expect((await listMeetings(REP)).total).toBe(1)
+    expect((await listMeetings(REP, { when: 'all' })).total).toBe(1)
   })
 })
 

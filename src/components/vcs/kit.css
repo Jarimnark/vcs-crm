@@ -52,3 +52,29 @@
 @media (max-width: 599px) {
   .vcs-cal { left: 0; right: auto; }
 }
+
+/* ---------- Main page frame on phone: the header carries the title (2.5) ---------- */
+@media (max-width: 599px) {
+  .vcs-page__title--main { display: none; }
+}
+
+/* ---------- My Tasks (3.4): two columns from 1024 px; jump chips on phone ---------- */
+.vcs-mytasks { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+.vcs-mytasks__tasks, .vcs-mytasks__side { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+@media (min-width: 1024px) {
+  .vcs-mytasks { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+}
+.vcs-jumps { display: none; }
+@media (max-width: 599px) {
+  .vcs-jumps { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin-top: -4px; }
+  .vcs-jumps .vcs-chip { flex: none; text-decoration: none; }
+}
+html { scroll-padding-top: calc(var(--header-height) + 8px); }
+
+/* ---------- Table from 600 px, rows on a phone (3.1) ---------- */
+.vcs-only-phone { display: none; }
+@media (max-width: 599px) {
+  .vcs-only-wide { display: none; }
+  .vcs-only-phone { display: block; }
+}
+.vcs-table__sub { display: block; font: var(--text-meta); color: var(--ink-muted); }

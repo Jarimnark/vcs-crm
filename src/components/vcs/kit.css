@@ -78,3 +78,68 @@ html { scroll-padding-top: calc(var(--header-height) + 8px); }
   .vcs-only-phone { display: block; }
 }
 .vcs-table__sub { display: block; font: var(--text-meta); color: var(--ink-muted); }
+
+/* ---------- Record page (3.2) ---------- */
+.vcs-rec__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; }
+.vcs-rec__titles { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1 1 320px; }
+.vcs-rec__tline { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.vcs-rec__tline .vcs-page__title { flex: 0 1 auto; }
+.vcs-rec__ident { font: var(--text-body); color: var(--ink-muted); }
+.vcs-rec__acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.vcs-rec__qa { display: none; }
+/* Figures: four across on desktop, two by two below 1024 px. */
+.vcs-rec .vcs-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1023px) {
+  .vcs-rec .vcs-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* Details and Contacts side by side; Contacts takes Details' height and scrolls inside. */
+.vcs-rec__info { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); align-items: stretch; }
+.vcs-rec__info > .vcs-panel { margin: 0; }
+.vcs-rec__contacts { height: 0; min-height: 100%; display: flex; flex-direction: column; }
+.vcs-rec__contacts .vcs-panel__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.vcs-rec__tabs { overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--border); }
+.vcs-rec__tabs .vcs-tabs { border-bottom: 0; }
+.vcs-rec__stack { display: flex; flex-direction: column; gap: var(--space-4); }
+.vcs-rec__stack > .vcs-panel { margin: 0; }
+.vcs-rec .vcs-ladder { max-width: none; }
+.vcs-rec__asides { display: inline-flex; align-items: center; gap: var(--space-4); }
+.vcs-rec__tabhead { display: flex; justify-content: flex-end; padding: 10px 16px; border-bottom: 1px solid var(--divider); }
+@media (max-width: 599px) {
+  .vcs-rec__info { grid-template-columns: minmax(0, 1fr); }
+  .vcs-rec__contacts { height: auto; min-height: 0; }
+  .vcs-rec__contacts .vcs-panel__body { max-height: 236px; }
+  .vcs-rec__qa { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .vcs-rec__qa .vcs-btn { width: 100%; height: 48px; }
+  /* An odd last figure spans the row; a hidden Margin after it does not count. */
+  .vcs-rec .vcs-stat:nth-child(odd):is(:last-child, :has(+ .vcs-only-wide:last-child)) { grid-column: 1 / -1; }
+}
+
+/* "+ Add task", "+ Upload", "+ Log PO": the add link in a panel or tab header (3.2). */
+.vcs-add { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 2px; font: var(--text-meta); font-weight: 600; color: var(--brand-blue); }
+.vcs-add:hover { text-decoration: underline; text-underline-offset: 3px; }
+.vcs-add:focus-visible { outline: 2px solid var(--brand-blue); outline-offset: 2px; }
+
+/* ---------- List tables at tablet: at most four columns (3.1) ---------- */
+.vcs-tab-sub { display: none; }
+@media (max-width: 1023px) {
+  .vcs-col-desk { display: none; }
+  .vcs-tab-sub { display: block; font: var(--text-meta); color: var(--ink-muted); }
+}
+/* Header pinned while rows scroll; the box is at most one window tall (3.1). */
+.vcs-table__wrap--pin { max-height: calc(100dvh - 160px); overflow: auto; }
+.vcs-table__wrap--pin thead th { position: sticky; top: 0; z-index: 1; background: var(--surface-card); }
+
+/* Legacy globals (button { justify-self: start }, .vcs-contact { column })
+   must not shrink the ladder steps or stack a compact contact row. */
+.vcs-ladder__steps > .vcs-ladder__s { justify-self: stretch; padding: 0; }
+.vcs-contact.vcs-contact--compact { flex-direction: row; gap: 12px; }
+/* A wrapping segmented choice goes two by two on a phone rather than clip its labels. */
+@media (max-width: 599px) {
+  .vcs-seg.vcs-seg--wrap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vcs-seg.vcs-seg--wrap > .vcs-seg__opt { justify-self: stretch; }
+}
+
+/* Rows (2.4): the title's stretched layer makes a linked row clickable, but
+   it must not exist on rows without a link, and buttons in the row sit above it. */
+span.vcs-row__title::after { content: none; }
+.vcs-row__side :is(button, a, input, select) { position: relative; z-index: 1; }

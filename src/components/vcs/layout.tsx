@@ -15,18 +15,19 @@ type SectionPanelProps = {
   id?: string
   title: string
   count?: number | string
-  aside?: string
+  aside?: ReactNode
   tone?: 'alert' | 'warn'
   footer?: ReactNode
   children?: ReactNode
+  className?: string
 }
 
-export function SectionPanel({ id, title, count, aside, tone, footer, children }: SectionPanelProps) {
+export function SectionPanel({ id, title, count, aside, tone, footer, children, className }: SectionPanelProps) {
   const headId = id ? id + '-head' : undefined
   const alert = tone === 'alert'
   const warn = tone === 'warn'
   return (
-    <section className={cx('vcs-panel', alert && 'vcs-panel--alert', warn && 'vcs-panel--warn')} aria-labelledby={headId}>
+    <section className={cx('vcs-panel', alert && 'vcs-panel--alert', warn && 'vcs-panel--warn', className)} aria-labelledby={headId}>
       <div className="vcs-panel__head" id={headId}>
         <span>{title}</span>
         {count != null ? (

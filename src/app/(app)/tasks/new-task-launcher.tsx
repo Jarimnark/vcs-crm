@@ -16,6 +16,7 @@ export function NewTaskLauncher({
   link,
   label = 'New task',
   variant = 'primary',
+  look = 'button',
 }: {
   options: TaskFormOptions
   me: string
@@ -24,6 +25,8 @@ export function NewTaskLauncher({
   link?: { projectId?: number | null; accountId?: number | null }
   label?: string
   variant?: 'primary' | 'secondary'
+  /** `add`: the "+ Add task" link in a panel header (design 3.2). */
+  look?: 'button' | 'add'
 }) {
   const router = useRouter()
   const [open, setOpen] = useState(Boolean(openOnLoad))
@@ -40,16 +43,29 @@ export function NewTaskLauncher({
   }
   return (
     <>
-      <Button
-        icon="plus"
-        variant={variant}
-        onClick={() => {
-          setSeq((n) => n + 1)
-          setOpen(true)
-        }}
-      >
-        {label}
-      </Button>
+      {look === 'add' ? (
+        <button
+          type="button"
+          className="vcs-add"
+          onClick={() => {
+            setSeq((n) => n + 1)
+            setOpen(true)
+          }}
+        >
+          + {label}
+        </button>
+      ) : (
+        <Button
+          icon="plus"
+          variant={variant}
+          onClick={() => {
+            setSeq((n) => n + 1)
+            setOpen(true)
+          }}
+        >
+          {label}
+        </Button>
+      )}
       {open ? (
         <TaskDialog
           key={seq}

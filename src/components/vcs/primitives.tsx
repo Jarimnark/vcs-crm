@@ -113,10 +113,11 @@ export function Money({ amount, currency = 'THB', whole, inline, basis }: MoneyP
 
 /* ---------- Progress ---------- */
 
-export function Progress({ value, label }: { value: number; label?: string }) {
+/** `frozen`: a lost project's progress, kept as where it was lost (2.4). */
+export function Progress({ value, label, frozen }: { value: number; label?: string; frozen?: boolean }) {
   const v = Math.max(0, Math.min(100, Number(value) || 0))
   return (
-    <span className="vcs-progress">
+    <span className={cx('vcs-progress', frozen && 'vcs-progress--frozen')}>
       <span className="vcs-progress__bar" aria-hidden="true">
         <span className="vcs-progress__fill" style={{ width: v + '%' }} />
       </span>

@@ -119,6 +119,8 @@ export interface MeetingFilters {
   /** A status, or `stale` = Not updated (planned, date passed). */
   status?: MeetingStatus | 'stale'
   accountId?: number
+  /** Meetings linked to this project (the project page's Meetings tab). */
+  projectId?: number
   /** me (salesperson default) · all (manager default) · a user id (07-api §3.6). */
   scope?: OwnerParam
   page?: number
@@ -152,6 +154,9 @@ export async function listMeetings(
   if (f.status === 'stale') conditions.push(sql`${meetings.status} = 'planned' AND ${meetings.meetingDate} < ${today}`)
   else if (f.status) conditions.push(eq(meetings.status, f.status))
   if (f.accountId) conditions.push(eq(meetings.accountId, f.accountId))
+  if (f.projectId) {
+    conditions.push(sql`EXISTS (SELECT 1 FROM meeting_project mp WHERE mp.meeting_id = ${meetings.id} AND mp.project_id = ${f.projectId})`)
+  }
   const upcoming = sql`(${meetings.status} = 'planned' AND ${meetings.meetingDate} >= ${today})`
   const base = conditions.length ? and(...conditions) : undefined
   const where = when === 'all' ? base : and(base, when === 'upcoming' ? upcoming : sql`NOT ${upcoming}`)

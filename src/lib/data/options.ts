@@ -102,3 +102,21 @@ export async function loadMeetingFormOptions(): Promise<MeetingFormOptions> {
   ])
   return { accounts, projects, people, visitTypes }
 }
+
+export interface ProjectFormOptions {
+  accounts: AccountOption[]
+  people: PersonOption[]
+  users: UserOption[]
+  leadSources: PicklistOption[]
+}
+
+/** New / Edit project, Reassign (design 3.3). */
+export async function loadProjectFormOptions(): Promise<ProjectFormOptions> {
+  const [accounts, people, users, leadSources] = await Promise.all([
+    listAccountOptions(),
+    listPersonOptions(),
+    listUserOptions(),
+    listPicklistOptions('lead_source'),
+  ])
+  return { accounts, people, users, leadSources }
+}

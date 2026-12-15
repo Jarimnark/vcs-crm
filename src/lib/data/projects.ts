@@ -3,7 +3,7 @@
 // project_history, including backwards moves. Progress freezes on loss.
 // Progress displays as plain percentages — no labels (ADR-0046 B8).
 import 'server-only'
-import { and, asc, count, desc, eq, ilike, or, sql, type SQL } from 'drizzle-orm'
+import { and, asc, desc, eq, ilike, or, sql, type SQL } from 'drizzle-orm'
 import { db, type Tx } from '@/lib/db'
 import {
   accounts,
@@ -22,6 +22,7 @@ import {
 import { likePattern, offsetFor, PAGE_SIZE, paged, type Paged } from '@/lib/list'
 import { formatDue } from '@/lib/format/date'
 import { allocateProjectNumber } from '@/lib/projects/numbering'
+import { progressDefinition } from '@/lib/projects/labels'
 import { bangkokToday, bangkokWeekBounds, type MyTaskRow } from './tasks'
 import { DomainError } from '@/lib/action-result'
 import { todayIso } from '@/lib/format/date'
@@ -35,35 +36,7 @@ import { resolveOwner, type OwnerParam } from './scope'
 
 export { PROGRESS_STEPS }
 
-// The ladder definitions (user-story §2.2) — shown beside the stepper
-// (review round 1, supersedes the earlier "no labels" answer). 90/100 differ
-// by type (§2.3). 40/60/80 wording is inferred, not client-confirmed (B8).
-export function progressDefinition(step: number, type: ProjectType): string {
-  switch (step) {
-    case 10:
-      return 'Lead received'
-    case 20:
-      return 'Inquiry captured'
-    case 30:
-      return 'Spec review — supplier request sent'
-    case 40:
-      return 'Proposal / spec confirmed'
-    case 50:
-      return 'Quoted — quotation issued to client'
-    case 60:
-      return 'Client reviewing'
-    case 70:
-      return 'Negotiation'
-    case 80:
-      return 'Final terms agreed — PO pending'
-    case 90:
-      return type === 'consumable' ? 'Won — first order confirmed' : 'PO imminent'
-    case 100:
-      return type === 'consumable' ? 'Repeat ordering established' : 'PO received'
-    default:
-      return ''
-  }
-}
+export { progressDefinition }
 
 export interface ProjectDto {
   id: number
@@ -82,6 +55,7 @@ export interface ProjectDto {
   currency: string
   expectedCloseDate: string | null
   ownerUserId: string
+  ownerName: string
   followupIntervalDays: number | null
   followupPaused: boolean
   parentProjectId: number | null
@@ -104,6 +78,7 @@ const projectSelection = {
   currency: projects.currency,
   expectedCloseDate: projects.expectedCloseDate,
   ownerUserId: projects.ownerUserId,
+  ownerName: sql<string>`(SELECT u.name FROM "user" u WHERE u.id = ${projects.ownerUserId})`,
   followupIntervalDays: projects.followupIntervalDays,
   followupPaused: projects.followupPaused,
   parentProjectId: projects.parentProjectId,
@@ -119,7 +94,12 @@ export interface ProjectFilters {
   size?: number
 }
 
-export async function listProjects(actor: Actor, f: ProjectFilters = {}): Promise<Paged<ProjectDto>> {
+export type ProjectStatusCounts = Record<ProjectStatus | 'all', number>
+
+export async function listProjects(
+  actor: Actor,
+  f: ProjectFilters = {},
+): Promise<Paged<ProjectDto> & { counts: ProjectStatusCounts }> {
   const page = f.page ?? 1
   const size = f.size ?? PAGE_SIZE
   const conditions: SQL[] = []
@@ -136,8 +116,10 @@ export async function listProjects(actor: Actor, f: ProjectFilters = {}): Promis
       )!,
     )
   }
-  if (f.status) conditions.push(eq(projects.status, f.status))
   if (f.type) conditions.push(eq(projects.type, f.type))
+  // Counts per status (phone chips, 3.1) use every filter but status.
+  const base = conditions.length ? and(...conditions) : undefined
+  if (f.status) conditions.push(eq(projects.status, f.status))
   const where = conditions.length ? and(...conditions) : undefined
 
   const rows = await db
@@ -148,12 +130,17 @@ export async function listProjects(actor: Actor, f: ProjectFilters = {}): Promis
     .orderBy(desc(projects.updatedAt))
     .limit(size)
     .offset(offsetFor(page, size))
-  const total = await db
-    .select({ n: count() })
+  const [c] = await db
+    .select({
+      open: sql<number>`count(*) FILTER (WHERE ${projects.status} = 'open')::int`,
+      won: sql<number>`count(*) FILTER (WHERE ${projects.status} = 'won')::int`,
+      lost: sql<number>`count(*) FILTER (WHERE ${projects.status} = 'lost')::int`,
+      all: sql<number>`count(*)::int`,
+    })
     .from(projects)
     .innerJoin(accounts, eq(projects.accountId, accounts.id))
-    .where(where)
-  return paged(rows, total[0].n, page, size)
+    .where(base)
+  return { ...paged(rows, f.status ? c[f.status] : c.all, page, size), counts: c }
 }
 
 /** Unpaged list for reports. */
@@ -187,6 +174,8 @@ export interface NewProjectInput {
   currency?: string
   expectedCloseDate?: string | null
   parentProjectId?: number | null
+  /** A first contact typed in the New project dialog (design 3.3): added to the account and made the main contact. */
+  contact?: { name: string; phone?: string | null } | null
 }
 
 /**
@@ -212,6 +201,28 @@ export async function createProject(
       .limit(1)
     if (!account) throw new DomainError('VALIDATION', undefined, { accountId: 'Choose an account' })
 
+    let primaryPersonId = input.primaryPersonId ?? null
+    if (input.contact?.name.trim()) {
+      const [person] = await tx
+        .insert(people)
+        .values({
+          accountId,
+          name: input.contact.name.trim(),
+          phone: input.contact.phone?.trim() || null,
+          createdById: actor.userId,
+          updatedById: actor.userId,
+        })
+        .returning({ id: people.id })
+      await writeAudit(tx, {
+        table: 'person',
+        rowId: person.id,
+        action: 'insert',
+        by: actor.userId,
+        changes: { name: input.contact.name.trim(), account_id: accountId },
+      })
+      primaryPersonId = person.id
+    }
+
     const projectNo = await allocateProjectNumber(tx)
     const [row] = await tx
       .insert(projects)
@@ -221,7 +232,7 @@ export async function createProject(
         name: input.name,
         type: input.type,
         description: input.description ?? null,
-        primaryPersonId: input.primaryPersonId ?? null,
+        primaryPersonId,
         expectedAmount: input.expectedAmount ?? null,
         currency: input.currency ?? account.defaultCurrency,
         expectedCloseDate: input.expectedCloseDate ?? null,
@@ -274,8 +285,10 @@ async function history(
 
 const DETAIL_FIELDS = [
   'name',
+  'type',
   'description',
   'primaryPersonId',
+  'leadSourceId',
   'expectedAmount',
   'currency',
   'expectedCloseDate',
@@ -287,8 +300,10 @@ export async function updateProject(
   projectId: number,
   input: {
     name: string
+    type?: ProjectType
     description?: string | null
     primaryPersonId?: number | null
+    leadSourceId?: number | null
     expectedAmount?: string | null
     currency?: string
     expectedCloseDate?: string | null
@@ -300,8 +315,10 @@ export async function updateProject(
     assertFresh(before.updatedAt, input.expectedUpdatedAt)
     const next = {
       name: input.name,
+      type: input.type ?? before.type,
       description: input.description === undefined ? before.description : input.description,
       primaryPersonId: input.primaryPersonId ?? null,
+      leadSourceId: input.leadSourceId === undefined ? before.leadSourceId : input.leadSourceId,
       expectedAmount: input.expectedAmount ?? null,
       currency: input.currency ?? before.currency,
       expectedCloseDate: input.expectedCloseDate ?? null,
@@ -510,6 +527,13 @@ export interface ProjectDetailDto {
   type: ProjectType
   progress: number
   progressLabel: string
+  /** Raw values for the Edit project and Mark as won dialogs. */
+  edit: {
+    primaryPersonId: number | null
+    leadSourceId: number | null
+    expectedAmount: string | null
+    wonAmount: string | null
+  }
   status: ProjectStatus
   account: { id: number; name: string; short: string }
   owner: { id: string; name: string }
@@ -581,6 +605,8 @@ export async function getProjectDetail(id: number, actor: Actor): Promise<Projec
       accountName: accounts.name,
       followupIntervalDays: projects.followupIntervalDays,
       followupPaused: projects.followupPaused,
+      primaryPersonId: projects.primaryPersonId,
+      leadSourceId: projects.leadSourceId,
       leadSourceLabel: picklists.label,
     })
     .from(projects)
@@ -757,6 +783,12 @@ export async function getProjectDetail(id: number, actor: Actor): Promise<Projec
     type: p.type,
     progress: p.progress,
     progressLabel: progressDefinition(p.progress, p.type),
+    edit: {
+      primaryPersonId: p.primaryPersonId,
+      leadSourceId: p.leadSourceId,
+      expectedAmount: p.expectedAmount,
+      wonAmount: p.wonAmount,
+    },
     status: p.status,
     account: { id: p.accountId, name: p.accountName, short: p.accountName },
     owner: { id: p.ownerUserId, name: p.ownerName },
@@ -777,7 +809,7 @@ export async function getProjectDetail(id: number, actor: Actor): Promise<Projec
         ? {
             intervalDays: p.followupIntervalDays,
             paused: p.followupPaused,
-            nextDue: null,
+            nextDue: taskRows.find((t) => t.isAutoGenerated)?.dueDate ?? null,
           }
         : undefined,
     money: {
@@ -815,6 +847,34 @@ export async function getProjectDetail(id: number, actor: Actor): Promise<Projec
     })),
     documents: await listDocuments(actor, { projectId: id }),
   }
+}
+
+/**
+ * The Margin figure on the project page (design 3.2): the current issued
+ * quotation's margin %, net of VAT. Kept OUT of ProjectDetailDto (the leak
+ * test guards it): only the project owner or a manager gets a value (R1),
+ * and the page shows it from 600 px only, never on a phone (principle 4).
+ */
+export async function getProjectMargin(
+  projectId: number,
+  actor: Actor,
+): Promise<{ pct: string; warn: boolean; warnPct: string; quotation: string } | null> {
+  const r = await db.execute<{ pct: string | null; warn: boolean; warn_pct: string; quotation: string; owner: string }>(sql`
+    SELECT CASE WHEN q.grand_total - q.vat_amount > 0 AND q.total_margin IS NOT NULL
+                THEN round(q.total_margin * 100 / (q.grand_total - q.vat_amount), 1)::text END AS pct,
+           coalesce(q.total_margin * 100 / nullif(q.grand_total - q.vat_amount, 0) < c.margin_warn_pct, false) AS warn,
+           round(c.margin_warn_pct, 0)::text AS warn_pct,
+           q.quotation_no || CASE WHEN q.revision > 1 THEN '-R' || q.revision ELSE '' END AS quotation,
+           pr.owner_user_id AS owner
+    FROM quotation q
+    JOIN project pr ON pr.id = q.project_id
+    CROSS JOIN company c
+    WHERE q.project_id = ${projectId} AND q.status = 'issued'
+    ORDER BY q.issued_at DESC
+    LIMIT 1`)
+  const row = r.rows[0]
+  if (!row?.pct || !canEditProject(actor, { ownerUserId: row.owner })) return null
+  return { pct: row.pct, warn: row.warn, warnPct: row.warn_pct, quotation: row.quotation }
 }
 
 // ---------------------------------------------------------------------------

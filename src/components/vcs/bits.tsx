@@ -48,13 +48,14 @@ export function Check({
 
 /* ---------- Stats (2.4) ---------- */
 
-export type StatItem = { label: string; value: ReactNode; basis?: ReactNode; tone?: 'muted' | 'warn' }
+/** `wideOnly`: shown from 600 px, never on a phone (Margin, principle 4). */
+export type StatItem = { label: string; value: ReactNode; basis?: ReactNode; tone?: 'muted' | 'warn'; wideOnly?: boolean }
 
 export function Stats({ items }: { items: StatItem[] }) {
   return (
     <div className="vcs-stats">
       {items.map((s) => (
-        <div key={s.label} className={cx('vcs-stat', s.tone && `is-${s.tone}`)}>
+        <div key={s.label} className={cx('vcs-stat', s.tone && `is-${s.tone}`, s.wideOnly && 'vcs-only-wide')}>
           <span className="vcs-stat__label">{s.label}</span>
           <span className="vcs-stat__v">{s.value}</span>
           {s.basis ? <span className="vcs-stat__basis">{s.basis}</span> : null}

@@ -1,63 +1,9 @@
-import { requireSessionOrRedirect } from '@/lib/session'
-import { listAccountOptions } from '@/lib/data/options'
-import { createProjectAction } from '../actions'
+// New project is a dialog over Projects (design 3.3); this address opens it,
+// keeping ?account= so the account page's "New project" comes pre-filled.
+import { redirect } from 'next/navigation'
 
-export const dynamic = 'force-dynamic'
-
-export default async function NewProjectPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ account?: string }>
-}) {
-  await requireSessionOrRedirect()
+export default async function NewProjectPage({ searchParams }: { searchParams: Promise<{ account?: string }> }) {
   const { account } = await searchParams
-  const accounts = await listAccountOptions()
-  const preselect = Number(account)
-
-  return (
-    <>
-      <h1>New project</h1>
-      <div className="card">
-        <form className="stack" action={createProjectAction}>
-          <label>
-            Account
-            <select name="accountId" defaultValue={Number.isInteger(preselect) ? preselect : ''}>
-              <option value="">— new account (type the name below) —</option>
-              {accounts.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            …or new account name (created inline — details can be added later)
-            <input name="newAccountName" maxLength={255} />
-          </label>
-          <label>
-            Project name
-            <input name="name" required maxLength={255} />
-          </label>
-          <label>
-            Type
-            <select name="type" defaultValue="consumable">
-              <option value="consumable">Consumable</option>
-              <option value="equipment">Equipment</option>
-              <option value="part">Part</option>
-              <option value="service">Service</option>
-            </select>
-          </label>
-          <label>
-            Expected amount (THB)
-            <input name="expectedAmount" inputMode="decimal" pattern="\d+(\.\d{1,2})?" />
-          </label>
-          <label>
-            Expected close date
-            <input name="expectedCloseDate" type="date" />
-          </label>
-          <button>Create project</button>
-        </form>
-      </div>
-    </>
-  )
+  const id = Number(account)
+  redirect(Number.isInteger(id) && id > 0 ? `/projects?new=1&account=${id}` : '/projects?new=1')
 }

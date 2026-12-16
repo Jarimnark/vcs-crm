@@ -173,3 +173,25 @@ span.vcs-row__title::after { content: none; }
 .vcs-rbar > span:last-child { position: relative; }
 .vcs-table tfoot td { border-top: 2px solid var(--border); background: var(--surface-card); }
 .vcs-table__wrap--pin tfoot td { position: sticky; bottom: 0; }
+
+/* ---------- Sign-in and change password (3.3): full-page card ---------- */
+.vcs-auth { min-height: 100dvh; display: grid; place-items: center; padding: var(--space-6, 24px) var(--space-4, 16px); background: var(--surface-page); }
+.vcs-auth__card { width: 100%; max-width: 400px; display: grid; gap: var(--space-4, 16px); padding: 28px 24px; background: var(--surface-card); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card, none); }
+.vcs-auth__brand { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--brand-navy); }
+.vcs-auth__brand .vcs-brand__mark { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 8px; background: var(--brand-navy); color: #fff; font-size: 13px; }
+.vcs-auth__title { margin: 0; font: var(--text-page-title); }
+.vcs-auth__lead { margin: 0; font: var(--text-meta); color: var(--ink-muted); }
+@media (max-width: 599px) {
+  .vcs-auth { place-items: start stretch; background: var(--surface-card); padding-top: 48px; }
+  .vcs-auth__card { border: 0; box-shadow: none; padding: 0; }
+}
+
+/* ---------- Admin picklist rows (3.3 inline row) ---------- */
+.vcs-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 52px; padding: 6px 12px 6px 16px; border-bottom: 1px solid var(--divider); }
+.vcs-pick:last-child { border-bottom: 0; }
+.vcs-pick__label { flex: 1 1 200px; font: var(--text-body); }
+.vcs-pick__acts { display: inline-flex; align-items: center; gap: 2px; }
+.vcs-pick__edit { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 1 1 100%; }
+.vcs-pick__edit .vcs-input { flex: 1 1 220px; }
+.vcs-pick__err { flex-basis: 100%; color: var(--signal-red, #b42318); font: var(--text-meta); }
+.vcs-rot-up { transform: rotate(-90deg); }

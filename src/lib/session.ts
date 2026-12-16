@@ -13,16 +13,19 @@ export interface AppSession {
   email: string
   role: string
   phoneMobile: string | null
+  /** A temporary password is in use: pages send the user to /change-password. */
+  mustChangePassword: boolean
 }
 
 function toAppSession(s: NonNullable<Awaited<ReturnType<typeof auth.api.getSession>>>): AppSession {
-  const u = s.user as typeof s.user & { role?: string; phoneMobile?: string | null; active?: boolean }
+  const u = s.user as typeof s.user & { role?: string; phoneMobile?: string | null; active?: boolean; mustChangePassword?: boolean }
   return {
     userId: u.id,
     name: u.name,
     email: u.email,
     role: u.role ?? 'sales_engineer',
     phoneMobile: u.phoneMobile ?? null,
+    mustChangePassword: u.mustChangePassword === true,
   }
 }
 
@@ -35,13 +38,24 @@ export async function requireSession(): Promise<AppSession> {
   return toAppSession(session)
 }
 
-/** For pages/layouts: redirect to sign-in instead of throwing. */
-export async function requireSessionOrRedirect(): Promise<AppSession> {
+/**
+ * For pages/layouts: redirect to sign-in instead of throwing. Someone still
+ * on a temporary password goes to /change-password first (07-api §4.8).
+ */
+export async function requireSessionOrRedirect(opts: { allowPasswordChange?: boolean } = {}): Promise<AppSession> {
   const session = await auth.api.getSession({ headers: await headers() })
   if (!session || (session.user as { active?: boolean }).active === false) {
     redirect('/sign-in')
   }
-  return toAppSession(session)
+  const s = toAppSession(session)
+  if (s.mustChangePassword && !opts.allowPasswordChange) redirect('/change-password')
+  return s
+}
+
+/** The current session's token, so a password change keeps this sign-in. */
+export async function currentSessionToken(): Promise<string | null> {
+  const session = await auth.api.getSession({ headers: await headers() })
+  return session?.session.token ?? null
 }
 
 /** User administration is manager work (docs/01 §2). */

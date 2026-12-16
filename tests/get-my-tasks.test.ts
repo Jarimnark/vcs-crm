@@ -41,6 +41,7 @@ const session = (id = UID): AppSession => ({
   email: `${id}@example.com`,
   role: 'sales_engineer',
   phoneMobile: null,
+  mustChangePassword: false,
 })
 
 async function makeUser(id = UID) {

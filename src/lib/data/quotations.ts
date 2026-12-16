@@ -20,6 +20,7 @@ import {
 import {
   buildQuotationPdfContext,
   type PdfContext,
+  type PdfLanguage,
   type QuotationLineRow,
 } from '@/lib/pdf/context'
 import { todayIso } from '@/lib/format/date'
@@ -177,7 +178,7 @@ async function fileToDataUri(relPath: string | null | undefined): Promise<string
  * through the whitelist in lib/pdf/context.ts; cost never leaves this
  * module because it is simply not selected into the view models.
  */
-export async function buildPdfPayload(quotationId: number): Promise<PdfContext | null> {
+export async function buildPdfPayload(quotationId: number, lang: PdfLanguage = 'en'): Promise<PdfContext | null> {
   const incotermPick = alias(picklists, 'incoterm_pick')
   const countryPick = alias(picklists, 'country_pick')
 
@@ -296,5 +297,5 @@ export async function buildPdfPayload(quotationId: number): Promise<PdfContext |
       ccNames: cc.map((p) => p.name),
     },
     lines,
-  })
+  }, { lang })
 }

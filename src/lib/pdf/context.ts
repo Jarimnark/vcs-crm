@@ -7,6 +7,7 @@
 // payload — a template referencing them has nothing to resolve. The failure
 // mode is "renders blank", not "leaks silently". The sentinel tests
 // (tests/pdf-context.test.ts, tests/pdf-render.test.ts) are the guarantee.
+import { formatDocumentDate } from '@/lib/format/date'
 import { formatMoney } from '@/lib/money'
 
 // --- Allowlists (02 §10) ---------------------------------------------------
@@ -191,10 +192,15 @@ const CURRENCY_LABELS: Record<string, string> = {
   EUR: 'Euro',
 }
 
-/** `15/08/2026` — one enforced, unambiguous format (ADR-0031). */
-export function formatQuotationDate(isoDate: string): string {
-  const [y, m, d] = isoDate.slice(0, 10).split('-')
-  return `${d}/${m}/${y}`
+/** The PDF's language decides the year (ADR-0055): Thai B.E., English C.E. */
+export type PdfLanguage = 'th' | 'en'
+
+/**
+ * `15 August 2026` (English) or `15 สิงหาคม 2569` (Thai), through the shared
+ * formatter (ADR-0055 rule 1; supersedes ADR-0031's `15/08/2026`).
+ */
+export function formatQuotationDate(isoDate: string, lang: PdfLanguage = 'en'): string {
+  return formatDocumentDate(isoDate.slice(0, 10), lang)
 }
 
 function formatQuantity(quantity: string): string {
@@ -215,7 +221,8 @@ function formatDiscount(type?: 'amount' | 'percent' | null, value?: string | nul
  * The single entry point. Returns plain UI-shaped objects, never database
  * rows, so a template referencing unit_cost has nothing to resolve.
  */
-export function buildQuotationPdfContext(q: QuotationWithLines): PdfContext {
+export function buildQuotationPdfContext(q: QuotationWithLines, opts: { lang?: PdfLanguage } = {}): PdfContext {
+  const lang = opts.lang ?? 'en'
   const baseNo = q.quotation.quotationNo ?? 'DRAFT'
   // ADR-0046 B4: revisions are a suffix. Revision 1 is the original.
   const displayNo = q.quotation.revision > 1 ? `${baseNo}-R${q.quotation.revision}` : baseNo
@@ -224,7 +231,7 @@ export function buildQuotationPdfContext(q: QuotationWithLines): PdfContext {
     ...q.quotation,
     quotationNo: displayNo,
     revisionLabel: q.quotation.revision > 1 ? `R${q.quotation.revision}` : null,
-    dateText: formatQuotationDate(q.quotation.quotationDate),
+    dateText: formatQuotationDate(q.quotation.quotationDate, lang),
     currencyLabel: CURRENCY_LABELS[q.quotation.currency] ?? q.quotation.currency,
     ccNames: q.quotation.ccNames ?? [],
     vatRateText: formatVatRate(q.quotation.vatRate),

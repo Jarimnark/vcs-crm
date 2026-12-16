@@ -1,109 +1,198 @@
 'use server'
 
-// Admin actions. Managers only (07-api §2): the data layer refuses anyone
-// else with FORBIDDEN_ACTION, and every change is audited.
+// Admin actions (07-api §4.8). Managers only (07-api §2): the data layer
+// refuses anyone else with FORBIDDEN_ACTION, and every change is audited.
+// Each returns an ActionResult for the dialogs and inline rows.
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { requireSession } from '@/lib/session'
 import {
-  addNoteSnippet,
   addPicklistItem,
+  createUser,
+  movePicklistItem,
   PICKLIST_KINDS,
+  picklistCode,
+  renamePicklistItem,
   resetUserPassword,
+  saveNoteSnippet,
+  setNoteSnippetActive,
   setPicklistItemActive,
   setUserActive,
-  setUserRole,
   updateCompany,
-  updateNextQuotationNumber,
+  updateUser,
 } from '@/lib/data/admin'
 import { getAuditLog, type AuditRowDto } from '@/lib/data/audit'
 import { runAction, type ActionResult } from '@/lib/action-result'
 import type { Paged } from '@/lib/list'
 
-export async function addPicklistItemAction(formData: FormData): Promise<void> {
+const label = z.string().trim().min(1, { message: 'Type the value' }).max(255)
+
+/* ---------- Picklists ---------- */
+
+export async function addPicklistItemAction(input: unknown): Promise<ActionResult> {
   const session = await requireSession()
-  const kind = z.enum(PICKLIST_KINDS).parse(formData.get('kind'))
-  const label = z.string().trim().min(1).max(255).parse(formData.get('label'))
-  const codeRaw = ((formData.get('code') as string | null) || '').trim()
-  const code = codeRaw !== '' ? codeRaw.slice(0, 50) : label.slice(0, 50)
-  await addPicklistItem(session, kind, code, label)
-  revalidatePath('/admin/picklists')
+  return runAction(
+    z.object({ kind: z.enum(PICKLIST_KINDS), label }),
+    input,
+    async ({ kind, label }) => {
+      await addPicklistItem(session, kind, picklistCode(label), label)
+      revalidatePath('/admin/picklists')
+    },
+    'Value added',
+  )
 }
 
-export async function setPicklistActiveAction(formData: FormData): Promise<void> {
+export async function renamePicklistItemAction(input: unknown): Promise<ActionResult> {
   const session = await requireSession()
-  const id = z.coerce.number().int().positive().parse(formData.get('id'))
-  const active = formData.get('active') === 'true'
-  await setPicklistItemActive(session, id, active)
-  revalidatePath('/admin/picklists')
+  return runAction(
+    z.object({ id: z.number().int().positive(), label }),
+    input,
+    async ({ id, label }) => {
+      await renamePicklistItem(session, id, label)
+      revalidatePath('/admin/picklists')
+    },
+    'Renamed',
+  )
 }
+
+export async function movePicklistItemAction(input: unknown): Promise<ActionResult> {
+  const session = await requireSession()
+  return runAction(z.object({ id: z.number().int().positive(), direction: z.enum(['up', 'down']) }), input, async ({ id, direction }) => {
+    await movePicklistItem(session, id, direction)
+    revalidatePath('/admin/picklists')
+  })
+}
+
+export async function setPicklistActiveAction(input: unknown): Promise<ActionResult<boolean>> {
+  const session = await requireSession()
+  return runAction(
+    z.object({ id: z.number().int().positive(), active: z.boolean() }),
+    input,
+    async ({ id, active }) => {
+      await setPicklistItemActive(session, id, active)
+      revalidatePath('/admin/picklists')
+      return active
+    },
+    (active) => (active ? 'Value restored' : 'Value retired: old records still show it'),
+  )
+}
+
+/* ---------- Company ---------- */
+
+const opt = (max: number) => z.string().trim().max(max).nullable().optional().transform((v) => v || null)
 
 const CompanySchema = z.object({
-  nameTh: z.string().trim().min(1).max(255),
-  nameEn: z.string().trim().min(1).max(255),
-  addressTh: z.string().trim().min(1).max(2000),
-  addressEn: z.string().trim().min(1).max(2000),
-  phone: z.string().trim().min(1).max(50),
-  taxId: z.string().trim().max(20).nullable(),
-  quotationFooterTextTh: z.string().trim().max(2000).nullable(),
-  quotationFooterTextEn: z.string().trim().max(2000).nullable(),
-  quotationTermsText: z.string().trim().max(20000).nullable(),
-  defaultVatRate: z.string().trim().regex(/^\d{1,2}(\.\d{1,2})?$/),
+  nameTh: z.string().trim().min(1, { message: 'The Thai name prints on quotations' }).max(255),
+  nameEn: z.string().trim().min(1, { message: 'The English name prints on quotations' }).max(255),
+  addressTh: z.string().trim().min(1, { message: 'The Thai address prints on quotations' }).max(2000),
+  addressEn: z.string().trim().min(1, { message: 'The English address prints on quotations' }).max(2000),
+  phone: z.string().trim().min(1, { message: 'A phone number' }).max(50),
+  taxId: opt(20),
+  quotationFooterTextTh: opt(2000),
+  quotationFooterTextEn: opt(2000),
+  quotationTermsText: opt(20000),
+  defaultVatRate: z.string().trim().regex(/^\d{1,2}(\.\d{1,2})?$/, { message: 'A rate like 7 or 7.00' }),
   dateFormat: z.string().trim().min(1).max(20),
+  marginWarnPct: z
+    .string()
+    .trim()
+    .regex(/^\d{1,2}(\.\d{1,2})?$/, { message: 'A percent from 0 to 99.99' }),
 })
 
-export async function saveCompanyAction(formData: FormData): Promise<void> {
+export async function saveCompanyAction(input: unknown): Promise<ActionResult> {
   const session = await requireSession()
-  const parsed = CompanySchema.parse({
-    nameTh: formData.get('nameTh'),
-    nameEn: formData.get('nameEn'),
-    addressTh: formData.get('addressTh'),
-    addressEn: formData.get('addressEn'),
-    phone: formData.get('phone'),
-    taxId: (formData.get('taxId') as string | null) || null,
-    quotationFooterTextTh: (formData.get('quotationFooterTextTh') as string | null) || null,
-    quotationFooterTextEn: (formData.get('quotationFooterTextEn') as string | null) || null,
-    quotationTermsText: (formData.get('quotationTermsText') as string | null) || null,
-    defaultVatRate: formData.get('defaultVatRate'),
-    dateFormat: formData.get('dateFormat'),
+  return runAction(
+    CompanySchema,
+    input,
+    async (c) => {
+      await updateCompany(session, c)
+      revalidatePath('/admin/company')
+    },
+    'Company settings saved',
+  )
+}
+
+/* ---------- Snippets ---------- */
+
+const SnippetSchema = z.object({
+  id: z.number().int().positive().nullable(),
+  title: z.string().trim().min(1, { message: 'Give it a title' }).max(255),
+  category: z.enum(['lead_time', 'regulatory', 'terms', 'other']),
+  body: z.string().trim().min(1, { message: 'Type the text' }).max(10000),
+})
+
+export async function saveSnippetAction(input: unknown): Promise<ActionResult<{ id: number }>> {
+  const session = await requireSession()
+  return runAction(
+    SnippetSchema,
+    input,
+    async (s) => {
+      const id = await saveNoteSnippet(session, s)
+      revalidatePath('/admin/snippets')
+      return { id, isNew: s.id == null }
+    },
+    (r) => ((r as { isNew?: boolean }).isNew ? 'Snippet added' : 'Snippet saved'),
+  )
+}
+
+export async function setSnippetActiveAction(input: unknown): Promise<ActionResult<boolean>> {
+  const session = await requireSession()
+  return runAction(
+    z.object({ id: z.number().int().positive(), active: z.boolean() }),
+    input,
+    async ({ id, active }) => {
+      await setNoteSnippetActive(session, id, active)
+      revalidatePath('/admin/snippets')
+      return active
+    },
+    (active) => (active ? 'Snippet restored' : 'Snippet retired'),
+  )
+}
+
+/* ---------- Users ---------- */
+
+const UserSchema = z.object({
+  name: z.string().trim().min(1, { message: 'Type the name' }).max(255),
+  email: z.email({ message: 'An email like name@vcs.co.th' }).max(254),
+  role: z.enum(['sales_engineer', 'sales_manager', 'finance', 'ceo'], { message: 'Choose the role' }),
+  phoneMobile: opt(50),
+})
+
+/** The first password is returned once for the manager to share; never logged. */
+export async function createUserAction(input: unknown): Promise<ActionResult<{ id: string; temporaryPassword: string }>> {
+  const session = await requireSession()
+  return runAction(UserSchema, input, async (u) => {
+    const r = await createUser(session, u)
+    revalidatePath('/admin/users')
+    return r
   })
-  await updateCompany(session, parsed)
-  revalidatePath('/admin/company')
 }
 
-/** ADR-0047: forward-only. Manager-only — this moves a customer-visible sequence. */
-export async function setNextQuotationNumberAction(formData: FormData): Promise<void> {
+export async function updateUserAction(input: unknown): Promise<ActionResult> {
   const session = await requireSession()
-  const next = z.coerce.number().int().positive().parse(formData.get('next'))
-  await updateNextQuotationNumber(session, next)
-  revalidatePath('/admin/company')
+  return runAction(
+    UserSchema.extend({ id: z.string().min(1).max(64) }),
+    input,
+    async ({ id, ...u }) => {
+      await updateUser(session, id, u)
+      revalidatePath('/admin/users')
+    },
+    'User saved',
+  )
 }
 
-export async function addNoteSnippetAction(formData: FormData): Promise<void> {
+export async function setUserActiveAction(input: unknown): Promise<ActionResult<boolean>> {
   const session = await requireSession()
-  const title = z.string().trim().min(1).max(255).parse(formData.get('title'))
-  const category = z
-    .enum(['lead_time', 'regulatory', 'terms', 'other'])
-    .parse(formData.get('category'))
-  const body = z.string().trim().min(1).max(10000).parse(formData.get('body'))
-  await addNoteSnippet(session, title, category, body)
-  revalidatePath('/admin/snippets')
-}
-
-export async function setUserActiveAction(formData: FormData): Promise<void> {
-  const session = await requireSession()
-  const id = z.string().min(1).parse(formData.get('id'))
-  const active = formData.get('active') === 'true'
-  await setUserActive(session, id, active)
-  revalidatePath('/admin/users')
-}
-
-export async function setUserRoleAction(formData: FormData): Promise<void> {
-  const session = await requireSession()
-  const id = z.string().min(1).parse(formData.get('id'))
-  const role = z.enum(['ceo', 'finance', 'sales_engineer', 'sales_manager']).parse(formData.get('role'))
-  await setUserRole(session, id, role)
-  revalidatePath('/admin/users')
+  return runAction(
+    z.object({ id: z.string().min(1).max(64), active: z.boolean() }),
+    input,
+    async ({ id, active }) => {
+      await setUserActive(session, id, active)
+      revalidatePath('/admin/users')
+      return active
+    },
+    (active) => (active ? 'User can sign in again' : 'User deactivated and signed out'),
+  )
 }
 
 /**
@@ -114,6 +203,8 @@ export async function resetUserPasswordAction(userId: string): Promise<ActionRes
   const session = await requireSession()
   return runAction(z.string().min(1).max(64), userId, (id) => resetUserPassword(session, id))
 }
+
+/* ---------- Audit log ---------- */
 
 const AuditQuery = z.object({
   table: z.string().max(40).optional(),

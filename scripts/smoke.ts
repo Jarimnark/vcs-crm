@@ -73,6 +73,12 @@ const ROUTES: { path: string; label: string; auth?: boolean }[] = [
   { path: '/search?q=qa', label: 'search', auth: true },
   { path: '/search?q=qa&kind=project', label: 'search-kind', auth: true },
   { path: '/admin', label: 'admin', auth: true },
+  { path: '/admin/users', label: 'admin-users', auth: true },
+  { path: '/admin/picklists?kind=visit_type', label: 'admin-picklists', auth: true },
+  { path: '/admin/snippets', label: 'admin-snippets', auth: true },
+  { path: '/admin/company', label: 'admin-company', auth: true },
+  { path: '/admin/audit', label: 'admin-audit', auth: true },
+  { path: '/change-password', label: 'change-password', auth: true },
 ]
 const USER = process.env.SMOKE_USER
 const PASS = process.env.SMOKE_PASS

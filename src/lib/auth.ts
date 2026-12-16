@@ -33,6 +33,8 @@ export const auth = betterAuth({
       role: { type: 'string', defaultValue: 'sales_engineer', input: false },
       phoneMobile: { type: 'string', required: false },
       active: { type: 'boolean', defaultValue: true, input: false },
+      // Set by a manager's reset or a new user: pick a password at sign-in.
+      mustChangePassword: { type: 'boolean', defaultValue: false, input: false },
     },
   },
   session: {

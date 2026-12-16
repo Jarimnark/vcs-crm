@@ -9,7 +9,7 @@ import { renderQuotationPdf, PdfServiceError } from '@/lib/pdf/client'
 
 export const dynamic = 'force-dynamic'
 
-export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
+export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
   try {
     await requireSession()
   } catch {
@@ -22,7 +22,9 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
     return NextResponse.json({ error: 'Not found' }, { status: 404 })
   }
 
-  const payload = await buildPdfPayload(quotationId)
+  // ?lang=th prints Buddhist-era dates; English (default) prints C.E. (ADR-0055).
+  const lang = new URL(req.url).searchParams.get('lang') === 'th' ? 'th' : 'en'
+  const payload = await buildPdfPayload(quotationId, lang)
   if (!payload) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 })
   }

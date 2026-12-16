@@ -105,6 +105,10 @@ export default async function QuotationPage({ params }: { params: Promise<{ id: 
           </div>
         </div>
         <div className="vcs-rec__acts">
+          {/* The PDF's language decides the year (ADR-0055): English C.E., Thai B.E. */}
+          <a className="vcs-btn vcs-btn--secondary" href={`/api/quotations/${q.id}/pdf?lang=th`} target="_blank" rel="noopener">
+            PDF, Thai dates
+          </a>
           <a className="vcs-btn vcs-btn--primary" href={`/api/quotations/${q.id}/pdf`} target="_blank" rel="noopener">
             <Icon name="doc" size={16} />
             Download PDF

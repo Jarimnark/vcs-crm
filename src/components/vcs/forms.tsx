@@ -76,7 +76,7 @@ export function Field({ label, fieldId, required, hint, error, group, children }
 type TextInputProps = {
   id?: string
   name?: string
-  type?: 'text' | 'date' | 'time' | 'email' | 'tel' | 'number' | 'url'
+  type?: 'text' | 'date' | 'time' | 'email' | 'tel' | 'number' | 'url' | 'password'
   value?: string
   defaultValue?: string
   placeholder?: string

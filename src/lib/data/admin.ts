@@ -19,6 +19,7 @@ import { setNextQuotationNumber } from '@/lib/quotations/numbering'
 import { DomainError } from '@/lib/action-result'
 import { isManagerRole, type Actor } from '@/lib/permissions'
 import { hashPassword, temporaryPassword } from '@/lib/password'
+import { randomUUID } from 'node:crypto'
 import { diffRow, writeAudit } from './audit'
 
 function requireManager(actor: Actor): void {
@@ -60,6 +61,12 @@ export async function addPicklistItem(
 ): Promise<void> {
   requireManager(actor)
   await db.transaction(async (tx) => {
+    const [dup] = await tx
+      .select({ id: picklists.id })
+      .from(picklists)
+      .where(and(eq(picklists.kind, kind), sql`lower(${picklists.label}) = lower(${label})`))
+      .limit(1)
+    if (dup) throw new DomainError('CONFLICT', 'This value already exists', { label: 'This value already exists' })
     const [max] = await tx
       .select({ n: sql<number>`coalesce(max(${picklists.sortOrder}), -1)::int` })
       .from(picklists)
@@ -71,6 +78,59 @@ export async function addPicklistItem(
       .returning({ id: picklists.id })
     if (!rows[0]) throw new DomainError('CONFLICT', 'This value already exists', { label: 'This value already exists' })
     await writeAudit(tx, { table: 'picklist', rowId: rows[0].id, action: 'insert', by: actor.userId, changes: { kind, code, label } })
+  })
+}
+
+/** `code` derived from the label (07-api §4.8): lower-case words joined by _. */
+export function picklistCode(label: string): string {
+  const c = label
+    .trim()
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 50)
+  return c || 'value'
+}
+
+export async function renamePicklistItem(actor: Actor, id: number, label: string): Promise<void> {
+  requireManager(actor)
+  await db.transaction(async (tx) => {
+    const [before] = await tx.select().from(picklists).where(eq(picklists.id, id)).for('update')
+    if (!before) throw new DomainError('NOT_FOUND')
+    if (before.label === label) return
+    const [dup] = await tx
+      .select({ id: picklists.id })
+      .from(picklists)
+      .where(and(eq(picklists.kind, before.kind), sql`lower(${picklists.label}) = lower(${label})`, ne(picklists.id, id)))
+      .limit(1)
+    if (dup) throw new DomainError('CONFLICT', 'This value already exists', { label: 'This value already exists' })
+    // The code stays: records and code paths refer to it.
+    await tx.update(picklists).set({ label }).where(eq(picklists.id, id))
+    await writeAudit(tx, { table: 'picklist', rowId: id, action: 'update', by: actor.userId, changes: { label: [before.label, label] } })
+  })
+}
+
+/** Move one value up or down within its kind. */
+export async function movePicklistItem(actor: Actor, id: number, direction: 'up' | 'down'): Promise<void> {
+  requireManager(actor)
+  await db.transaction(async (tx) => {
+    const [item] = await tx.select().from(picklists).where(eq(picklists.id, id)).for('update')
+    if (!item) throw new DomainError('NOT_FOUND')
+    const list = await tx
+      .select({ id: picklists.id })
+      .from(picklists)
+      .where(eq(picklists.kind, item.kind))
+      .orderBy(asc(picklists.sortOrder), asc(picklists.label))
+      .for('update')
+    const i = list.findIndex((r) => r.id === id)
+    const j = direction === 'up' ? i - 1 : i + 1
+    if (j < 0 || j >= list.length) return
+    ;[list[i], list[j]] = [list[j], list[i]]
+    // Renumber the whole kind 0..n so ties never come back.
+    for (const [n, r] of list.entries()) {
+      await tx.update(picklists).set({ sortOrder: n }).where(eq(picklists.id, r.id))
+    }
+    await writeAudit(tx, { table: 'picklist', rowId: id, action: 'update', by: actor.userId, changes: { sort_order: [i, j] } })
   })
 }
 
@@ -101,6 +161,8 @@ export interface CompanyDto {
   quotationNumberNext: number
   dateFormat: string
   marginWarnPct: string
+  /** Read-only here (07-api §4.8): the next project number, e.g. PRJ-2569-0017. */
+  projectNumberNext: string
 }
 
 export async function getCompany(): Promise<CompanyDto | null> {
@@ -122,12 +184,13 @@ export async function getCompany(): Promise<CompanyDto | null> {
     quotationNumberNext: r.quotationNumberNext,
     dateFormat: r.dateFormat,
     marginWarnPct: r.marginWarnPct,
+    projectNumberNext: `${r.projectNumberPrefix}-${r.projectNumberYear || '????'}-${String(r.projectNumberNext).padStart(4, '0')}`,
   }
 }
 
 export async function updateCompany(
   actor: Actor,
-  input: Omit<CompanyDto, 'quotationNumberNext' | 'quotationNumberPrefix' | 'marginWarnPct'> & {
+  input: Omit<CompanyDto, 'quotationNumberNext' | 'quotationNumberPrefix' | 'marginWarnPct' | 'projectNumberNext'> & {
     marginWarnPct?: string
   },
 ): Promise<void> {
@@ -183,16 +246,46 @@ export async function listNoteSnippets(): Promise<NoteSnippetDto[]> {
   }))
 }
 
-export async function addNoteSnippet(
+/** Add (no id) or edit a note snippet (07-api §4.8 saveSnippet). */
+export async function saveNoteSnippet(
   actor: Actor,
-  title: string,
-  category: SnippetCategory,
-  body: string,
-): Promise<void> {
+  input: { id?: number | null; title: string; category: SnippetCategory; body: string },
+): Promise<number> {
+  requireManager(actor)
+  return db.transaction(async (tx) => {
+    if (input.id == null) {
+      const [row] = await tx
+        .insert(noteSnippets)
+        .values({ title: input.title, category: input.category, body: input.body })
+        .returning({ id: noteSnippets.id })
+      await writeAudit(tx, { table: 'note_snippet', rowId: row.id, action: 'insert', by: actor.userId, changes: { title: input.title, category: input.category } })
+      return row.id
+    }
+    const [before] = await tx.select().from(noteSnippets).where(eq(noteSnippets.id, input.id)).for('update')
+    if (!before) throw new DomainError('NOT_FOUND')
+    const next = { title: input.title, category: input.category, body: input.body }
+    const changes = diffRow(before, next)
+    if (changes) {
+      await tx.update(noteSnippets).set({ ...next, updatedAt: new Date() }).where(eq(noteSnippets.id, input.id))
+      await writeAudit(tx, { table: 'note_snippet', rowId: input.id, action: 'update', by: actor.userId, changes })
+    }
+    return input.id
+  })
+}
+
+export async function addNoteSnippet(actor: Actor, title: string, category: SnippetCategory, body: string): Promise<void> {
+  await saveNoteSnippet(actor, { title, category, body })
+}
+
+/** Retire (or bring back) a snippet; never deleted. */
+export async function setNoteSnippetActive(actor: Actor, id: number, isActive: boolean): Promise<void> {
   requireManager(actor)
   await db.transaction(async (tx) => {
-    const [row] = await tx.insert(noteSnippets).values({ title, category, body }).returning({ id: noteSnippets.id })
-    await writeAudit(tx, { table: 'note_snippet', rowId: row.id, action: 'insert', by: actor.userId, changes: { title, category } })
+    const [before] = await tx.select().from(noteSnippets).where(eq(noteSnippets.id, id)).for('update')
+    if (!before) throw new DomainError('NOT_FOUND')
+    if (before.isActive === isActive) return
+    await tx.update(noteSnippets).set({ isActive, updatedAt: new Date() }).where(eq(noteSnippets.id, id))
+    await writeAudit(tx, { table: 'note_snippet', rowId: id, action: 'update', by: actor.userId, changes: { is_active: [before.isActive, isActive] } })
   })
 }
 
@@ -203,18 +296,104 @@ export interface UserDto {
   role: UserRole
   phoneMobile: string | null
   active: boolean
+  /** Signed in with a temporary password and not changed it yet. */
+  mustChangePassword: boolean
 }
 
 export async function listUsers(): Promise<UserDto[]> {
   const rows = await db.select().from(users).orderBy(asc(users.name))
-  return rows.map(({ id, name, email, role, phoneMobile, active }) => ({
+  return rows.map(({ id, name, email, role, phoneMobile, active, mustChangePassword }) => ({
     id,
     name,
     email,
     role,
     phoneMobile,
     active,
+    mustChangePassword,
   }))
+}
+
+export interface UserInput {
+  name: string
+  email: string
+  role: UserRole
+  phoneMobile?: string | null
+}
+
+const EMAIL_TAKEN = () => new DomainError('CONFLICT', 'This email already has a user', { email: 'This email already has a user' })
+
+/**
+ * Add a user (07-api §4.8 inviteUser). No email in Phase 1: the first
+ * password is returned once for the manager to share, and the user must
+ * change it at first sign-in. Never stored in clear or logged.
+ */
+export async function createUser(actor: Actor, input: UserInput): Promise<{ id: string; temporaryPassword: string }> {
+  requireManager(actor)
+  const email = input.email.trim().toLowerCase()
+  const password = temporaryPassword()
+  const hashed = await hashPassword(password)
+  const id = randomUUID()
+  await db.transaction(async (tx) => {
+    const [dup] = await tx.select({ id: users.id }).from(users).where(sql`lower(${users.email}) = ${email}`).limit(1)
+    if (dup) throw EMAIL_TAKEN()
+    await tx.insert(users).values({
+      id,
+      name: input.name,
+      email,
+      emailVerified: true,
+      role: input.role,
+      phoneMobile: input.phoneMobile ?? null,
+      mustChangePassword: true,
+    })
+    await tx.insert(authAccounts).values({ id: randomUUID(), accountId: id, providerId: 'credential', userId: id, password: hashed })
+    await writeAudit(tx, { table: 'user', rowId: id, action: 'insert', by: actor.userId, changes: { name: input.name, email, role: input.role } })
+  })
+  return { id, temporaryPassword: password }
+}
+
+/** Edit a user's name, email, role and mobile (07-api §4.8 updateUser). */
+export async function updateUser(actor: Actor, id: string, input: UserInput): Promise<void> {
+  requireManager(actor)
+  const email = input.email.trim().toLowerCase()
+  await db.transaction(async (tx) => {
+    const [before] = await tx.select().from(users).where(eq(users.id, id)).for('update')
+    if (!before) throw new DomainError('NOT_FOUND')
+    const [dup] = await tx
+      .select({ id: users.id })
+      .from(users)
+      .where(and(sql`lower(${users.email}) = ${email}`, ne(users.id, id)))
+      .limit(1)
+    if (dup) throw EMAIL_TAKEN()
+    if (id === actor.userId && !isManagerRole(input.role)) {
+      throw new DomainError('PRECONDITION', 'You cannot take away your own manager role.', { role: 'Ask another manager to change your role' })
+    }
+    const next = { name: input.name, email, role: input.role, phoneMobile: input.phoneMobile ?? null }
+    const changes = diffRow(before, next)
+    if (!changes) return
+    await tx.update(users).set({ ...next, updatedAt: new Date() }).where(eq(users.id, id))
+    await writeAudit(tx, { table: 'user', rowId: id, action: 'update', by: actor.userId, changes })
+  })
+}
+
+/**
+ * The signed-in user picks a new password (forced after a reset). Clears the
+ * flag. Other sessions of this user are signed out.
+ */
+export async function changeOwnPassword(actor: Actor, password: string, keepSessionToken?: string | null): Promise<void> {
+  const hashed = await hashPassword(password)
+  await db.transaction(async (tx) => {
+    const updated = await tx
+      .update(authAccounts)
+      .set({ password: hashed, updatedAt: new Date() })
+      .where(and(eq(authAccounts.userId, actor.userId), eq(authAccounts.providerId, 'credential')))
+      .returning({ id: authAccounts.id })
+    if (!updated.length) throw new DomainError('PRECONDITION', 'This user has no password sign-in.')
+    await tx.update(users).set({ mustChangePassword: false, updatedAt: new Date() }).where(eq(users.id, actor.userId))
+    if (keepSessionToken) {
+      await tx.delete(sessions).where(and(eq(sessions.userId, actor.userId), ne(sessions.token, keepSessionToken)))
+    }
+    await writeAudit(tx, { table: 'user', rowId: actor.userId, action: 'update', by: actor.userId, changes: { password: 'changed' } })
+  })
 }
 
 async function updateUserField(

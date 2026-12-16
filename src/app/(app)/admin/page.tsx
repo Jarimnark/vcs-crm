@@ -1,37 +1,34 @@
-import Link from 'next/link'
+// Admin (07-api §4.8): managers only. Users, picklists, note snippets,
+// company settings and the audit log, each on its own page.
 import { isManager, requireSessionOrRedirect } from '@/lib/session'
+import { EmptyState, ListRow } from '@/components/vcs'
 
 export const dynamic = 'force-dynamic'
 
-// The four hand-built admin screens (docs/03-tech-stack.md §7.2).
+const SECTIONS = [
+  { href: '/admin/users', title: 'Users', about: 'Add people, change roles, reset passwords, deactivate' },
+  { href: '/admin/picklists', title: 'Picklists', about: 'Task and visit types, document types, units, Incoterms, countries, lead sources' },
+  { href: '/admin/snippets', title: 'Note snippets', about: 'Reusable paragraphs for quotations: lead times, regulatory notes, terms' },
+  { href: '/admin/company', title: 'Company settings', about: 'The quotation header, VAT, margin warning; next numbers' },
+  { href: '/admin/audit', title: 'Audit log', about: 'Who changed what, and when' },
+]
+
 export default async function AdminPage() {
   const session = await requireSessionOrRedirect()
-  if (!isManager(session)) {
-    return (
-      <>
-        <h1>Admin</h1>
-        <p className="muted">Admin is for managers. Ask a sales manager or the CEO to change picklists, company settings, snippets or users.</p>
-      </>
-    )
-  }
   return (
-    <>
-      <h1>Admin</h1>
-      <div className="card">
-        <p>
-          <Link href="/admin/picklists">Picklists</Link> — all seven kinds, one editor
-        </p>
-        <p>
-          <Link href="/admin/company">Company settings</Link> — the quotation header block
-        </p>
-        <p>
-          <Link href="/admin/snippets">Note snippets</Link> — reusable paragraphs (lead times,
-          regulatory notes)
-        </p>
-        <p>
-          <Link href="/admin/users">Users</Link> — create, deactivate, role, mobile
-        </p>
-      </div>
-    </>
+    <div className="vcs-page">
+      <header className="vcs-page__head">
+        <h1 className="vcs-page__title vcs-page__title--main">Admin</h1>
+      </header>
+      <section className="vcs-panel">
+        {isManager(session) ? (
+          SECTIONS.map((s) => <ListRow key={s.href} title={s.title} href={s.href} context={s.about} />)
+        ) : (
+          <EmptyState icon="lock" title="Admin is for managers">
+            Ask a sales manager or the CEO to change users, picklists, snippets or company settings.
+          </EmptyState>
+        )}
+      </section>
+    </div>
   )
 }

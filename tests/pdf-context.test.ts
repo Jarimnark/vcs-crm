@@ -40,11 +40,16 @@ describe('the cost-leak whitelist', () => {
   it('whitelisted content does arrive (the test is not passing vacuously)', () => {
     const context = buildQuotationPdfContext(makeSentinelQuotation())
     expect(context.quotation.quotationNo).toBe('QUO69055')
-    expect(context.quotation.dateText).toBe('15/08/2026')
+    expect(context.quotation.dateText).toBe('15 August 2026')
     expect(context.quotation.vatRateText).toBe('7')
     expect(context.quotation.grandTotalText).toBe('17,387.50')
     expect(context.lines[0].itemName).toBe('DELO DUALBOND AD4950 600 g')
     expect(context.lines[0].amountText).toBe('16,250.00')
+  })
+
+  it('the date follows the PDF language: Thai B.E., English C.E. (ADR-0055)', () => {
+    expect(buildQuotationPdfContext(makeSentinelQuotation(), { lang: 'th' }).quotation.dateText).toBe('15 สิงหาคม 2569')
+    expect(buildQuotationPdfContext(makeSentinelQuotation(), { lang: 'en' }).quotation.dateText).toBe('15 August 2026')
   })
 
   it('revision 1 is the original; revision 2 renders as -R2 (B4)', () => {

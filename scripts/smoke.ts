@@ -5,7 +5,11 @@
 //
 // Usage: `npm run smoke` (assumes `npm run dev` is already running).
 // With SMOKE_USER and SMOKE_PASS set it also signs in and visits the app's
-// own pages. Horizontal overflow (a page wider than the window) fails too.
+// own pages, dialogs opened from the address (?new=1, ?edit=1) and record
+// tabs. With SMOKE_MANAGER_USER and SMOKE_MANAGER_PASS it does it all again
+// as a manager (Admin, Everyone, Margin). Credentials come from the
+// environment only, never from this file. Horizontal overflow (a page wider
+// than the window) fails too.
 
 import { chromium, type ConsoleMessage, type Response } from '@playwright/test'
 import { mkdir, rm, writeFile } from 'node:fs/promises'
@@ -80,8 +84,13 @@ const ROUTES: { path: string; label: string; auth?: boolean }[] = [
   { path: '/admin/audit', label: 'admin-audit', auth: true },
   { path: '/change-password', label: 'change-password', auth: true },
 ]
-const USER = process.env.SMOKE_USER
-const PASS = process.env.SMOKE_PASS
+type Who = { tag: string; user: string; pass: string }
+const WHO: Who[] = [
+  ...(process.env.SMOKE_USER && process.env.SMOKE_PASS ? [{ tag: 'rep', user: process.env.SMOKE_USER, pass: process.env.SMOKE_PASS }] : []),
+  ...(process.env.SMOKE_MANAGER_USER && process.env.SMOKE_MANAGER_PASS
+    ? [{ tag: 'manager', user: process.env.SMOKE_MANAGER_USER, pass: process.env.SMOKE_MANAGER_PASS }]
+    : []),
+]
 
 type Issue = { route: string; viewport: string; kind: 'console' | 'http' | 'overflow'; detail: string }
 
@@ -93,18 +102,23 @@ async function main() {
   const issues: Issue[] = []
 
   try {
+    // No sign-in: the public routes once. Each user: every route.
+    const passes: (Who | null)[] = WHO.length ? WHO : [null]
+    for (const who of passes)
     for (const vp of VIEWPORTS) {
       const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height } })
       const page = await context.newPage()
-      if (USER && PASS) {
+      if (who) {
         await page.goto(BASE + '/sign-in')
-        await page.getByRole('textbox', { name: 'Email' }).fill(USER)
-        await page.getByRole('textbox', { name: 'Password' }).fill(PASS)
+        await page.getByRole('textbox', { name: 'Email' }).fill(who.user)
+        await page.getByRole('textbox', { name: 'Password' }).fill(who.pass)
         await page.getByRole('button', { name: 'Sign in' }).click()
         await page.waitForURL(/\/tasks/, { timeout: 20000 })
       }
+      const vpName = who && WHO.length > 1 ? `${vp.name}.${who.tag}` : vp.name
 
-      for (const r of ROUTES.filter((x) => !x.auth || (USER && PASS))) {
+      // Public routes run on the first pass only.
+      for (const r of ROUTES.filter((x) => (x.auth ? who : who === passes[0]))) {
         const url = BASE + r.path
 
         const consoleErrors: string[] = []
@@ -117,27 +131,27 @@ async function main() {
         try {
           response = await page.goto(url, { waitUntil: 'networkidle', timeout: 20000 })
         } catch (err) {
-          issues.push({ route: r.path, viewport: vp.name, kind: 'http', detail: String(err) })
+          issues.push({ route: r.path, viewport: vpName, kind: 'http', detail: String(err) })
         }
 
         const status = response?.status() ?? 0
         if (status >= 400) {
-          issues.push({ route: r.path, viewport: vp.name, kind: 'http', detail: `HTTP ${status}` })
+          issues.push({ route: r.path, viewport: vpName, kind: 'http', detail: `HTTP ${status}` })
         }
 
         const overflow = await page.evaluate(
           () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
         )
         if (overflow > 0) {
-          issues.push({ route: r.path, viewport: vp.name, kind: 'overflow', detail: `${overflow}px wider than the window` })
+          issues.push({ route: r.path, viewport: vpName, kind: 'overflow', detail: `${overflow}px wider than the window` })
         }
 
-        const file = path.join(OUT, `${r.label}.${vp.name}.png`)
+        const file = path.join(OUT, `${r.label}.${vpName}.png`)
         await page.screenshot({ path: file, fullPage: true })
-        console.log(`  · ${vp.name.padEnd(8)} ${r.path.padEnd(28)} ${status || '---'}  ${file}`)
+        console.log(`  · ${vpName.padEnd(16)} ${r.path.padEnd(36)} ${status || '---'}  ${file}`)
 
         for (const text of consoleErrors) {
-          issues.push({ route: r.path, viewport: vp.name, kind: 'console', detail: text })
+          issues.push({ route: r.path, viewport: vpName, kind: 'console', detail: text })
         }
         page.off('console', onConsole)
       }
@@ -151,6 +165,7 @@ async function main() {
   const report = {
     base: BASE,
     routes: ROUTES.length,
+    users: WHO.map((w) => w.tag),
     viewports: VIEWPORTS.map((v) => v.name),
     issues,
     passed: issues.length === 0,
@@ -159,7 +174,8 @@ async function main() {
 
   console.log('')
   if (report.passed) {
-    console.log(`✓ smoke passed — ${ROUTES.length} routes × ${VIEWPORTS.length} viewports, ${issues.length} issues`)
+    const as = WHO.length ? ` as ${WHO.map((w) => w.tag).join(' and ')}` : ' (public routes only)'
+    console.log(`✓ smoke passed — ${ROUTES.length} routes × ${VIEWPORTS.length} viewports${as}, ${issues.length} issues`)
     console.log(`  screenshots → ${OUT}`)
   } else {
     console.log(`✗ smoke found ${issues.length} issue(s):`)

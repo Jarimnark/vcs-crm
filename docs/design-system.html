@@ -1336,7 +1336,7 @@ pre.code{background:var(--brand-navy);color:#dfe7f3;border-radius:var(--radius-l
       <div class="sec-head"><h2>Actions</h2><span class="sec-num">2.1 · <span class="pill pill--done">Accepted 2026-12-05</span></span></div>
       <p class="lead">Buttons, icon buttons, links and the <b>+ New</b> quick-create menu. Class names match <code>src/components/vcs/vcs.css</code>, so the CSS here can be copied as it is. Hover the live examples; the state tables force each state so you can compare them side by side.</p>
 
-      <div class="chg"><b>Changes from the current code</b> (accepted 2026-12-05; to be applied to <code>vcs.css</code>):
+      <div class="chg"><b>Changes from the current code</b> <span class="pill pill--done">Applied 2026-12-16</span> (accepted 2026-12-05; applied to <code>vcs.css</code>):
         <ul>
           <li><b>Disabled</b> buttons: grey fill + <code>--ink-disabled</code> text, instead of the whole button at 50% opacity (a faded blue button still looks clickable).</li>
           <li><b>Pressed</b> state and a <b>Loading</b> state (spinner + "Saving…", button locked so a double tap cannot submit twice). Neither exists today.</li>
@@ -1455,7 +1455,7 @@ pre.code{background:var(--brand-navy);color:#dfe7f3;border-radius:var(--radius-l
       <div class="sec-head"><h2>Form inputs</h2><span class="sec-num">2.2 · <span class="pill pill--done">Accepted 2026-12-06</span></span></div>
       <p class="lead">Every control that takes a value. All boxes share one look: <b>44 px tall at every size</b>, 16 px text (smaller text makes iPhones zoom the page on focus), grey border, blue border + soft ring on focus, red border on error. Most examples below are live: type, click and tab through them.</p>
 
-      <div class="chg"><b>Changes from the current code</b> (accepted 2026-12-06; to be applied to <code>vcs.css</code>):
+      <div class="chg"><b>Changes from the current code</b> <span class="pill pill--done">Applied 2026-12-16</span> (accepted 2026-12-06; applied to <code>vcs.css</code>):
         <ul>
           <li><b>Hover</b> darkens the border; today inputs have no hover.</li>
           <li><b>Disabled</b> fields get a grey fill and <code>--ink-disabled</code> text, and should say why in the hint.</li>
@@ -1567,7 +1567,7 @@ pre.code{background:var(--brand-navy);color:#dfe7f3;border-radius:var(--radius-l
       <div class="sec-head"><h2>Status &amp; feedback</h2><span class="sec-num">2.3 · <span class="pill pill--done">Accepted 2026-12-06</span></span></div>
       <p class="lead">How the app says what state something is in, and how it answers when you do something. Colours follow the signal rules in 1.1: <b>red needs attention, amber needs a look, green is done, blue is information, grey is history</b>, and every colour carries a word.</p>
 
-      <div class="chg"><b>Changes from the current code</b> (accepted 2026-12-06; to be applied to <code>vcs.css</code> and the tag calls):
+      <div class="chg"><b>Changes from the current code</b> <span class="pill pill--done">Applied 2026-12-16</span> (accepted 2026-12-06; applied to <code>vcs.css</code> and the tag calls):
         <ul>
           <li><b>One status dictionary</b> (below) fixes the colour of every status. Code changes: Lost reason and Void go from red to grey; Expired quotation from red to amber.</li>
           <li>Tag colours go from 9 to 8: <code>alert-solid</code> (white on red) is dropped; nothing needs a louder signal than red text.</li>
@@ -1665,7 +1665,7 @@ pre.code{background:var(--brand-navy);color:#dfe7f3;border-radius:var(--radius-l
       <div class="sec-head"><h2>Data display</h2><span class="sec-num">2.4 · <span class="pill pill--done">Accepted 2026-12-07</span></span></div>
       <p class="lead">How records are listed and read: rows, the table, money, record details, the activity timeline, people, and what shows when there is nothing yet or the data is still loading.</p>
 
-      <div class="chg"><b>Changes from the current code</b> (accepted 2026-12-07; to be applied to <code>vcs.css</code>):
+      <div class="chg"><b>Changes from the current code</b> <span class="pill pill--done">Applied 2026-12-16</span> (accepted 2026-12-07; applied to <code>vcs.css</code>):
         <ul>
           <li><b>Whole row is the link</b> (title link stretched over the row), so the tap target is the full 48 / 64 px row, not just the title text. The task tick stays a separate target.</li>
           <li><b>Task tick</b> is a round 20 px check that turns green; today it is the browser checkbox at 18 px. A task you may not tick (not assignee or creator, ADR-0053) shows no tick.</li>
@@ -1798,7 +1798,7 @@ pre.code{background:var(--brand-navy);color:#dfe7f3;border-radius:var(--radius-l
       <div class="sec-head"><h2>Navigation</h2><span class="sec-num">2.5 · <span class="pill pill--done">Accepted 2026-12-07</span></span></div>
       <p class="lead">How people move around: the main navigation at each size, global search, tabs inside a record, and the filters and paging on list pages. Where each piece sits on a full page comes in section 3.</p>
 
-      <div class="chg"><b>Changes from the current code</b> (accepted 2026-12-07; to be applied to <code>vcs.css</code> and the nav components):
+      <div class="chg"><b>Changes from the current code</b> <span class="pill pill--done">Applied 2026-12-16</span> (accepted 2026-12-07; applied to <code>vcs.css</code> and the nav components):
         <ul>
           <li><b>Menu items follow the flows doc</b> (§2): My Tasks · Projects · Meetings · Accounts · Reports, Admin at the bottom for managers. <b>Expenses is removed</b> (no expenses in Phase 1, ADR-0053) and <b>Search</b> sits under + New and opens a search box over the page, instead of going to a separate page.</li>
           <li><b>Current item</b> is marked with a blue bar, not red: red stays reserved for late and errors.</li>
@@ -1983,7 +1983,7 @@ pre.code{background:var(--brand-navy);color:#dfe7f3;border-radius:var(--radius-l
       <div class="sec-head"><h2>Page shell &amp; list page</h2><span class="sec-num">3.1 · <span class="pill pill--done">Accepted 2026-12-07</span></span></div>
       <p class="lead">How a whole page is put together from the components, shown with the Projects list at desktop (1280), tablet (768) and phone (375). Each frame is drawn at real size and scaled down to fit the column. Accounts, Meetings and the Reports tables follow the same pattern.</p>
 
-      <div class="chg"><b>Changes from the current code</b> (accepted 2026-12-07; to be applied to the app shell and list pages):
+      <div class="chg"><b>Changes from the current code</b> <span class="pill pill--done">Applied 2026-12-16</span> (accepted 2026-12-07; applied to the app shell and list pages):
         <ul>
           <li><b>One page frame for every page:</b> title and one main action on the first line, then the list toolbar, then the content. There is no shared page header in the code yet.</li>
           <li><b>Content stops at 1200 px and centres</b> on wide screens; today it stretches to the full width.</li>
@@ -2035,7 +2035,7 @@ pre.code{background:var(--brand-navy);color:#dfe7f3;border-radius:var(--radius-l
       <div class="sec-head"><h2>Record page</h2><span class="sec-num">3.2 · <span class="pill pill--done">Accepted 2026-12-08</span></span></div>
       <p class="lead">One record on one page, shown with a project at desktop, tablet and phone. Accounts, meetings and quotations use the same frame with their own figures and tabs. Each frame is drawn at real size and scaled down to fit the column.</p>
 
-      <div class="chg"><b>Changes from the current code</b> (accepted 2026-12-08; to be applied to the record pages):
+      <div class="chg"><b>Changes from the current code</b> <span class="pill pill--done">Applied 2026-12-16</span> (accepted 2026-12-08; applied to the record pages): Not yet: <b>New quotation</b> as the main action waits for the builder (Phase C); Log meeting is the main action until then.
         <ul>
           <li><b>One main action</b>: <b>New quotation</b> on desktop and tablet, <b>Log meeting</b> on phone (the builder is desktop-only). Today three equal buttons, with <b>Revise quotation</b> shown greyed out when there is nothing to revise; Revise moves onto the issued quotation itself.</li>
           <li><b>Rare and final actions</b> (Mark won, Mark lost, Reassign) move into the <b>⋯</b> menu next to the buttons.</li>
@@ -2093,7 +2093,7 @@ pre.code{background:var(--brand-navy);color:#dfe7f3;border-radius:var(--radius-l
       <div class="sec-head"><h2>Forms</h2><span class="sec-num">3.3 · <span class="pill pill--done">Accepted 2026-12-08</span></span></div>
       <p class="lead">Every way to create or change something in Phase 1: which container it opens in at each size, which fields it asks for, and how saving, errors and leaving work. Built from the inputs in 2.2 and the buttons in 2.1.</p>
 
-      <div class="chg"><b>Changes from the current code</b> (accepted 2026-12-08; to be applied to every form):
+      <div class="chg"><b>Changes from the current code</b> <span class="pill pill--done">Applied 2026-12-16</span> (accepted 2026-12-08; applied to every form): Not yet: errors clear on the next save rather than live as you fix them, and the "someone else changed it" banner has no Reload button.
         <ul>
           <li><b>Three containers only</b>: a dialog on desktop and tablet (560 px, or 720 px with two columns for long forms); a bottom sheet on phone for short forms; a full-screen page on phone for long ones. Today some forms are pages (<code>/meetings/new</code>, <code>/projects/[id]/edit</code>) and some are sheets.</li>
           <li><b>Create forms show only the required fields</b>; the rest sit under <b>More details</b>, closed.</li>
@@ -2162,7 +2162,7 @@ pre.code{background:var(--brand-navy);color:#dfe7f3;border-radius:var(--radius-l
       <div class="sec-head"><h2>My Tasks &amp; reports</h2><span class="sec-num">3.4 · <span class="pill pill--done">Accepted 2026-12-08</span></span></div>
       <p class="lead">The two summary pages. <b>My Tasks</b> is the landing page: what to do today, on any device (flows §A). <b>Reports</b> are fixed reports with filters and CSV export, read mostly on desktop (flows §I–K). Frames are drawn at real size and scaled to fit.</p>
 
-      <div class="chg"><b>Changes from the current code</b> (accepted 2026-12-08; to be applied to My Tasks and Reports):
+      <div class="chg"><b>Changes from the current code</b> <span class="pill pill--done">Applied 2026-12-16</span> (accepted 2026-12-08; applied to My Tasks and Reports):
         <ul>
           <li><b>My Tasks on desktop has two columns</b>: tasks (Late, Today, This week) on the left; Quotations awaiting client and Projects gone quiet on the right. Below 1024 px they stack in that order. Today the task sections run full width and the other two panels sit side by side under them, below the fold.</li>
           <li><b>Phone gets jump chips</b> under Mine / Everyone (Late 3 · Today 3 · This week 3 · Quotations 3) that scroll to each section.</li>

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | v1.1 — [ADR-0052](decisions/0052-backend-aligned-to-phase-1-prototype.md) + owner answers [ADR-0053](decisions/0053-owner-answers-visibility-edit-rights-scope.md) |
-| **Last updated** | 2026-12-03 |
+| **Last updated** | 2026-12-16 (page size 25; PDF `lang`; CSV file name; `changeOwnPassword`) |
 | **Reads from** | [Data model v1.3](02-data-model.md), [Tech stack](03-tech-stack.md) §5–7, [Design system](design-system.html) and the Phase 1 prototype ([`prototype/`](prototype/)) |
 | **Covers** | Every read and write the Phase 1 screens make |
 
@@ -58,13 +58,13 @@ Every list that can grow takes the same paging parameters and returns the same e
 
 ```ts
 // URL: ?q=…&page=2&size=25&<filters>
-type ListParams = { q?: string; page?: number /* 1+ */; size?: 25 | 50 | 100 | 20 }
+type ListParams = { q?: string; page?: number /* 1+ */; size?: number /* 25, or 50, 75 … after "Show 25 more" */ }
 type Page<T> = { rows: T[]; total: number; page: number; pageCount: number; size: number }
 ```
 
 | | Desktop | Phone |
 |---|---|---|
-| Page size | 25 (25 / 50 / 100) | **20**, "Show 20 more" requests `page+1` and appends |
+| Page size | **25** (design 3.1), with page links | **25**, "Show 25 more" asks for `size + 25` and shows the longer list |
 | Changing `q` or any filter | resets to page 1 | same |
 | Sort | fixed per list (§3); no user sort in Phase 1 | same |
 
@@ -330,6 +330,7 @@ Supporting reads: `GET /api/items?q=` (autocomplete) and `GET /api/quotations/:i
 | `saveSnippet` / `retireSnippet` | `id?`, `title*`, `category*`, `body*` | — |
 | `inviteUser` / `updateUser` | `email*`, `name*`, `role*`, `phoneMobile` | Better Auth. No email in Phase 1: the manager shares the first password |
 | `resetUserPassword` | `userId*` | **Manager only.** Sets a temporary password shown once; the user must change it at next sign-in. Replaces email-based reset (N5) |
+| `changeOwnPassword` | `password*`, `repeat*` (8–128 characters) | Any signed-in user; forced while `must_change_password` is set (every page redirects to `/change-password`). Clears the flag and ends the user's other sessions |
 | `getAuditLog` *(read)* | `table`, `rowId`, `userId`, `page` | **Manager only.** Paged, newest first |
 
 ### 4.9 List state
@@ -346,9 +347,9 @@ Supporting reads: `GET /api/items?q=` (autocomplete) and `GET /api/quotations/:i
 | `GET /api/media/[...path]` | session | Serves documents and line images. Session required: an unguessable path is not access control |
 
 **Upload details (phase 4).** The type is decided by the file's first bytes, not the name or the browser's claim; `.xlsx`/`.docx` are ZIPs, so for those the name decides between the two. JPG and PNG are re-encoded (EXIF rotation, longest side ≤ 2400 px). HEIC is stored as sent: the server's image library cannot decode it. Pending uploads live in `MEDIA_ROOT/tmp` for an hour, can be claimed only by the person who uploaded them, and are purged by the daily cron. Filed documents go to `documents/YYYY/MM/<uuid>.<ext>`. Media responses send `nosniff`, `Cache-Control: private, no-store` and the original file name (UTF-8, RFC 6266); `?download=1` forces a download.
-| `GET /api/quotations/:id/pdf?download=1` | session | Renders through the PDF service from `lib/pdf/context.ts` (whitelist). Drafts get a "DRAFT" watermark. Issued revisions serve the **filed** PDF, never a re-render |
+| `GET /api/quotations/:id/pdf?download=1&lang=th` | session | Renders through the PDF service from `lib/pdf/context.ts` (whitelist). Drafts get a "DRAFT" watermark. Issued revisions serve the **filed** PDF, never a re-render. `lang=th` prints dates in B.E. (`15 สิงหาคม 2569`); English, the default, in C.E. (`15 August 2026`) ([ADR-0055](decisions/0055-buddhist-era-years-in-the-app.md)) |
 | `GET /api/items?q=` | session | Autocomplete, ≥ 2 chars, max 8: `{ code; name; unitCode; lastUnitPrice; lastCurrency; lastUnitCost; lastCostCurrency; componentCount; components[] }`. **Desktop builder only.** Cost fields are why this is not exposed to a phone screen |
-| `GET /api/reports/:name.csv?…` | session (+ margin rule) | Same params as `getReport`, unpaged, UTF-8 with BOM (Excel + Thai) |
+| `GET /api/reports/:name.csv?…` | session (+ margin rule) | Same params as `getReport`, unpaged, UTF-8 with BOM (Excel + Thai). Dates ISO C.E. The file name carries the filters: `pipeline-everyone-equipment-quarter-2026-12-16.csv` |
 | `POST /api/cron/followups` | bearer `CRON_SECRET`, bound to 127.0.0.1 | Daily 01:15. Makes sure each eligible project has exactly one open follow-up (the unique index guards it); never creates a second |
 
 ---

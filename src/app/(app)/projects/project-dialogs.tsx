@@ -5,7 +5,7 @@
 // tablet; bottom sheet on phone for the short ones, full screen for Edit.
 // Save is never greyed out: gaps show under their fields and the cursor
 // moves to the first one.
-import { useMemo, useState, useTransition, type ReactNode } from 'react'
+import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   Banner,
@@ -20,9 +20,8 @@ import {
   TextArea,
   TextInput,
   useDirtyGuard,
-  useToast,
 } from '@/components/vcs'
-import type { ActionResult } from '@/lib/action-result'
+import { FormError, FormLead, useSubmit } from '@/components/vcs/form-submit'
 import type { ProjectFormOptions } from '@/lib/data/options'
 import type { ProjectType } from '@/db/schema'
 import { addDays, formatDate, todayIso } from '@/lib/format/date'
@@ -40,46 +39,11 @@ import {
 
 /* ---------- shared form plumbing ---------- */
 
-function useSubmit<T>(idPrefix: string, onDone: (r: Extract<ActionResult<T>, { ok: true }>) => void) {
-  const toast = useToast()
-  const [errors, setErrors] = useState<Record<string, string>>({})
-  const [formError, setFormError] = useState<string | null>(null)
-  const [pending, start] = useTransition()
-  function run(check: Record<string, string | false | null | undefined>, call: () => Promise<ActionResult<T>>) {
-    const e = Object.fromEntries(Object.entries(check).filter(([, v]) => Boolean(v))) as Record<string, string>
-    setErrors(e)
-    setFormError(null)
-    if (Object.keys(e).length) {
-      document.getElementById(`${idPrefix}-${Object.keys(e)[0]}`)?.focus()
-      return
-    }
-    start(async () => {
-      const r = await call()
-      if (!r.ok) {
-        setErrors(r.error.fields ?? {})
-        setFormError(r.error.message)
-        const first = Object.keys(r.error.fields ?? {})[0]
-        if (first) document.getElementById(`${idPrefix}-${first}`)?.focus()
-        return
-      }
-      toast.show(r.toast ?? 'Saved')
-      onDone(r)
-    })
-  }
-  return { errors, formError, pending, run }
-}
-
 const AMOUNT_RE = /^\d+(\.\d{1,2})?$/
 const cleanAmount = (v: string) => v.replace(/,/g, '').trim()
 const symbol = (currency: string) => (currency === 'THB' ? '฿' : currency)
 
-function FormError({ message }: { message: string | null }) {
-  return message ? <Banner tone="alert">{message}</Banner> : null
-}
-
-function Lead({ children }: { children: ReactNode }) {
-  return <p style={{ margin: 0, font: 'var(--text-body)', color: 'var(--ink-muted)' }}>{children}</p>
-}
+const Lead = FormLead
 
 const TYPE_OPTIONS = PROJECT_TYPES.map((t) => ({ value: t, label: PROJECT_TYPE_LABEL[t] }))
 

@@ -6,7 +6,7 @@
 // Menu: My Tasks · Projects · Meetings · Accounts · Reports, Admin at the
 // bottom for managers. Search sits under + New. Late tasks: red count on My
 // Tasks only.
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { signOut as authSignOut } from "@/lib/auth-client";
 import {
@@ -18,6 +18,7 @@ import {
   type NavItem,
 } from "./nav";
 import { ToastProvider } from "./toast";
+import { SearchDialog, type SearchResultLite } from "./search-dialog";
 
 const SECTIONS: Omit<NavItem, "active" | "count">[] = [
   { label: "My Tasks", href: "/tasks", icon: "tasks" },
@@ -29,12 +30,14 @@ const SECTIONS: Omit<NavItem, "active" | "count">[] = [
 const ADMIN = { label: "Admin", href: "/admin", icon: "sliders" as const };
 const SEARCH = "/search";
 
-// Quotation is left out: the builder is desktop-only (flows doc §C). Order and
-// Document are filed from their project or account until their dialogs land.
+// Quotation is left out: the builder is desktop-only (flows doc §C). A PO is
+// logged from its project. Document asks for the account first (ADR-0056).
 const CREATE: CreateItem[] = [
   { label: "Project", href: "/projects/new", icon: "folder" },
   { label: "Task", href: "/tasks/new", icon: "tasks" },
   { label: "Meeting", href: "/meetings/new", icon: "calendar" },
+  { label: "Account", href: "/accounts/new", icon: "building" },
+  { label: "Document", href: "/accounts?upload=1", icon: "doc" },
 ];
 
 function isActive(pathname: string, href: string) {
@@ -53,6 +56,8 @@ type AppShellProps = {
   isManager: boolean;
   /** Open tasks assigned to me that are past due. */
   lateCount: number;
+  /** Server Action behind the search dialog (desktop and tablet). */
+  search?: (q: string) => Promise<SearchResultLite>;
   children: ReactNode;
 };
 
@@ -60,10 +65,25 @@ export function AppShell({
   user,
   isManager,
   lateCount,
+  search,
   children,
 }: AppShellProps) {
   const pathname = usePathname() ?? "";
   const router = useRouter();
+  const [searching, setSearching] = useState(false);
+
+  // Ctrl/⌘ + K opens search: the dialog from 600 px, the page on phone.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        if (search && window.matchMedia("(min-width: 600px)").matches) setSearching(true);
+        else router.push(SEARCH);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [search, router]);
 
   const items: NavItem[] = SECTIONS.map((s) => ({
     ...s,
@@ -85,6 +105,7 @@ export function AppShell({
     create: CREATE,
     searchHref: SEARCH,
     searchActive: isActive(pathname, SEARCH),
+    onSearch: search ? () => setSearching(true) : undefined,
     user: navUser,
     onSignOut: signOut,
   };
@@ -105,6 +126,9 @@ export function AppShell({
           <MobileHeader title={title} searchHref={SEARCH} create={CREATE} />
         </div>
         <main className="vcs-shell__main">{children}</main>
+        {search ? (
+          <SearchDialog open={searching} onClose={() => setSearching(false)} search={search} />
+        ) : null}
         <div className="vcs-shell__tabbar">
           <MobileTabBar
             items={items.slice(0, 4)}

@@ -78,7 +78,7 @@ const projectSelection = {
   currency: projects.currency,
   expectedCloseDate: projects.expectedCloseDate,
   ownerUserId: projects.ownerUserId,
-  ownerName: sql<string>`(SELECT u.name FROM "user" u WHERE u.id = ${projects.ownerUserId})`,
+  ownerName: sql<string>`(SELECT u.name FROM "user" u WHERE u.id = "project"."owner_user_id")`, // outer table named in full (see accounts.ts)
   followupIntervalDays: projects.followupIntervalDays,
   followupPaused: projects.followupPaused,
   parentProjectId: projects.parentProjectId,

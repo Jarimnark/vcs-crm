@@ -8,7 +8,7 @@ import 'server-only'
 import { redirect } from 'next/navigation'
 import { getListState, type ListName } from '@/lib/data/settings'
 
-export const NOT_SAVED = new Set(['page', 'size', 'clear', 'all', 'new', 'edit', 'account'])
+export const NOT_SAVED = new Set(['page', 'size', 'clear', 'all', 'new', 'edit', 'account', 'upload'])
 
 type SP = Record<string, string | string[] | undefined>
 
@@ -16,7 +16,7 @@ type SP = Record<string, string | string[] | undefined>
 export async function restoreListState(userId: string, list: Exclude<ListName, 'pageSize'>, sp: SP, path: string): Promise<void> {
   // Clear, or a visit that opens a dialog (new/edit), is never redirected: the
   // redirect would drop the dialog.
-  if ('clear' in sp || 'new' in sp || 'edit' in sp) return
+  if ('clear' in sp || 'new' in sp || 'edit' in sp || 'upload' in sp) return
   const carries = Object.keys(sp).some((k) => !NOT_SAVED.has(k) && sp[k] !== undefined)
   if (carries) return
   const saved = await getListState(userId, list)

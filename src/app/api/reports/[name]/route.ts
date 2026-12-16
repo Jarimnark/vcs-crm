@@ -3,6 +3,7 @@
 // /api/reports/{name}.csv where {name}.csv is captured as a single segment.
 
 import { NextResponse } from 'next/server'
+import { todayIso } from '@/lib/format/date'
 import { requireSession } from '@/lib/session'
 import {
   REPORT_NAMES,
@@ -46,8 +47,10 @@ export async function GET(req: Request, ctx: { params: Promise<{ name: string }>
   const type = PROJECT_TYPES.includes(rawType as ProjectType) ? (rawType as ProjectType) : undefined
   const table = await runReport(session, name, { period, owner, type })
   const csv = toCsv(table)
-  const today = new Date().toISOString().slice(0, 10)
-  const filename = `${name}${period ? '-' + period : ''}-${today}.csv`
+  const today = todayIso() // Bangkok date, C.E.
+  // The filters go in the file name (design 3.4): pipeline-everyone-equipment-quarter-2026-12-16.csv
+  const whose = owner === 'all' ? 'everyone' : !owner || owner === 'me' ? 'mine' : 'person'
+  const filename = [name, whose, type, period || 'all-time', today].filter(Boolean).join('-') + '.csv'
 
   return new NextResponse(csv, {
     status: 200,

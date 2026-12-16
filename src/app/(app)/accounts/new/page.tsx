@@ -1,17 +1,6 @@
-import { requireSessionOrRedirect } from '@/lib/session'
-import { AccountForm } from '../account-form'
-import { createAccountAction } from '../actions'
+import { redirect } from 'next/navigation'
 
-export const dynamic = 'force-dynamic'
-
-export default async function NewAccountPage() {
-  await requireSessionOrRedirect()
-  return (
-    <>
-      <h1>New account</h1>
-      <div className="card">
-        <AccountForm action={createAccountAction} submitLabel="Create account" />
-      </div>
-    </>
-  )
+// New account is a dialog on the Accounts page (design 3.3).
+export default function NewAccountPage() {
+  redirect('/accounts?new=1')
 }

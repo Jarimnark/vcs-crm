@@ -1,141 +1,168 @@
+// Accounts (design 3.1 list page, 07-api §3.4). Title and New account, then
+// the toolbar: Mine / Everyone (Accounts opens on Everyone), search, open
+// projects, last visit and province. Desktop: a table with the header
+// pinned. Tablet: four columns (account, open projects, last visit, owner
+// moves under the name). Phone: rows.
 import Link from 'next/link'
 import { requireSessionOrRedirect } from '@/lib/session'
 import { listAccounts } from '@/lib/data/accounts'
 import { PAGE_SIZE, parsePage, parseSize } from '@/lib/list'
 import { restoreListState } from '@/lib/list-state'
-import { Button, ListFilters, Pagination, Tag, ListStateSaver, ShowMore } from '@/components/vcs'
-import type { AccountStatus, AccountType } from '@/db/schema'
+import { EmptyState, ListFilters, ListRow, ListStateSaver, Pagination, ScopeSwitch, ShowMore, Tag } from '@/components/vcs'
+import { NewAccountLauncher } from './account-dialogs'
+import { listFileableTypes } from '@/lib/data/documents'
+import { loadUploadOptions } from '@/lib/data/options'
+import { UploadLauncher } from '../documents/upload-dialog'
 
 export const dynamic = 'force-dynamic'
 
-const TYPE_LABELS: Record<string, string> = {
-  client: 'Client',
-  supplier: 'Supplier',
-  manufacturer: 'Manufacturer',
-  service_provider: 'Service provider',
-  logistics: 'Logistics',
-}
-const STATUSES: AccountStatus[] = ['active', 'prospect', 'inactive']
+type SP = { q?: string; open?: string; lastVisit?: string; province?: string; scope?: string; page?: string; size?: string; clear?: string; new?: string; upload?: string }
 
-export default async function AccountsPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ q?: string; type?: string; status?: string; page?: string; size?: string }>
-}) {
+const OPEN_LABEL = { yes: 'Has open projects', no: 'No open projects' } as const
+const VISIT_LABEL = { '30': 'Not visited in 30 days', '60': 'Not visited in 60 days', '90': 'Not visited in 90 days', never: 'Never visited' } as const
+
+function lastVisitText(days: number | null): string {
+  if (days == null) return 'Never'
+  if (days === 0) return 'Today'
+  return `${days} day${days === 1 ? '' : 's'} ago`
+}
+
+export default async function AccountsPage({ searchParams }: { searchParams: Promise<SP> }) {
   const session = await requireSessionOrRedirect()
   const sp = await searchParams
   await restoreListState(session.userId, 'accounts', sp, '/accounts')
   const q = sp.q?.trim() ?? ''
-  const type = Object.keys(TYPE_LABELS).includes(sp.type ?? '') ? (sp.type as AccountType) : undefined
-  const status = STATUSES.includes(sp.status as AccountStatus) ? (sp.status as AccountStatus) : undefined
+  const open = sp.open === 'yes' || sp.open === 'no' ? sp.open : undefined
+  const lastVisit = sp.lastVisit && sp.lastVisit in VISIT_LABEL ? (sp.lastVisit as keyof typeof VISIT_LABEL) : undefined
+  const province = sp.province?.trim() || undefined
+  // Accounts are shared: the list opens on Everyone; Mine = accounts I own.
+  const mine = sp.scope === 'me'
   const page = parsePage(sp.page)
   const size = parseSize(sp.size)
-  const result = await listAccounts({ q: q || undefined, type, status, page, size })
+  const result = await listAccounts({
+    q: q || undefined,
+    open,
+    lastVisit,
+    province,
+    ownerId: mine ? session.userId : undefined,
+    page,
+    size,
+  })
 
-  function params(): URLSearchParams {
-    const params = new URLSearchParams()
-    if (q) params.set('q', q)
-    if (type) params.set('type', type)
-    if (status) params.set('status', status)
-    return params
-  }
-  function hrefFor(p: number): string {
-    const params_ = params()
-    if (size !== PAGE_SIZE) params_.set('size', String(size))
-    if (p > 1) params_.set('page', String(p))
-    const qs = params_.toString()
+  const href = (over: Partial<Record<keyof SP, string | undefined>>) => {
+    const v: Partial<Record<keyof SP, string | undefined>> = {
+      q: q || undefined,
+      open,
+      lastVisit,
+      province,
+      scope: mine ? 'me' : undefined,
+      size: size !== PAGE_SIZE ? String(size) : undefined,
+      ...over,
+    }
+    const p = new URLSearchParams()
+    for (const [k, x] of Object.entries(v)) if (x) p.set(k, x)
+    const qs = p.toString()
     return qs ? `/accounts?${qs}` : '/accounts'
   }
-  // Phone: "Show 25 more" grows the page instead of paging (2.5).
-  const moreParams = params()
-  moreParams.set('size', String(Math.min(size + PAGE_SIZE, 200)))
-  const moreHref = `/accounts?${moreParams.toString()}`
+  const filtered = Boolean(q || open || lastVisit || province)
+  // + New → Document lands here with ?upload=1: pick the account in the dialog.
+  const upload = sp.upload === '1' ? await Promise.all([loadUploadOptions(session), listFileableTypes()]) : null
 
   return (
-    <div style={{ display: 'grid', gap: 16, maxWidth: 1200 }}>
-      <header style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
-        <h1 style={{ margin: 0, font: 'var(--text-page-title)', flex: '1 1 240px' }}>Accounts</h1>
-        <Button icon="plus" href="/accounts/new">
-          New account
-        </Button>
+    <div className="vcs-page">
+      <ListStateSaver list="accounts" />
+      {upload ? <UploadLauncher hidden openOnLoad target={{ account: null, accounts: upload[0].accounts, projects: upload[0].projects }} types={upload[1]} /> : null}
+      <header className="vcs-page__head">
+        <h1 className="vcs-page__title vcs-page__title--main">Accounts</h1>
+        <NewAccountLauncher openOnLoad={sp.new === '1'} />
       </header>
 
+      <div className="vcs-toolbar">
+        <ScopeSwitch value={mine ? 'mine' : 'all'} mineHref={href({ scope: 'me', page: undefined })} allHref={href({ scope: 'all', page: undefined })} />
+        {filtered ? (
+          <Link className="vcs-toolbar__clear" href="/accounts?clear=1">
+            Clear
+          </Link>
+        ) : null}
+        <span className="vcs-toolbar__count">
+          {result.total} account{result.total === 1 ? '' : 's'}
+        </span>
+      </div>
       <ListFilters
-        placeholder="Search name or tax ID…"
+        placeholder="Search name, tax ID, province or a contact…"
         filters={[
-          {
-            key: 'type',
-            label: 'Type',
-            anyLabel: 'All types',
-            options: Object.entries(TYPE_LABELS).map(([v, l]) => ({ value: v, label: l })),
-          },
-          {
-            key: 'status',
-            label: 'Status',
-            anyLabel: 'All statuses',
-            options: STATUSES.map((s) => ({ value: s, label: s.charAt(0).toUpperCase() + s.slice(1) })),
-          },
+          { key: 'open', label: 'Projects', anyLabel: 'Any projects', options: Object.entries(OPEN_LABEL).map(([value, label]) => ({ value, label })) },
+          { key: 'lastVisit', label: 'Last visit', anyLabel: 'Any last visit', options: Object.entries(VISIT_LABEL).map(([value, label]) => ({ value, label })) },
+          ...(result.provinceOptions.length
+            ? [{ key: 'province', label: 'Province', anyLabel: 'All provinces', options: result.provinceOptions.map((p) => ({ value: p, label: p })) }]
+            : []),
         ]}
       />
 
-      <div
-        className="vcs-table__wrap"
-        style={{
-          background: 'var(--surface-card)',
-          border: '1px solid var(--border)',
-          borderRadius: 'var(--radius-lg)',
-        }}
-      >
-        <table className="vcs-table">
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Types</th>
-              <th>Phone</th>
-              <th>Status</th>
-              <th>Tax ID</th>
-            </tr>
-          </thead>
-          <tbody>
-            {result.rows.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="vcs-table__empty">
-                  No accounts found.
-                </td>
-              </tr>
-            ) : (
-              result.rows.map((a) => (
-                <tr key={a.id} className="is-link">
-                  <td className="vcs-table__strong">
-                    <Link href={`/accounts/${a.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>
-                      {a.name}
-                    </Link>
-                  </td>
-                  <td>
-                    <span style={{ display: 'inline-flex', flexWrap: 'wrap', gap: 4 }}>
-                      {a.types.map((t) => (
-                        <Tag key={t} tone="grey">
-                          {TYPE_LABELS[t] ?? t}
-                        </Tag>
-                      ))}
-                    </span>
-                  </td>
-                  <td>{a.phone ?? ''}</td>
-                  <td>
-                    <Tag tone={a.status === 'active' ? 'success' : a.status === 'prospect' ? 'info' : 'grey'}>
-                      {a.status.charAt(0).toUpperCase() + a.status.slice(1)}
-                    </Tag>
-                  </td>
-                  <td>
-                    {a.taxId}
-                    {a.taxBranch ? ` (${a.taxBranch})` : ''}
-                  </td>
+      {result.rows.length === 0 ? (
+        <section className="vcs-panel">
+          <EmptyState icon="building" title={filtered || mine ? 'No accounts match' : 'No accounts yet'}>
+            {filtered || mine ? 'Try fewer filters, or Everyone.' : 'Add one with New account, or type a new name when starting a project.'}
+          </EmptyState>
+        </section>
+      ) : (
+        <>
+          <div
+            className="vcs-table__wrap vcs-table__wrap--pin vcs-only-wide"
+            style={{ background: 'var(--surface-card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)' }}
+          >
+            <table className="vcs-table">
+              <thead>
+                <tr>
+                  <th>Account</th>
+                  <th className="vcs-col-desk">Province</th>
+                  <th className="vcs-col-desk">Contacts</th>
+                  <th>Open projects</th>
+                  <th>Last visit</th>
+                  <th className="vcs-col-desk">Owner</th>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+              </thead>
+              <tbody>
+                {result.rows.map((a) => (
+                  <tr key={a.id} className="is-link">
+                    <td>
+                      <Link className="vcs-table__strong" href={`/accounts/${a.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>
+                        {a.name}
+                      </Link>
+                      {a.status !== 'active' ? (
+                        <>
+                          {' '}
+                          <Tag tone={a.status === 'prospect' ? 'info' : 'grey'}>{a.status === 'prospect' ? 'Prospect' : 'Inactive'}</Tag>
+                        </>
+                      ) : null}
+                      <span className="vcs-tab-sub">{[a.province, a.ownerName].filter(Boolean).join(' · ') || '—'}</span>
+                    </td>
+                    <td className="vcs-col-desk">{a.province ?? '—'}</td>
+                    <td className="vcs-col-desk vcs-num">{a.peopleCount}</td>
+                    <td className="vcs-num">{a.openProjects}</td>
+                    <td style={{ whiteSpace: 'nowrap', color: a.lastVisitDays == null || a.lastVisitDays > 90 ? 'var(--ink-muted)' : undefined }}>
+                      {lastVisitText(a.lastVisitDays)}
+                    </td>
+                    <td className="vcs-col-desk">{a.ownerName ?? '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <section className="vcs-panel vcs-only-phone">
+            {result.rows.map((a) => (
+              <ListRow
+                key={a.id}
+                title={a.name}
+                href={`/accounts/${a.id}`}
+                context={[a.province, `${a.openProjects} open project${a.openProjects === 1 ? '' : 's'}`, `visited ${lastVisitText(a.lastVisitDays).toLowerCase()}`]
+                  .filter(Boolean)
+                  .join(' · ')}
+              />
+            ))}
+          </section>
+        </>
+      )}
 
       <Pagination
         page={result.page}
@@ -143,10 +170,9 @@ export default async function AccountsPage({
         pageSize={size}
         desktopOnly
         total={result.total}
-        hrefFor={hrefFor}
+        hrefFor={(n) => href({ page: n > 1 ? String(n) : undefined })}
       />
-      <ShowMore href={moreHref} shown={(result.page - 1) * size + result.rows.length} total={result.total} />
-      <ListStateSaver list="accounts" />
+      <ShowMore href={href({ size: String(Math.min(size + PAGE_SIZE, 200)), page: undefined })} shown={(result.page - 1) * size + result.rows.length} total={result.total} />
     </div>
   )
 }

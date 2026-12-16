@@ -5,6 +5,7 @@
 //  Compact: avatar + name + role on one line, phone/mail icon buttons on the right.
 // Ported from the prototype's e9018b3e.bin DS bundle.
 
+import type { ReactNode } from 'react'
 import { Icon } from './icon'
 import { Tag } from './primitives'
 import { formatCurrency } from '@/lib/format/money'
@@ -24,9 +25,11 @@ type ContactCardProps = {
   phone?: string | null
   email?: string | null
   compact?: boolean
+  /** Compact only: extra controls after the call and mail icons (e.g. Edit). */
+  extra?: ReactNode
 }
 
-export function ContactCard({ name, role, badge, phone, email, compact }: ContactCardProps) {
+export function ContactCard({ name, role, badge, phone, email, compact, extra }: ContactCardProps) {
   const initial = initialOf(name)
   const nameEl = (
     <div className="vcs-contact__name">
@@ -56,6 +59,7 @@ export function ContactCard({ name, role, badge, phone, email, compact }: Contac
               <Icon name="mail" size={20} />
             </a>
           ) : null}
+          {extra}
         </div>
       </div>
     )

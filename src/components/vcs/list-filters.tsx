@@ -21,9 +21,11 @@ type Props = {
   placeholder?: string
   searchKey?: string
   filters?: FilterSelectDef[]
+  /** No search box: only the selects (Reports). */
+  noSearch?: boolean
 }
 
-export function ListFilters({ placeholder, searchKey = 'q', filters = [] }: Props) {
+export function ListFilters({ placeholder, searchKey = 'q', filters = [], noSearch }: Props) {
   const router = useRouter()
   const sp = useSearchParams()
   const initialQ = sp?.get(searchKey) ?? ''
@@ -61,7 +63,7 @@ export function ListFilters({ placeholder, searchKey = 'q', filters = [] }: Prop
         gap: 8,
       }}
     >
-      <SearchField value={q} placeholder={placeholder} onChange={onSearch} style={{ flex: '0 1 320px' }} />
+      {noSearch ? null : <SearchField value={q} placeholder={placeholder} onChange={onSearch} style={{ flex: '0 1 320px' }} />}
       {filters.map((f) => (
         <FilterSelect
           key={f.key}

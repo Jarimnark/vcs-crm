@@ -4,10 +4,11 @@
 // optionally, one of its projects. From a project both are set. Two steps
 // (07-api §4.5): each file goes to /api/upload, then fileDocumentsAction
 // files them all. Quotation PDFs are never uploaded; they file themselves.
-import { useState, useTransition } from 'react'
+import { useMemo, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   Banner,
+  Combo,
   DateField,
   DropZone,
   Field,
@@ -24,10 +25,13 @@ const ACCEPT = '.pdf,.jpg,.jpeg,.png,.heic,.heif,.xlsx,.docx'
 const MAX = 10 * 1024 * 1024
 
 export type UploadTarget = {
-  account: { id: number; name: string }
-  /** The account's projects, for the optional Project field. */
-  projects: { id: number; name: string; projectNo: string }[]
+  /** null when opened from + New: the dialog asks for the account first. */
+  account: { id: number; name: string } | null
+  /** Projects the reader may file to (owner or manager), for the optional Project field. */
+  projects: { id: number; name: string; projectNo: string; accountId?: number }[]
   projectId?: number | null
+  /** + New only: every account, for the Account picker. */
+  accounts?: { id: number; name: string }[]
 }
 
 export function UploadDialog({
@@ -42,6 +46,7 @@ export function UploadDialog({
   const router = useRouter()
   const toast = useToast()
   const [files, setFiles] = useState<File[]>([])
+  const [account, setAccount] = useState(target.account)
   const [projectId, setProjectId] = useState<number | null>(target.projectId ?? null)
   const [typeId, setTypeId] = useState('')
   const [issueDate, setIssueDate] = useState<string | null>(null)
@@ -50,8 +55,10 @@ export function UploadDialog({
   const [formError, setFormError] = useState<string | null>(null)
   const [progress, setProgress] = useState<string | null>(null)
   const [pending, start] = useTransition()
-  const { dirty } = useDirtyGuard({ n: files.length, projectId, typeId, issueDate })
+  const { dirty } = useDirtyGuard({ n: files.length, account: account?.id ?? null, projectId, typeId, issueDate })
   const project = target.projects.find((p) => p.id === projectId) ?? null
+  const projectChoices = target.account ? target.projects : target.projects.filter((p) => account && p.accountId === account.id)
+  const accountOptions = useMemo(() => (target.accounts ?? []).map((a) => ({ value: String(a.id), label: a.name })), [target.accounts])
 
   function add(list: File[]) {
     const big = list.find((f) => f.size > MAX)
@@ -61,6 +68,7 @@ export function UploadDialog({
 
   function submit() {
     const e: Record<string, string> = {}
+    if (!account) e.accountId = 'Choose the account'
     if (files.length === 0) e.files = 'Add at least one file'
     if (!typeId) e.typeId = 'Choose the document type'
     if (dateText) e.issueDate = dateText
@@ -70,6 +78,7 @@ export function UploadDialog({
       document.getElementById(`up-${Object.keys(e)[0]}`)?.focus()
       return
     }
+    if (!account) return
     start(async () => {
       const uploadIds: string[] = []
       for (const [i, f] of files.entries()) {
@@ -87,7 +96,7 @@ export function UploadDialog({
       }
       setProgress(null)
       const r = await fileDocumentsAction({
-        accountId: target.account.id,
+        accountId: account.id,
         projectId,
         typeId: Number(typeId),
         issueDate,
@@ -117,18 +126,35 @@ export function UploadDialog({
     >
       <div style={{ display: 'grid', gap: 'var(--space-4)' }}>
         {formError ? <Banner tone="alert">{formError}</Banner> : null}
-        <LinkedChip icon="building">
-          Filing to <b>{target.account.name}</b>
-          {target.projectId && project ? ` · ${project.name}` : ''}
-        </LinkedChip>
-        {target.projectId ? null : (
+        {target.account ? (
+          <LinkedChip icon="building">
+            Filing to <b>{target.account.name}</b>
+            {target.projectId && project ? ` · ${project.name}` : ''}
+          </LinkedChip>
+        ) : (
+          <Field label="Account" fieldId="up-accountId" required error={errors.accountId}>
+            <Combo
+              id="up-accountId"
+              options={accountOptions}
+              value={account ? String(account.id) : null}
+              onChange={(x) => {
+                const a = (target.accounts ?? []).find((y) => String(y.id) === x) ?? null
+                setAccount(a)
+                setProjectId(null)
+              }}
+              invalid={Boolean(errors.accountId)}
+              placeholder="Search accounts"
+            />
+          </Field>
+        )}
+        {target.projectId || !account ? null : (
           <Field label="Project" fieldId="up-projectId" hint="Leave empty for papers about the customer, not a deal. They show on the account page.">
             <Select
               id="up-projectId"
               value={projectId ? String(projectId) : ''}
               onChange={(x) => setProjectId(x ? Number(x) : null)}
               placeholder="None, account only"
-              options={target.projects.map((p) => ({ value: String(p.id), label: `${p.name} · ${p.projectNo}` }))}
+              options={projectChoices.map((p) => ({ value: String(p.id), label: `${p.name} · ${p.projectNo}` }))}
             />
           </Field>
         )}
@@ -156,22 +182,49 @@ export function UploadDialog({
 }
 
 /** "+ Upload" (design 3.2): the add link on a Documents tab. */
-export function UploadLauncher({ target, types, label = '+ Upload' }: { target: UploadTarget; types: { id: number; label: string }[]; label?: string }) {
-  const [open, setOpen] = useState(false)
+export function UploadLauncher({
+  target,
+  types,
+  label = '+ Upload',
+  openOnLoad,
+  hidden,
+}: {
+  target: UploadTarget
+  types: { id: number; label: string }[]
+  label?: string
+  /** Opened by + New → Document (?upload=1). */
+  openOnLoad?: boolean
+  /** No button of its own: only the dialog, for + New. */
+  hidden?: boolean
+}) {
+  const router = useRouter()
+  const [open, setOpen] = useState(Boolean(openOnLoad))
   const [seq, setSeq] = useState(0)
   return (
     <>
-      <button
-        type="button"
-        className="vcs-add"
-        onClick={() => {
-          setSeq((x) => x + 1)
-          setOpen(true)
-        }}
-      >
-        {label}
-      </button>
-      {open ? <UploadDialog key={seq} target={target} types={types} onClose={() => setOpen(false)} /> : null}
+      {hidden ? null : (
+        <button
+          type="button"
+          className="vcs-add"
+          onClick={() => {
+            setSeq((x) => x + 1)
+            setOpen(true)
+          }}
+        >
+          {label}
+        </button>
+      )}
+      {open ? (
+        <UploadDialog
+          key={seq}
+          target={target}
+          types={types}
+          onClose={() => {
+            setOpen(false)
+            if (openOnLoad) router.replace(window.location.pathname)
+          }}
+        />
+      ) : null}
     </>
   )
 }

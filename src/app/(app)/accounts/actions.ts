@@ -1,101 +1,137 @@
 'use server'
 
+// Accounts and contacts (07-api §4.2, design 3.3). Anyone may create or edit
+// an account or a contact (07-api §2); every change is audited. Each action
+// returns an ActionResult for the dialogs.
 import { revalidatePath } from 'next/cache'
-import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { requireSession } from '@/lib/session'
 import { createAccount, createPerson, updateAccount, updatePerson } from '@/lib/data/accounts'
+import { runAction, type ActionResult } from '@/lib/action-result'
 
-const ACCOUNT_TYPES = ['client', 'supplier', 'manufacturer', 'service_provider', 'logistics'] as const
+const opt = (max: number) => z.string().trim().max(max).nullable().optional().transform((v) => v || null)
 
-const AccountSchema = z.object({
-  name: z.string().trim().min(1).max(255),
-  types: z.array(z.enum(ACCOUNT_TYPES)).min(1),
-  status: z.enum(['active', 'inactive', 'prospect']),
-  phone: z.string().trim().max(50).nullable(),
-  address: z.string().trim().max(2000).nullable(),
-  industry: z.string().trim().max(100).nullable(),
-  taxId: z.string().trim().max(20).nullable(),
-  taxBranch: z.string().trim().max(100).nullable(),
-  defaultPaymentTerm: z.string().trim().max(255).nullable(),
+const mapUrl = z
+  .string()
+  .trim()
+  .max(500)
+  .nullable()
+  .optional()
+  .transform((v) => v || null)
+  .refine((v) => v == null || /^https:\/\/\S+$/.test(v), { message: 'A link starting with https://' })
+
+const AccountFields = {
+  name: z.string().trim().min(1, { message: 'Give the account a name' }).max(255),
+  province: opt(100),
+  address: opt(2000),
+  mapUrl,
+  phone: opt(50),
+  taxId: z
+    .string()
+    .trim()
+    .max(20)
+    .nullable()
+    .optional()
+    // Dashes and spaces are dropped: the Thai tax ID is 13 digits.
+    .transform((v) => (v ? v.replace(/[\s-]/g, '') : null) || null)
+    .refine((v) => v == null || /^\d{13}$/.test(v), { message: 'The 13-digit tax ID' }),
+  taxBranch: opt(100),
+}
+
+const NewAccountSchema = z.object({
+  ...AccountFields,
+  contactName: opt(255),
+  contactPosition: opt(255),
+  contactPhone: opt(50),
 })
 
-function parseAccountForm(formData: FormData) {
-  return AccountSchema.parse({
-    name: formData.get('name'),
-    // Multi-select (ADR-0034): an account plays as many roles as it plays.
-    types: formData.getAll('types').filter((v) => v !== ''),
-    status: formData.get('status') ?? 'active',
-    phone: (formData.get('phone') as string | null) || null,
-    address: (formData.get('address') as string | null) || null,
-    industry: (formData.get('industry') as string | null) || null,
-    taxId: (formData.get('taxId') as string | null) || null,
-    taxBranch: (formData.get('taxBranch') as string | null) || null,
-    defaultPaymentTerm: (formData.get('defaultPaymentTerm') as string | null) || null,
-  })
-}
-
-export async function createAccountAction(formData: FormData): Promise<void> {
+export async function createAccountAction(input: unknown): Promise<ActionResult<{ id: number }>> {
   const session = await requireSession()
-  const parsed = parseAccountForm(formData)
-  const id = await createAccount(session, parsed)
-  revalidatePath('/accounts')
-  redirect(`/accounts/${id}`)
+  return runAction(
+    NewAccountSchema,
+    input,
+    async (a) => {
+      const id = await createAccount(session, {
+        name: a.name,
+        province: a.province,
+        address: a.address,
+        mapUrl: a.mapUrl,
+        phone: a.phone,
+        taxId: a.taxId,
+        taxBranch: a.taxBranch,
+        firstContact: a.contactName ? { name: a.contactName, position: a.contactPosition, phone: a.contactPhone } : null,
+      })
+      revalidatePath('/accounts')
+      return { id }
+    },
+    () => 'Account created',
+  )
 }
 
-export async function updateAccountAction(formData: FormData): Promise<void> {
+const EditAccountSchema = z.object({
+  accountId: z.number().int().positive(),
+  expectedUpdatedAt: z.string().nullable(),
+  ...AccountFields,
+  defaultCurrency: z.enum(['THB', 'USD', 'EUR']),
+  defaultPaymentTerm: opt(255),
+})
+
+export async function updateAccountAction(input: unknown): Promise<ActionResult> {
   const session = await requireSession()
-  const accountId = z.coerce.number().int().positive().parse(formData.get('accountId'))
-  const parsed = parseAccountForm(formData)
-  await updateAccount(session, accountId, {
-    ...parsed,
-    expectedUpdatedAt: (formData.get('expectedUpdatedAt') as string | null) || null,
-  })
-  revalidatePath('/accounts')
-  revalidatePath(`/accounts/${accountId}`)
-  redirect(`/accounts/${accountId}`)
+  return runAction(
+    EditAccountSchema,
+    input,
+    async ({ accountId, ...a }) => {
+      await updateAccount(session, accountId, a)
+      revalidatePath('/accounts')
+      revalidatePath(`/accounts/${accountId}`)
+    },
+    () => 'Account saved',
+  )
 }
 
-const NewPersonSchema = z.object({
-  accountId: z.coerce.number().int().positive(),
-  name: z.string().trim().min(1).max(255),
-  position: z.string().trim().max(255).nullable(),
-  department: z.string().trim().max(255).nullable(),
-  email: z.email().max(254).nullable(),
-  phone: z.string().trim().max(50).nullable(),
-  mobile: z.string().trim().max(50).nullable(),
-  lineId: z.string().trim().max(100).nullable(),
+const PersonFields = {
+  name: z.string().trim().min(1, { message: 'Give the contact a name' }).max(255),
+  position: opt(255),
+  phone: opt(50),
+  email: z
+    .string()
+    .trim()
+    .max(254)
+    .nullable()
+    .optional()
+    .transform((v) => v || null)
+    .refine((v) => v == null || z.email().safeParse(v).success, { message: 'An email like name@company.com' }),
   isPrimary: z.boolean(),
-  decisionRole: z.enum(['technical', 'commercial', 'decision_maker']).nullable(),
-})
-
-function parsePersonForm(formData: FormData) {
-  return NewPersonSchema.parse({
-    accountId: formData.get('accountId'),
-    name: formData.get('name'),
-    position: (formData.get('position') as string | null) || null,
-    department: (formData.get('department') as string | null) || null,
-    email: (formData.get('email') as string | null) || null,
-    phone: (formData.get('phone') as string | null) || null,
-    mobile: (formData.get('mobile') as string | null) || null,
-    lineId: (formData.get('lineId') as string | null) || null,
-    isPrimary: formData.get('isPrimary') === 'on',
-    decisionRole: (formData.get('decisionRole') as string | null) || null,
-  })
 }
 
-export async function createPersonAction(formData: FormData): Promise<void> {
+const NewPersonSchema = z.object({ accountId: z.number().int().positive(), ...PersonFields })
+
+export async function createPersonAction(input: unknown): Promise<ActionResult<{ id: number }>> {
   const session = await requireSession()
-  const parsed = parsePersonForm(formData)
-  await createPerson(session, parsed)
-  revalidatePath(`/accounts/${parsed.accountId}`)
+  return runAction(
+    NewPersonSchema,
+    input,
+    async (p) => {
+      const id = await createPerson(session, p)
+      revalidatePath(`/accounts/${p.accountId}`)
+      return { id }
+    },
+    () => 'Contact added',
+  )
 }
 
-export async function updatePersonAction(formData: FormData): Promise<void> {
+const EditPersonSchema = z.object({ personId: z.number().int().positive(), accountId: z.number().int().positive(), ...PersonFields })
+
+export async function updatePersonAction(input: unknown): Promise<ActionResult> {
   const session = await requireSession()
-  const personId = z.coerce.number().int().positive().parse(formData.get('personId'))
-  const parsed = parsePersonForm(formData)
-  await updatePerson(session, personId, parsed)
-  revalidatePath(`/accounts/${parsed.accountId}`)
-  redirect(`/accounts/${parsed.accountId}`)
+  return runAction(
+    EditPersonSchema,
+    input,
+    async ({ personId, accountId, ...p }) => {
+      await updatePerson(session, personId, p)
+      revalidatePath(`/accounts/${accountId}`)
+    },
+    () => 'Contact saved',
+  )
 }

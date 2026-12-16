@@ -46,3 +46,5 @@ export {
   type MenuAction,
 } from './bits'
 export { ListStateSaver } from './list-state-saver'
+export { useSubmit, FormError, FormLead, type FieldCheck } from './form-submit'
+export { SearchDialog, type SearchResultLite, type SearchHitLite } from './search-dialog'

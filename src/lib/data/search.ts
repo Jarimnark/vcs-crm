@@ -47,8 +47,8 @@ function kindQuery(kind: SearchHitKind, p: string): { from: SQL; select: SQL; or
         from: sql`FROM quotation q JOIN project pr ON pr.id = q.project_id JOIN account a ON a.id = pr.account_id
                   WHERE q.quotation_no IS NOT NULL AND q.quotation_no ILIKE ${p}`,
         select: sql`q.id, q.quotation_no || CASE WHEN q.revision > 1 THEN '-R' || q.revision ELSE '' END AS title,
-                    a.name || ' · ' || pr.name || ' · ' || q.status AS subtitle,
-                    '/projects/' || pr.id AS href`,
+                    a.name || ' · ' || pr.name || ' · ' || initcap(q.status) AS subtitle,
+                    '/projects/' || pr.id || '?tab=quotations' AS href`,
         order: sql`q.quotation_no DESC, q.revision DESC`,
       }
     case 'account':

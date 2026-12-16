@@ -20,8 +20,28 @@ export const REPORT_LABEL: Record<ReportName, string> = {
   winloss: 'Win / loss',
   margin: 'Margin',
   activity: 'Activity',
-  followup: 'Follow-up health',
-  spares: 'Spare parts',
+  followup: 'Follow-up compliance',
+  spares: 'Spare-part revenue',
+}
+
+/** The Reports list (design 3.4): what each shows and who can see it (R1). */
+export const REPORT_ABOUT: Record<ReportName, { shows: string; who: string }> = {
+  pipeline: { shows: 'Open projects by progress step, value and weighted value (value × progress).', who: 'Everyone' },
+  winloss: { shows: 'Won and lost per month, with the step each lost project reached.', who: 'Everyone' },
+  margin: { shows: 'Margin per issued quotation. Shows cost.', who: 'Managers and owners · desktop only' },
+  activity: { shows: 'Meetings, meeting hours and tasks done, per person.', who: 'Everyone' },
+  followup: { shows: 'Consumables: interval, last PO, next follow-up, paused ones.', who: 'Everyone' },
+  spares: { shows: 'Spare-part and service orders traced to the equipment they belong to.', who: 'Everyone' },
+}
+
+/** Reports filtered by project type. */
+export const REPORT_USES_TYPE: Record<ReportName, boolean> = {
+  pipeline: true,
+  winloss: true,
+  margin: true,
+  activity: false,
+  followup: false,
+  spares: false,
 }
 /** Reports whose rows depend on the period. */
 export const REPORT_USES_PERIOD: Record<ReportName, boolean> = {
@@ -33,8 +53,18 @@ export const REPORT_USES_PERIOD: Record<ReportName, boolean> = {
   spares: true,
 }
 
+export interface ReportColumn {
+  key: string
+  label: string
+  align?: 'right'
+  /** Added up in the totals row (design 3.4). */
+  sum?: boolean
+  /** Shows a bar for size at a glance; the number is always there too. */
+  bar?: boolean
+}
+
 export interface ReportTable {
-  columns: { key: string; label: string; align?: 'right' }[]
+  columns: ReportColumn[]
   rows: Record<string, string | number>[]
   /** The three figures above the table (design system 3.4). */
   figures: { label: string; value: string }[]
@@ -96,9 +126,9 @@ async function reportPipeline(ownerId: string | null, p: ReportParams): Promise<
   return {
     columns: [
       { key: 'progress', label: 'Progress' },
-      { key: 'projects', label: 'Projects', align: 'right' },
-      { key: 'value', label: 'Value (THB)', align: 'right' },
-      { key: 'weighted', label: 'Weighted (THB)', align: 'right' },
+      { key: 'projects', label: 'Projects', align: 'right', sum: true },
+      { key: 'value', label: 'Value (THB)', align: 'right', sum: true },
+      { key: 'weighted', label: 'Weighted (THB)', align: 'right', sum: true, bar: true },
     ],
     rows: rows.map((x) => ({ progress: `${x.progress}%`, projects: x.projects, value: n2(x.value), weighted: n2(x.weighted) })),
     figures: [
@@ -138,9 +168,9 @@ async function reportWinLoss(ownerId: string | null, p: ReportParams): Promise<R
   return {
     columns: [
       { key: 'bucket', label: 'Month' },
-      { key: 'won_count', label: 'Won', align: 'right' },
-      { key: 'lost_count', label: 'Lost', align: 'right' },
-      { key: 'won_amount', label: 'Won value (THB)', align: 'right' },
+      { key: 'won_count', label: 'Won', align: 'right', sum: true },
+      { key: 'lost_count', label: 'Lost', align: 'right', sum: true },
+      { key: 'won_amount', label: 'Won value (THB)', align: 'right', sum: true, bar: true },
       { key: 'lost_at', label: 'Lost at (avg %)', align: 'right' },
     ],
     rows: r.rows.map((x) => ({ ...x, lost_at: x.lost_at == null ? '—' : `${x.lost_at}%` })),
@@ -189,7 +219,7 @@ async function reportMargin(actor: Actor, ownerId: string | null, p: ReportParam
       { key: 'net', label: 'Net', align: 'right' },
       { key: 'cost', label: 'Cost', align: 'right' },
       { key: 'margin', label: 'Margin', align: 'right' },
-      { key: 'pct', label: 'Margin %', align: 'right' },
+      { key: 'pct', label: 'Margin %', align: 'right', bar: true },
     ],
     rows: rows.map((x) => ({
       quotation: x.quotation,
@@ -231,11 +261,11 @@ async function reportActivity(ownerId: string | null, p: ReportParams): Promise<
   return {
     columns: [
       { key: 'name', label: 'Person' },
-      { key: 'meetings', label: 'Meetings', align: 'right' },
-      { key: 'hours', label: 'Meeting hours', align: 'right' },
-      { key: 'tasks_done', label: 'Tasks done', align: 'right' },
-      { key: 'quotes', label: 'Quotations issued', align: 'right' },
-      { key: 'pos', label: 'POs logged', align: 'right' },
+      { key: 'meetings', label: 'Meetings', align: 'right', sum: true },
+      { key: 'hours', label: 'Meeting hours', align: 'right', sum: true, bar: true },
+      { key: 'tasks_done', label: 'Tasks done', align: 'right', sum: true },
+      { key: 'quotes', label: 'Quotations issued', align: 'right', sum: true },
+      { key: 'pos', label: 'POs logged', align: 'right', sum: true },
     ],
     rows: r.rows,
     figures: [
@@ -309,8 +339,8 @@ async function reportSpares(ownerId: string | null, p: ReportParams): Promise<Re
     columns: [
       { key: 'equipment', label: 'Equipment project' },
       { key: 'account', label: 'Account' },
-      { key: 'parts', label: 'Spare-part projects', align: 'right' },
-      { key: 'revenue', label: 'Spare revenue (THB)', align: 'right' },
+      { key: 'parts', label: 'Spare-part projects', align: 'right', sum: true },
+      { key: 'revenue', label: 'Spare revenue (THB)', align: 'right', sum: true, bar: true },
     ],
     rows: r.rows,
     figures: [

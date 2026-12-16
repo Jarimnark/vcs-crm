@@ -16,7 +16,7 @@ import { Button } from './primitives'
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
-function useFocusTrap(open: boolean, ref: React.RefObject<HTMLElement | null>, initial?: string) {
+export function useFocusTrap(open: boolean, ref: React.RefObject<HTMLElement | null>, initial?: string) {
   useEffect(() => {
     if (!open || !ref.current) return
     const root = ref.current
@@ -52,7 +52,7 @@ function useFocusTrap(open: boolean, ref: React.RefObject<HTMLElement | null>, i
   }, [open, ref, initial])
 }
 
-function useScrollLock(open: boolean) {
+export function useScrollLock(open: boolean) {
   useEffect(() => {
     if (!open) return
     const prev = document.body.style.overflow

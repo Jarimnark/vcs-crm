@@ -375,7 +375,7 @@ export default async function ProjectPage({
                     href={d.href}
                     context={[d.type, d.issueDate ? formatDate(d.issueDate) : null, d.generated ? 'Generated' : d.uploadedBy].filter(Boolean).join(' · ')}
                   >
-                    {d.canEdit ? <RemoveDocumentButton id={d.id} accountId={p.account.id} projectId={p.id} /> : null}
+                    {d.canEdit ? <RemoveDocumentButton id={d.id} accountId={p.account.id} projectId={p.id} title={d.title} /> : null}
                   </ListRow>
                 ))
               )}

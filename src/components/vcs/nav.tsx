@@ -134,12 +134,14 @@ type RailProps = {
   create: CreateItem[]
   searchHref: string
   searchActive?: boolean
+  /** Open the search dialog instead of going to the page (desktop, tablet). */
+  onSearch?: () => void
   user: NavUser
   onSignOut: () => void
   brandName?: string
 }
 
-export function NavRail({ items, admin, create, searchHref, searchActive, user, onSignOut, brandName = 'VCS' }: RailProps) {
+export function NavRail({ items, admin, create, searchHref, searchActive, onSearch, user, onSignOut, brandName = 'VCS' }: RailProps) {
   return (
     <nav className="vcs-rail" aria-label="Main">
       <Link className="vcs-brand" href="/" aria-label={`${brandName} CRM home`}>
@@ -149,7 +151,17 @@ export function NavRail({ items, admin, create, searchHref, searchActive, user, 
         <span aria-hidden="true">CRM</span>
       </Link>
       <NewMenu items={create} />
-      <Link className="vcs-rail__item" href={searchHref} aria-current={searchActive ? 'page' : undefined}>
+      <Link
+        className="vcs-rail__item"
+        href={searchHref}
+        aria-current={searchActive ? 'page' : undefined}
+        aria-keyshortcuts="Control+K Meta+K"
+        onClick={(e) => {
+          if (!onSearch) return
+          e.preventDefault()
+          onSearch()
+        }}
+      >
         <Icon name="search" size={20} />
         Search
       </Link>
@@ -191,12 +203,20 @@ export function NavRail({ items, admin, create, searchHref, searchActive, user, 
 
 /* ---------- Compact rail (tablet) ---------- */
 
-export function CompactRail({ items, admin, create, searchHref, searchActive, onSignOut, brandName = 'VCS' }: RailProps) {
-  const tipped = (it: NavItem) => (
+export function CompactRail({ items, admin, create, searchHref, searchActive, onSearch, onSignOut, brandName = 'VCS' }: RailProps) {
+  const tipped = (it: NavItem, onClick?: () => void) => (
     <Link
       key={it.href}
       className="vcs-rail__item"
       href={it.href}
+      onClick={
+        onClick
+          ? (e) => {
+              e.preventDefault()
+              onClick()
+            }
+          : undefined
+      }
       aria-label={it.count ? `${it.label}, ${it.count} late` : it.label}
       aria-current={it.active ? 'page' : undefined}
     >
@@ -215,9 +235,9 @@ export function CompactRail({ items, admin, create, searchHref, searchActive, on
         <span className="vcs-brand__mark">{brandName}</span>
       </Link>
       <NewMenu items={create} compact />
-      {tipped({ label: 'Search', href: searchHref, icon: 'search', active: searchActive })}
+      {tipped({ label: 'Search', href: searchHref, icon: 'search', active: searchActive }, onSearch)}
       <span style={{ height: 8 }} />
-      {items.map(tipped)}
+      {items.map((it) => tipped(it))}
       <span className="vcs-rail__spacer" />
       {admin ? tipped(admin) : null}
       <button type="button" className="vcs-rail__item" aria-label="Sign out" onClick={onSignOut}>

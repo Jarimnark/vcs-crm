@@ -2,6 +2,7 @@
 // whole rows.
 import 'server-only'
 import { and, asc, eq } from 'drizzle-orm'
+import { editableBy, type Actor } from '@/lib/permissions'
 import { db } from '@/lib/db'
 import { accounts, people, picklists, projects, users, type PicklistKind } from '@/db/schema'
 
@@ -119,4 +120,20 @@ export async function loadProjectFormOptions(): Promise<ProjectFormOptions> {
     listPicklistOptions('lead_source'),
   ])
   return { accounts, people, users, leadSources }
+}
+
+/** + New → Document: every account and the projects the reader may file to (ADR-0056). */
+export async function loadUploadOptions(actor: Actor): Promise<{
+  accounts: AccountOption[]
+  projects: { id: number; name: string; projectNo: string; accountId: number }[]
+}> {
+  const [accountRows, projectRows] = await Promise.all([
+    listAccountOptions(),
+    db
+      .select({ id: projects.id, name: projects.name, projectNo: projects.projectNo, accountId: projects.accountId })
+      .from(projects)
+      .where(editableBy(actor, projects.ownerUserId))
+      .orderBy(asc(projects.name)),
+  ])
+  return { accounts: accountRows, projects: projectRows }
 }

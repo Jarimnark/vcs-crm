@@ -98,15 +98,17 @@ describe('getMyTasks — bucketing', () => {
 
     const r = await getMyTasks(session())
     expect(r.late.map((t) => t.title).sort()).toEqual(['late A', 'late B'])
-    expect(r.today.map((t) => t.title)).toEqual(['today A'])
+    // On a Sunday the week's last day is today: "week end" is due today.
+    const isSunday = sunday === today
+    expect(r.today.map((t) => t.title).sort()).toEqual(isSunday ? ['today A', 'week end'] : ['today A'])
     // "week" excludes today but includes rows up to Sunday
-    expect(r.week.map((t) => t.title)).toContain('week end')
+    if (!isSunday) expect(r.week.map((t) => t.title)).toContain('week end')
     expect(r.week.every((t) => t.title !== 'today A')).toBe(true)
     // "later" not present by default
     expect(r.later).toBeUndefined()
 
     expect(r.counts.late).toBe(2)
-    expect(r.counts.today).toBe(1)
+    expect(r.counts.today).toBe(isSunday ? 2 : 1)
     expect(r.counts.week).toBe(r.week.length)
     expect(r.counts.later).toBe(1)
   })

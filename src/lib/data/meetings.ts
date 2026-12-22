@@ -426,19 +426,28 @@ export async function updateMeeting(
 
 /** Mark a meeting completed (owner or manager). */
 export async function completeMeeting(actor: Actor, meetingId: number): Promise<void> {
+  await closeMeeting(actor, meetingId, { status: 'completed' })
+}
+
+/**
+ * Update a past meeting (design 3.3): what happened to a planned meeting.
+ * Owner or manager. Outcome is kept unless a new one is given.
+ */
+export async function closeMeeting(
+  actor: Actor,
+  meetingId: number,
+  input: { status: Exclude<MeetingStatus, 'planned'>; outcomeNotes?: string | null },
+): Promise<void> {
   await db.transaction(async (tx) => {
     const before = await lockMeeting(tx, actor, meetingId)
-    if (before.status === 'completed') return
+    const next: { status: MeetingStatus; outcomeNotes?: string | null } = { status: input.status }
+    if (input.outcomeNotes !== undefined) next.outcomeNotes = input.outcomeNotes
+    const changes = diffRow(before, next)
+    if (!changes) return
     await tx
       .update(meetings)
-      .set({ status: 'completed', updatedById: actor.userId, updatedAt: new Date() })
+      .set({ ...next, updatedById: actor.userId, updatedAt: new Date() })
       .where(eq(meetings.id, meetingId))
-    await writeAudit(tx, {
-      table: 'meeting',
-      rowId: meetingId,
-      action: 'update',
-      by: actor.userId,
-      changes: { status: [before.status, 'completed'] },
-    })
+    await writeAudit(tx, { table: 'meeting', rowId: meetingId, action: 'update', by: actor.userId, changes })
   })
 }

@@ -8,7 +8,7 @@ import { meetings, projectHistory, projects, purchaseOrders, tasks } from '@/db/
 import { DomainError } from '@/lib/action-result'
 import { completeTask, getTask, reopenTask, updateTask } from '@/lib/data/tasks'
 import { createProject, getProjectDetail, listProjects, reassignProject, setProgress, setStatus } from '@/lib/data/projects'
-import { completeMeeting, createMeeting, listMeetings, updateMeeting } from '@/lib/data/meetings'
+import { closeMeeting, completeMeeting, createMeeting, listMeetings, updateMeeting } from '@/lib/data/meetings'
 import { createOrder, voidOrder } from '@/lib/data/orders'
 import { createAccount, updateAccount } from '@/lib/data/accounts'
 import { addPicklistItem, resetUserPassword } from '@/lib/data/admin'
@@ -186,6 +186,15 @@ describe('meetings: owner', () => {
     expect(await code(completeMeeting(REP, id))).toBe('OK')
     const [m] = await db.select().from(meetings).where(eq(meetings.id, id))
     expect(m.status).toBe('completed')
+  })
+
+  it('a past meeting is updated to No-show with what happened; a manager may too', async () => {
+    const id = await createMeeting(REP, input)
+    expect(await code(closeMeeting(OTHER, id, { status: 'no_show' }))).toBe('FORBIDDEN_ACTION')
+    expect(await code(closeMeeting(REP, id, { status: 'no_show', outcomeNotes: 'Gate closed, nobody answered' }))).toBe('OK')
+    expect(await code(closeMeeting(MANAGER, id, { status: 'cancelled' }))).toBe('OK')
+    const [m] = await db.select().from(meetings).where(eq(meetings.id, id))
+    expect(m).toMatchObject({ status: 'cancelled', outcomeNotes: 'Gate closed, nobody answered' })
   })
 
   it('is idempotent by clientRequestId', async () => {

@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { requireSession } from '@/lib/session'
-import { completeMeeting, createMeeting, updateMeeting } from '@/lib/data/meetings'
+import { closeMeeting, createMeeting, updateMeeting } from '@/lib/data/meetings'
 import { runAction, type ActionResult } from '@/lib/action-result'
 
 const NewMeetingSchema = z.object({
@@ -22,17 +22,23 @@ const NewMeetingSchema = z.object({
   clientRequestId: z.uuid().nullable().optional(),
 })
 
-/** Owner or manager (07-api §4.6). */
-export async function completeMeetingAction(meetingId: number): Promise<ActionResult<void>> {
+const CloseMeeting = z.object({
+  meetingId: z.number().int().positive(),
+  status: z.enum(['completed', 'cancelled', 'no_show']),
+  outcomeNotes: z.string().trim().max(4000).nullable(),
+})
+
+/** Update a past meeting: Completed, Cancelled or No-show, plus what happened (design 3.3). */
+export async function closeMeetingAction(input: unknown): Promise<ActionResult<void>> {
   const session = await requireSession()
   const result = await runAction(
-    z.number().int().positive(),
-    meetingId,
-    (id) => completeMeeting(session, id),
-    'Meeting marked completed',
+    CloseMeeting,
+    input,
+    ({ meetingId, status, outcomeNotes }) => closeMeeting(session, meetingId, { status, outcomeNotes: outcomeNotes || null }),
+    'Meeting updated',
   )
   revalidatePath('/meetings')
-  revalidatePath(`/meetings/${meetingId}`)
+  if (result.ok) revalidatePath(`/meetings/${(input as { meetingId: number }).meetingId}`)
   return result
 }
 

@@ -80,7 +80,7 @@ export default async function MeetingPage({
         <div className="vcs-banner vcs-banner--warn" role="status">
           <div className="vcs-banner__text">
             <b>Did it happen?</b>
-            <span>The date has passed and the meeting is still planned. Mark it completed, or edit it to record what happened.</span>
+            <span>The date has passed and the meeting is still planned. Use Update to say whether it happened and what came of it.</span>
           </div>
         </div>
       ) : null}

@@ -24,9 +24,11 @@ export function useClearErrorsOnInput(idPrefix: string, setErrors: Dispatch<SetS
       if (e.type === 'click' && !target?.closest?.('[role=radio], [role=option], [role=checkbox]')) return
       const el = target?.closest?.(`[id^="${idPrefix}-"]`)
       if (!el) return
-      const key = el.id.slice(idPrefix.length + 1)
+      const id = el.id.slice(idPrefix.length + 1)
       setErrors((old) => {
-        if (!(key in old)) return old
+        // A part of a control (a picker option `<prefix>-accountId-list-3`) counts for its field.
+        const key = id in old ? id : Object.keys(old).find((k) => id.startsWith(`${k}-`))
+        if (!key) return old
         const next = { ...old }
         delete next[key]
         return next

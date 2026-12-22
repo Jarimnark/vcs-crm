@@ -6,6 +6,7 @@
 // opens a sheet with Reports, Admin and Sign out.
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
+import { createPortal } from 'react-dom'
 import { Icon, type IconName } from './icon'
 import { CountBadge } from './primitives'
 
@@ -114,7 +115,9 @@ function SheetMenu({
     return () => window.removeEventListener('keydown', onKey)
   }, [open, onClose])
   if (!open) return null
-  return (
+  // Portalled: inside the sticky phone header it shares the header's z-index
+  // and the tab bar paints over its last item (BUG-1).
+  return createPortal(
     <div className="vcs-msheet">
       <button type="button" className="vcs-msheet__scrim" aria-label="Close" onClick={onClose} />
       <div className="vcs-sheet" role="menu" aria-label={title}>
@@ -122,7 +125,8 @@ function SheetMenu({
         <div className="vcs-sheet__title">{title}</div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

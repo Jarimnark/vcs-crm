@@ -198,3 +198,8 @@ span.vcs-row__title::after { content: none; }
 .vcs-pick__edit .vcs-input { flex: 1 1 220px; }
 .vcs-pick__err { flex-basis: 100%; color: var(--signal-red, #b42318); font: var(--text-meta); }
 .vcs-rot-up { transform: rotate(-90deg); }
+
+/* Link chips (filters that change the URL) mark the current one with
+   .is-active / aria-current; style them like a pressed toggle chip (BUG-3). */
+.vcs-chip.is-active,
+.vcs-chip[aria-current='page'] { background: var(--brand-navy); border-color: var(--brand-navy); color: #fff; }

@@ -188,7 +188,7 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
         </section>
       ) : null}
 
-      <div className={name === 'margin' ? 'vcs-only-wide' : undefined} style={{ display: 'grid', gap: 'var(--space-4)' }}>
+      <div className={name === 'margin' ? 'vcs-stack vcs-only-wide' : 'vcs-stack'}>
         <div className="vcs-toolbar">
           {marginOwnOnly ? (
             <span style={{ font: 'var(--text-meta)', color: 'var(--ink-muted)' }}>Your own projects. Managers see everyone’s.</span>

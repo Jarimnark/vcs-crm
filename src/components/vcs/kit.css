@@ -71,6 +71,9 @@
 }
 html { scroll-padding-top: calc(var(--header-height) + 8px); }
 
+/* Must come before .vcs-only-wide so that class can still hide it on a phone. */
+.vcs-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+
 /* ---------- Table from 600 px, rows on a phone (3.1) ---------- */
 .vcs-only-phone { display: none; }
 @media (max-width: 599px) {

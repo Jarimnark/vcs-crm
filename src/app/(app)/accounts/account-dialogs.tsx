@@ -150,7 +150,7 @@ export function EditAccountDialog({ account, onClose }: { account: EditableAccou
   })
   const { dirty } = useDirtyGuard(v)
   const set = (k: keyof typeof v, x: string) => setV((o) => ({ ...o, [k]: x }))
-  const { errors, formError, pending, run } = useSubmit<void>('ea', () => {
+  const { errors, formError, stale, pending, run } = useSubmit<void>('ea', () => {
     onClose()
     router.refresh()
   })
@@ -164,7 +164,7 @@ export function EditAccountDialog({ account, onClose }: { account: EditableAccou
   return (
     <Overlay open wide title="Edit account" phone="full" dirty={dirty} onClose={onClose} action={{ label: 'Save changes', onClick: submit, loading: pending }}>
       <div style={stack}>
-        <FormError message={formError} />
+        <FormError message={formError} stale={stale} />
         <FormLead>Issued quotations keep their own copy of the name and address; only new ones change.</FormLead>
         <Field label="Account name" fieldId="ea-name" required error={errors.name}>
           <TextInput id="ea-name" value={v.name} onChange={(x) => set('name', x)} ariaInvalid={Boolean(errors.name)} />

@@ -226,6 +226,14 @@ export function Overlay({
  * render is the baseline. `reset()` makes the current values the baseline
  * (call it after a successful save).
  */
+let discarding = false
+
+/** Reload the page on purpose, past the unsaved-changes prompt (the stale-save banner already said so). */
+export function reloadDiscarding(): void {
+  discarding = true
+  window.location.reload()
+}
+
 export function useDirtyGuard<T>(values: T): { dirty: boolean; reset: () => void } {
   const json = JSON.stringify(values)
   const [base, setBase] = useState(json)
@@ -233,6 +241,7 @@ export function useDirtyGuard<T>(values: T): { dirty: boolean; reset: () => void
   useEffect(() => {
     if (!dirty) return
     const onBefore = (e: BeforeUnloadEvent) => {
+      if (discarding) return
       e.preventDefault()
     }
     window.addEventListener('beforeunload', onBefore)

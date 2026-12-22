@@ -168,7 +168,7 @@ export function EditProjectDialog({ project, options, onClose }: { project: Edit
   const { dirty } = useDirtyGuard(v)
   const set = <K extends keyof typeof v>(k: K, x: (typeof v)[K]) => setV((o) => ({ ...o, [k]: x }))
   const contacts = options.people.filter((p) => p.accountId === project.accountId)
-  const { errors, formError, pending, run } = useSubmit<void>('ep', () => {
+  const { errors, formError, stale, pending, run } = useSubmit<void>('ep', () => {
     onClose()
     router.refresh()
   })
@@ -200,7 +200,7 @@ export function EditProjectDialog({ project, options, onClose }: { project: Edit
   return (
     <Overlay open title="Edit project" phone="full" dirty={dirty} onClose={onClose} action={{ label: 'Save changes', onClick: submit, loading: pending }}>
       <div style={{ display: 'grid', gap: 'var(--space-4)' }}>
-        <FormError message={formError} />
+        <FormError message={formError} stale={stale} />
         <Field label="Project name" fieldId="ep-name" required error={errors.name}>
           <TextInput id="ep-name" value={v.name} onChange={(x) => set('name', x)} ariaInvalid={Boolean(errors.name)} />
         </Field>

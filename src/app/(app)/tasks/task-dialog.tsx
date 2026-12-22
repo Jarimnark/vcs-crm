@@ -7,7 +7,8 @@
 import { useMemo, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import {
-  Banner,
+  FormError,
+  isStale,
   Combo,
   DateField,
   Field,
@@ -65,6 +66,7 @@ export function TaskDialog({
   const [t, setT] = useState<TaskDraft>(initial)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState<string | null>(null)
+  const [stale, setStale] = useState(false)
   const [dateText, setDateText] = useState<string | null>(null)
   const [unlinked, setUnlinked] = useState(!initial.projectId && !initial.accountId)
   const [pending, start] = useTransition()
@@ -96,6 +98,7 @@ export function TaskDialog({
     else if (!t.dueDate) e.dueDate = 'Choose when it is due'
     setErrors(e)
     setFormError(null)
+    setStale(false)
     if (Object.keys(e).length) {
       // Save is never greyed out: show the gaps and go to the first (3.3).
       document.getElementById(`task-${Object.keys(e)[0]}`)?.focus()
@@ -118,6 +121,7 @@ export function TaskDialog({
       if (!r.ok) {
         setErrors(r.error.fields ?? {})
         setFormError(r.error.message)
+        setStale(isStale(r.error))
         return
       }
       toast.show(r.toast ?? 'Saved')
@@ -136,7 +140,7 @@ export function TaskDialog({
       action={{ label: editing ? 'Save changes' : 'Add task', onClick: submit, loading: pending }}
     >
       <div style={{ display: 'grid', gap: 'var(--space-4)' }}>
-        {formError ? <Banner tone="alert">{formError}</Banner> : null}
+        <FormError message={formError} stale={stale} />
         {!unlinked && (project || account) ? (
           <LinkedChip icon={project ? 'folder' : 'building'} onChange={() => setUnlinked(true)}>
             For <b>{project ? project.name : account!.name}</b>

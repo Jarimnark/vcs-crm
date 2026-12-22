@@ -45,7 +45,7 @@ export default async function MeetingsPage({ searchParams }: { searchParams: Pro
   const size = parseSize(sp.size)
   const [result, options] = await Promise.all([
     listMeetings(session, { q: q || undefined, status, when, scope, page, size }),
-    loadMeetingFormOptions(),
+    loadMeetingFormOptions(session.userId),
   ])
   const today = bangkokToday()
 

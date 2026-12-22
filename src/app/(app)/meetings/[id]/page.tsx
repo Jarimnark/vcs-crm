@@ -28,7 +28,7 @@ export default async function MeetingPage({
   if (!Number.isInteger(meetingId)) notFound()
   const m = await getMeeting(meetingId, session)
   if (!m) notFound()
-  const options = m.canEdit ? await loadMeetingFormOptions() : null
+  const options = m.canEdit ? await loadMeetingFormOptions(session.userId) : null
   const stale = m.status === 'planned' && m.meetingDate < bangkokToday()
   const time = m.startTime ? ` · ${m.startTime.slice(0, 5)}` : ''
   const customers = m.attendees.filter((a) => a.kind === 'person').map((a) => a.name)
@@ -68,6 +68,8 @@ export default async function MeetingPage({
               accountId: m.accountId,
               projectIds: m.projectIds,
               attendeePersonIds: m.attendeePersonIds,
+              attendeeUserIds: m.attendeeUserIds,
+              ownerUserId: m.ownerUserId,
               location: m.location ?? '',
               agenda: m.agenda ?? '',
               outcomeNotes: m.outcomeNotes ?? '',

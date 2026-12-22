@@ -19,6 +19,7 @@ const NewMeetingSchema = z.object({
   outcomeNotes: z.string().trim().max(5000).nullable(),
   projectIds: z.array(z.number().int().positive()),
   attendeePersonIds: z.array(z.number().int().positive()),
+  attendeeUserIds: z.array(z.string().min(1).max(64)).max(50).optional(),
   clientRequestId: z.uuid().nullable().optional(),
 })
 

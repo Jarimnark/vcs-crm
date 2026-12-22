@@ -38,6 +38,9 @@ export type MeetingDraft = {
   accountId: number | null
   projectIds: number[]
   attendeePersonIds: number[]
+  /** Our team besides the owner. */
+  attendeeUserIds: string[]
+  ownerUserId?: string
   location: string
   agenda: string
   outcomeNotes: string
@@ -54,6 +57,7 @@ export function emptyMeeting(over: Partial<MeetingDraft> = {}): MeetingDraft {
     accountId: null,
     projectIds: [],
     attendeePersonIds: [],
+    attendeeUserIds: [],
     location: '',
     agenda: '',
     outcomeNotes: '',
@@ -94,6 +98,10 @@ export function MeetingDialog({
   const accountOptions = useMemo(() => options.accounts.map((a) => ({ value: String(a.id), label: a.name })), [options.accounts])
   const projects = m.accountId ? options.projects.filter((p) => p.accountId === m.accountId && p.status !== 'lost') : []
   const people = m.accountId ? options.people.filter((p) => p.accountId === m.accountId) : []
+  const owner = m.ownerUserId ?? options.me
+  const team = options.users.filter((u) => u.id !== owner)
+  const toggleUser = (id: string) =>
+    setM((x) => ({ ...x, attendeeUserIds: x.attendeeUserIds.includes(id) ? x.attendeeUserIds.filter((y) => y !== id) : [...x.attendeeUserIds, id] }))
 
   function submit() {
     const e: Record<string, string> = {}
@@ -121,6 +129,7 @@ export function MeetingDialog({
         accountId: m.accountId,
         projectIds: m.projectIds,
         attendeePersonIds: m.attendeePersonIds,
+        attendeeUserIds: m.attendeeUserIds,
         location: m.location.trim() || null,
         agenda: m.agenda.trim() || null,
         outcomeNotes: m.outcomeNotes.trim() || null,
@@ -217,6 +226,13 @@ export function MeetingDialog({
                 )}
               </Field>
             </>
+          ) : null}
+          {team.length ? (
+            <Field label="Our team" fieldId="mt-team" group hint={owner === options.me ? 'You are in already' : 'The owner is in already'}>
+              {team.map((u) => (
+                <Check key={u.id} label={u.name} checked={m.attendeeUserIds.includes(u.id)} onChange={() => toggleUser(u.id)} />
+              ))}
+            </Field>
           ) : null}
           <Field label="Agenda" fieldId="mt-agenda">
             <TextArea id="mt-agenda" value={m.agenda} onChange={(v) => set('agenda', v)} rows={2} placeholder="What is the meeting for?" />

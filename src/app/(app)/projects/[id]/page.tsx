@@ -77,7 +77,7 @@ export default async function ProjectPage({
   const historyPage = tab === 'history' ? Math.max(1, Number(sp.page) || 1) : 1
   const [margin, meetingOptions, taskOptions, projectOptions, activity, meetings, docTypes] = await Promise.all([
     getProjectMargin(projectId, session),
-    loadMeetingFormOptions(),
+    loadMeetingFormOptions(session.userId),
     loadTaskFormOptions(),
     p.canEdit || manager ? loadProjectFormOptions() : null,
     getProjectActivity(projectId, { page: historyPage }),

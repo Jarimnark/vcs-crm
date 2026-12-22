@@ -91,17 +91,21 @@ export interface MeetingFormOptions {
   projects: ProjectOption[]
   people: PersonOption[]
   visitTypes: PicklistOption[]
+  /** For "Our team"; the owner (`me` on a new meeting) is always in and not offered. */
+  users: UserOption[]
+  me: string
 }
 
 /** Everything the Log meeting dialog offers. */
-export async function loadMeetingFormOptions(): Promise<MeetingFormOptions> {
-  const [accounts, projects, people, visitTypes] = await Promise.all([
+export async function loadMeetingFormOptions(me: string): Promise<MeetingFormOptions> {
+  const [accounts, projects, people, visitTypes, users] = await Promise.all([
     listAccountOptions(),
     listProjectOptions(),
     listPersonOptions(),
     listPicklistOptions('visit_type'),
+    listUserOptions(),
   ])
-  return { accounts, projects, people, visitTypes }
+  return { accounts, projects, people, visitTypes, users, me }
 }
 
 export interface ProjectFormOptions {

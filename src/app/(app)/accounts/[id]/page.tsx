@@ -69,7 +69,7 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
   const [meetings, hours, meetingOptions, taskOptions, docTypes] = await Promise.all([
     listMeetings(session, { accountId, when: 'all', scope: 'all', size: 50 }),
     accountMeetingHours(accountId),
-    loadMeetingFormOptions(),
+    loadMeetingFormOptions(session.userId),
     loadTaskFormOptions(),
     tab === 'documents' ? listFileableTypes() : Promise.resolve([]),
   ])

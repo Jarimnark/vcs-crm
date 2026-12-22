@@ -193,6 +193,8 @@ export async function listMeetings(
 export interface MeetingDetailDto extends MeetingDto {
   projectIds: number[]
   attendeePersonIds: number[]
+  /** Our team besides the owner. */
+  attendeeUserIds: string[]
   updatedAt: string // send back as expectedUpdatedAt
   canEdit: boolean
 }
@@ -220,6 +222,14 @@ export async function getMeeting(id: number, actor: Actor): Promise<MeetingDetai
       .from(meetingAttendees)
       .where(and(eq(meetingAttendees.meetingId, id), sql`${meetingAttendees.personId} IS NOT NULL`))
   ).map((r) => r.id!)
+  const attendeeUserIds = (
+    await db
+      .select({ id: meetingAttendees.userId })
+      .from(meetingAttendees)
+      .where(and(eq(meetingAttendees.meetingId, id), sql`${meetingAttendees.userId} IS NOT NULL`))
+  )
+    .map((r) => r.id!)
+    .filter((u) => u !== withRelations.ownerUserId)
   const [{ updatedAt }] = await db
     .select({ updatedAt: meetings.updatedAt })
     .from(meetings)
@@ -228,6 +238,7 @@ export async function getMeeting(id: number, actor: Actor): Promise<MeetingDetai
     ...withRelations,
     projectIds,
     attendeePersonIds,
+    attendeeUserIds,
     updatedAt: updatedAt.toISOString(),
     canEdit: canEditMeeting(actor, { ownerUserId: withRelations.ownerUserId }),
   }
@@ -294,6 +305,10 @@ async function writeRelations(tx: Tx, meetingId: number, input: MeetingInput): P
   }
   const userIds = [...new Set(input.attendeeUserIds ?? [])]
   if (userIds.length > 0) {
+    const known = await tx.select({ id: users.id }).from(users).where(inArray(users.id, userIds))
+    if (known.length !== userIds.length) {
+      throw new DomainError('VALIDATION', undefined, { team: 'Someone in Our team is not a user' })
+    }
     await tx.insert(meetingAttendees).values(userIds.map((userId) => ({ meetingId, userId })))
   }
 }
@@ -413,7 +428,14 @@ export async function updateMeeting(
     await tx
       .delete(meetingAttendees)
       .where(and(eq(meetingAttendees.meetingId, meetingId), sql`${meetingAttendees.personId} IS NOT NULL`))
-    await writeRelations(tx, meetingId, { ...input, attendeeUserIds: [] })
+    // Our team is replaced only when the form sent it; the owner always stays.
+    if (input.attendeeUserIds !== undefined) {
+      await tx
+        .delete(meetingAttendees)
+        .where(and(eq(meetingAttendees.meetingId, meetingId), sql`${meetingAttendees.userId} IS NOT NULL`))
+    }
+    const team = input.attendeeUserIds === undefined ? [] : [before.ownerUserId, ...input.attendeeUserIds]
+    await writeRelations(tx, meetingId, { ...input, attendeeUserIds: team })
     await writeAudit(tx, {
       table: 'meeting',
       rowId: meetingId,

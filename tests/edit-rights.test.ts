@@ -8,7 +8,7 @@ import { meetings, projectHistory, projects, purchaseOrders, tasks } from '@/db/
 import { DomainError } from '@/lib/action-result'
 import { completeTask, getTask, reopenTask, updateTask } from '@/lib/data/tasks'
 import { createProject, getProjectDetail, listProjects, reassignProject, setProgress, setStatus } from '@/lib/data/projects'
-import { closeMeeting, completeMeeting, createMeeting, listMeetings, updateMeeting } from '@/lib/data/meetings'
+import { closeMeeting, completeMeeting, createMeeting, getMeeting, listMeetings, updateMeeting } from '@/lib/data/meetings'
 import { createOrder, voidOrder } from '@/lib/data/orders'
 import { createAccount, updateAccount } from '@/lib/data/accounts'
 import { addPicklistItem, resetUserPassword } from '@/lib/data/admin'
@@ -186,6 +186,17 @@ describe('meetings: owner', () => {
     expect(await code(completeMeeting(REP, id))).toBe('OK')
     const [m] = await db.select().from(meetings).where(eq(meetings.id, id))
     expect(m.status).toBe('completed')
+  })
+
+  it('Our team: added on create, replaced on edit, the owner always in', async () => {
+    const id = await createMeeting(REP, { ...input, attendeeUserIds: [OTHER.userId] })
+    expect((await getMeeting(id, REP))!.attendeeUserIds).toEqual([OTHER.userId])
+    const { updatedAt } = (await getMeeting(id, REP))!
+    await updateMeeting(MANAGER, id, { ...input, attendeeUserIds: [MANAGER.userId], expectedUpdatedAt: updatedAt })
+    const m = (await getMeeting(id, REP))!
+    expect(m.attendeeUserIds).toEqual([MANAGER.userId])
+    expect(m.attendees.filter((a) => a.kind === 'user')).toHaveLength(2) // owner + manager
+    expect(await code(updateMeeting(REP, id, { ...input, attendeeUserIds: ['no-such-user'] }))).toBe('VALIDATION')
   })
 
   it('a past meeting is updated to No-show with what happened; a manager may too', async () => {

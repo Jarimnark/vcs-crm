@@ -216,26 +216,32 @@ async function reportMargin(actor: Actor, ownerId: string | null, p: ReportParam
       { key: 'quotation', label: 'Quotation' },
       { key: 'project', label: 'Project' },
       { key: 'account', label: 'Account' },
+      { key: 'currency', label: 'Currency' },
       { key: 'net', label: 'Net', align: 'right' },
       { key: 'cost', label: 'Cost', align: 'right' },
       { key: 'margin', label: 'Margin', align: 'right' },
       { key: 'pct', label: 'Margin %', align: 'right', bar: true },
+      { key: 'warn', label: 'Below warning' },
     ],
+    // Plain numbers, so the screen formats them, the % bar can size itself
+    // and the CSV stays numeric (BUG-13).
     rows: rows.map((x) => ({
       quotation: x.quotation,
       project: x.project,
       account: x.account,
-      net: `${x.currency} ${x.net}`,
-      cost: x.cost ?? '—',
-      margin: x.margin ?? '—',
-      pct: x.pct == null ? '—' : `${x.pct}%${x.warn ? ' ⚠' : ''}`,
+      currency: x.currency,
+      net: x.net,
+      cost: x.cost ?? '',
+      margin: x.margin ?? '',
+      pct: x.pct ?? '',
+      warn: x.warn ? '⚠ Yes' : '',
     })),
     figures: [
       { label: 'Quotations', value: String(rows.length) },
       { label: 'Average margin', value: avg == null ? '—' : `${avg.toFixed(1)}%` },
       { label: 'Below warning', value: String(rows.filter((x) => x.warn).length) },
     ],
-    footnote: 'Current issued revision of each quotation, net of VAT. ⚠ = below the company margin warning.',
+    footnote: 'Current issued revision of each quotation, net of VAT, in its own currency.',
     ownerId: scoped,
   }
 }

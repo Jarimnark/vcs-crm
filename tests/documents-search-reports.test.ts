@@ -165,7 +165,7 @@ describe('reports', () => {
     }
     const rep = await runReport(REP, 'margin', { owner: 'all' })
     expect(rep.rows.map((r) => r.quotation)).toEqual(['QUO1'])
-    expect(rep.rows[0]).toMatchObject({ net: 'THB 1000.00', pct: '10.0% ⚠' }) // below the 15% warning
+    expect(rep.rows[0]).toMatchObject({ currency: 'THB', net: '1000.00', pct: '10.0', warn: '⚠ Yes' }) // below the 15% warning
     const boss = await runReport(MANAGER, 'margin', { owner: 'all' })
     expect(boss.rows).toHaveLength(2)
   })

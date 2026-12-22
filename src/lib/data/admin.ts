@@ -21,6 +21,14 @@ import { isManagerRole, type Actor } from '@/lib/permissions'
 import { hashPassword, temporaryPassword } from '@/lib/password'
 import { randomUUID } from 'node:crypto'
 import { diffRow, writeAudit } from './audit'
+import { formatProjectNumber } from '@/lib/projects/numbering'
+import { todayIso } from '@/lib/format/date'
+
+/** What allocateProjectNumber will hand out next: a new Bangkok year restarts at 1 (BUG-15). */
+function nextProjectNumber(prefix: string, counterYear: number | null, next: number): string {
+  const year = Number(todayIso().slice(0, 4))
+  return formatProjectNumber(prefix, year, counterYear === year ? next : 1)
+}
 
 function requireManager(actor: Actor): void {
   if (!isManagerRole(actor.role)) throw new DomainError('FORBIDDEN_ACTION', 'Managers only.')
@@ -184,7 +192,7 @@ export async function getCompany(): Promise<CompanyDto | null> {
     quotationNumberNext: r.quotationNumberNext,
     dateFormat: r.dateFormat,
     marginWarnPct: r.marginWarnPct,
-    projectNumberNext: `${r.projectNumberPrefix}-${r.projectNumberYear || '????'}-${String(r.projectNumberNext).padStart(4, '0')}`,
+    projectNumberNext: nextProjectNumber(r.projectNumberPrefix, r.projectNumberYear, r.projectNumberNext),
   }
 }
 
@@ -198,6 +206,11 @@ export async function updateCompany(
   await db.transaction(async (tx) => {
     const [before] = await tx.select().from(company).where(eq(company.id, 1)).for('update')
     if (!before) throw new DomainError('NOT_FOUND')
+    // numeric(5,2) reads back as "7.00"; the form sends "7". Same scale both
+    // sides, or every save audits a change that isn't one (BUG-16).
+    const scaled = (v: string | undefined) => (v != null && v.trim() !== '' && Number.isFinite(Number(v)) ? Number(v).toFixed(2) : v)
+    input = { ...input, defaultVatRate: scaled(input.defaultVatRate)!, marginWarnPct: scaled(input.marginWarnPct) }
+    if (input.marginWarnPct === undefined) delete input.marginWarnPct
     const changes = diffRow(before, input)
     if (!changes) return
     await tx

@@ -203,3 +203,7 @@ span.vcs-row__title::after { content: none; }
    .is-active / aria-current; style them like a pressed toggle chip (BUG-3). */
 .vcs-chip.is-active,
 .vcs-chip[aria-current='page'] { background: var(--brand-navy); border-color: var(--brand-navy); color: #fff; }
+
+/* The legacy button:hover in globals.css turns scrims navy; keep them a scrim (BUG-2). */
+.vcs-ov__scrim:hover,
+.vcs-msheet__scrim:hover { background: var(--scrim); border-color: transparent; }

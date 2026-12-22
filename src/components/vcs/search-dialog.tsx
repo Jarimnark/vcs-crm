@@ -41,6 +41,16 @@ export function SearchDialog({
   const [loading, setLoading] = useState(false)
   const [active, setActive] = useState(0)
   const seq = useRef(0)
+  // Each opening starts empty; the old text made typing append to it (BUG-4).
+  const [wasOpen, setWasOpen] = useState(open)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open) {
+      setQ('')
+      setResult(null)
+      setActive(0)
+    }
+  }
   useFocusTrap(open, ref, 'input')
   useScrollLock(open)
 

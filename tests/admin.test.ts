@@ -22,6 +22,7 @@ import {
   updateUser,
 } from '@/lib/data/admin'
 import { verifyPassword } from '@/lib/password'
+import { todayIso } from '@/lib/format/date'
 import { assertDbReachable, cleanDb } from './helpers/db'
 import { MANAGER, REP, auditRows, seedBasics } from './helpers/fixtures'
 
@@ -94,9 +95,12 @@ it('saves and retires note snippets', async () => {
 })
 
 it('saves the margin warning and shows the next numbers read-only', async () => {
-  await db.update(company).set({ projectNumberYear: 2026, projectNumberNext: 17 }).where(eq(company.id, 1))
+  const year = Number(todayIso().slice(0, 4))
+  await db.update(company).set({ projectNumberYear: year - 1, projectNumberNext: 40 }).where(eq(company.id, 1))
+  expect((await getCompany())!.projectNumberNext).toBe(`PRJ-${year + 543}-0001`) // a new year restarts
+  await db.update(company).set({ projectNumberYear: year, projectNumberNext: 17 }).where(eq(company.id, 1))
   const before = (await getCompany())!
-  expect(before.projectNumberNext).toBe('PRJ-2026-0017')
+  expect(before.projectNumberNext).toBe(`PRJ-${year + 543}-0017`) // B.E. on screen (BUG-15)
   const { quotationNumberNext, quotationNumberPrefix, projectNumberNext, ...rest } = before
   void quotationNumberNext
   void quotationNumberPrefix
@@ -105,4 +109,9 @@ it('saves the margin warning and shows the next numbers read-only', async () => 
   const after = (await getCompany())!
   expect(after.marginWarnPct).toBe('18.50')
   expect(after.quotationNumberNext).toBe(69055)
+
+  // Saving again with "7" for 7.00 writes no audit row (BUG-16).
+  const audits = (await auditRows('company', 1)).length
+  await updateCompany(MANAGER, { ...rest, marginWarnPct: '18.5', defaultVatRate: '7' })
+  expect(await auditRows('company', 1)).toHaveLength(audits)
 })

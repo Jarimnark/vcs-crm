@@ -24,7 +24,9 @@ export async function completeTaskAction(
     (taskId) => completeTask(session, taskId),
     (r) => (r.nextFollowup ? `Done. Next reorder follow-up ${formatDate(r.nextFollowup.dueDate, 'weekday')}` : 'Done'),
   )
-  revalidatePath('/tasks')
+  // No revalidatePath: it would re-render the list and drop the ticked row,
+  // which design 3.4 keeps struck through until the page is left (BUG-7).
+  // Dynamic pages refetch on the next visit; the detail page refreshes itself.
   return result
 }
 

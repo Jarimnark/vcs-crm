@@ -48,7 +48,8 @@ export function TaskTickRow({ row, overdue, dueTone }: { row: MyTaskRow; overdue
               router.refresh()
             },
           })
-          router.refresh()
+          // No refresh here: the ticked row stays, struck through, until the
+          // page is left (design 3.4, BUG-7).
         })
       }}
     />

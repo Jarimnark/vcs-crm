@@ -158,7 +158,7 @@ export function Overlay({
 
   useEffect(() => {
     if (!open || asking) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && requestClose()
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !e.defaultPrevented && requestClose()
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [open, asking, requestClose])

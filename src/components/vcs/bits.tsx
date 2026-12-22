@@ -291,12 +291,18 @@ export function ActionMenu({ actions, label = 'More actions' }: { actions: MenuA
   useEffect(() => {
     if (!open) return
     const onDown = (e: PointerEvent) => ref.current && !ref.current.contains(e.target as Node) && setOpen(false)
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    // Capture phase, before a surrounding dialog's Esc handler, which skips
+    // handled events: Esc closes only this popup (BUG-6).
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      e.preventDefault()
+      setOpen(false)
+    }
     window.addEventListener('pointerdown', onDown)
-    window.addEventListener('keydown', onKey)
+    window.addEventListener('keydown', onKey, true)
     return () => {
       window.removeEventListener('pointerdown', onDown)
-      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('keydown', onKey, true)
     }
   }, [open])
   if (actions.length === 0) return null

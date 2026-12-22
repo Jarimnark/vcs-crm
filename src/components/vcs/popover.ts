@@ -27,8 +27,10 @@ export function usePopoverStyle(
         left,
         right: 'auto',
         width,
-        top: up ? undefined : r.bottom + gap,
-        bottom: up ? window.innerHeight - r.top + gap : undefined,
+        // 'auto', not undefined: the CSS sets top: calc(100% + 4px), which would
+        // otherwise stay on and stretch an upward popup off the screen (BUG-5).
+        top: up ? 'auto' : r.bottom + gap,
+        bottom: up ? window.innerHeight - r.top + gap : 'auto',
         maxHeight: Math.max(160, (up ? r.top : below) - 8),
         zIndex: 70,
       })

@@ -138,7 +138,10 @@ export function Combo({
           placeholder={placeholder}
           disabled={disabled}
           value={text}
-          onFocus={() => setOpen(true)}
+          // Click, typing or ↓ opens the list; focus alone does not, or the
+          // dialog's first-field and first-error focus would drop it over the
+          // form and its Save button (CRM-016).
+          onClick={() => setOpen(true)}
           onChange={(e) => {
             setText(e.target.value)
             setActive(0)

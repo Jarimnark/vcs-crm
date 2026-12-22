@@ -15,7 +15,7 @@ const Schema = z
   .refine((v) => v.password === v.repeat, { path: ['repeat'], message: 'The two passwords differ' })
 
 export async function changePasswordAction(input: unknown): Promise<ActionResult> {
-  const session = await requireSession()
+  const session = await requireSession({ allowPasswordChange: true })
   const token = await currentSessionToken()
   return runAction(Schema, input, async ({ password }) => {
     await changeOwnPassword(session, password, token)

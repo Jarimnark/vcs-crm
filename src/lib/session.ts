@@ -29,13 +29,19 @@ function toAppSession(s: NonNullable<Awaited<ReturnType<typeof auth.api.getSessi
   }
 }
 
-/** For Server Actions and Route Handlers: throw if unauthenticated. */
-export async function requireSession(): Promise<AppSession> {
+/**
+ * For Server Actions and Route Handlers: throw if unauthenticated. A user
+ * still on a temporary password can only change it; pages redirect them,
+ * and this stops a direct call to any other action or route (CRM-013).
+ */
+export async function requireSession(opts: { allowPasswordChange?: boolean } = {}): Promise<AppSession> {
   const session = await auth.api.getSession({ headers: await headers() })
   if (!session || (session.user as { active?: boolean }).active === false) {
     throw new Error('Unauthenticated')
   }
-  return toAppSession(session)
+  const s = toAppSession(session)
+  if (s.mustChangePassword && !opts.allowPasswordChange) throw new Error('Unauthenticated: change the temporary password first')
+  return s
 }
 
 /**

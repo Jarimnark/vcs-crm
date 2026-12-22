@@ -3,6 +3,7 @@ import 'server-only'
 import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { nextCookies } from 'better-auth/next-js'
+import { APIError } from 'better-auth/api'
 import { db } from '@/lib/db'
 import * as schema from '@/db/schema'
 import { hashPassword, verifyPassword } from '@/lib/password'
@@ -40,6 +41,21 @@ export const auth = betterAuth({
   session: {
     expiresIn: 60 * 60 * 24 * 14, // 14 days
     updateAge: 60 * 60 * 24,
+  },
+  databaseHooks: {
+    session: {
+      create: {
+        // A deactivated user gets no session at all (BUG-14); the code lets
+        // the sign-in page say why instead of "wrong password".
+        async before(session, ctx) {
+          if (!ctx) return
+          const user = await ctx.context.internalAdapter.findUserById(session.userId)
+          if (user && (user as { active?: boolean }).active === false) {
+            throw APIError.from('FORBIDDEN', { message: 'This account is deactivated.', code: 'USER_DEACTIVATED' })
+          }
+        },
+      },
+    },
   },
   plugins: [nextCookies()],
 })

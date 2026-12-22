@@ -20,7 +20,11 @@ export default function SignInPage() {
     setError(null)
     const { error } = await signIn.email({ email, password })
     if (error) {
-      setError('Sign-in failed. Check your email and password.')
+      setError(
+        error.code === 'USER_DEACTIVATED'
+          ? 'This account is deactivated. Ask a sales manager to turn it back on.'
+          : 'Sign-in failed. Check your email and password.',
+      )
       setBusy(false)
       return
     }

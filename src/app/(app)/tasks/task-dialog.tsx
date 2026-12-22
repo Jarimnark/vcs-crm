@@ -7,6 +7,7 @@
 import { useMemo, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import {
+  useClearErrorsOnInput,
   FormError,
   isStale,
   Combo,
@@ -65,6 +66,7 @@ export function TaskDialog({
   const editing = initial.id != null
   const [t, setT] = useState<TaskDraft>(initial)
   const [errors, setErrors] = useState<Record<string, string>>({})
+  useClearErrorsOnInput('task', setErrors)
   const [formError, setFormError] = useState<string | null>(null)
   const [stale, setStale] = useState(false)
   const [dateText, setDateText] = useState<string | null>(null)

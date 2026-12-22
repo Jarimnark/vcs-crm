@@ -8,6 +8,7 @@
 import { useMemo, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import {
+  useClearErrorsOnInput,
   Banner,
   Check,
   Combo,
@@ -86,6 +87,7 @@ export function MeetingDialog({
   const editing = initial.id != null
   const [m, setM] = useState<MeetingDraft>(initial)
   const [errors, setErrors] = useState<Record<string, string>>({})
+  useClearErrorsOnInput('mt', setErrors)
   const [formError, setFormError] = useState<string | null>(null)
   const [dateText, setDateText] = useState<string | null>(null)
   const [clientRequestId] = useState(() => crypto.randomUUID())

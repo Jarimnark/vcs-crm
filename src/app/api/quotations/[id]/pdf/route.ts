@@ -31,7 +31,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
 
   try {
     const pdf = await renderQuotationPdf(payload)
-    const number = (payload.quotation as { number?: string }).number ?? `quotation-${quotationId}`
+    const number = (payload.quotation as { quotationNo?: string | null }).quotationNo || `quotation-${quotationId}`
     return new NextResponse(new Uint8Array(pdf), {
       headers: {
         'Content-Type': 'application/pdf',

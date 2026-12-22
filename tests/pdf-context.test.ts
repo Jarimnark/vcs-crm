@@ -64,4 +64,10 @@ describe('the cost-leak whitelist', () => {
     const context = buildQuotationPdfContext(makeSentinelQuotation())
     expect(context.lines[0].discountText).toBe('-')
   })
+
+  it('a line without an item code prints nothing, not None (BUG-9)', () => {
+    const q = makeSentinelQuotation()
+    q.lines[0] = { ...q.lines[0], itemCode: null }
+    expect(buildQuotationPdfContext(q).lines[0].itemCode).toBe('')
+  })
 })

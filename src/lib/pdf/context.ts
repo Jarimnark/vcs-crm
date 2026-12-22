@@ -247,6 +247,7 @@ export function buildQuotationPdfContext(q: QuotationWithLines, opts: { lang?: P
     .map((l) => {
       const view: Record<string, unknown> = {
         ...l,
+        itemCode: l.itemCode ?? '', // Jinja prints None for null (BUG-9)
         quantityText: formatQuantity(l.quantity),
         unit: l.unit ?? '',
         unitPriceText: formatMoney(l.unitPrice),

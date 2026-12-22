@@ -19,6 +19,7 @@ import {
 } from "./nav";
 import { ToastProvider } from "./toast";
 import { SearchDialog, type SearchResultLite } from "./search-dialog";
+import { REPORT_LABEL, type ReportName } from "@/lib/reports/labels";
 
 const SECTIONS: Omit<NavItem, "active" | "count">[] = [
   { label: "My Tasks", href: "/tasks", icon: "tasks" },
@@ -109,7 +110,9 @@ export function AppShell({
     user: navUser,
     onSignOut: signOut,
   };
+  const report = /^\/reports\/([^/]+)/.exec(pathname)?.[1] as ReportName | undefined;
   const title =
+    (report && REPORT_LABEL[report]) ??
     [...items, ...(admin ? [admin] : [])].find((i) => i.active)?.label ??
     (isActive(pathname, SEARCH) ? "Search" : "VCS CRM");
 

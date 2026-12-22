@@ -17,6 +17,8 @@ const SEED_PICKLISTS: Record<string, { code: string; label: string }[]> = {
     'Quotation',
     'Proposal',
     'TDS',
+    'Spec sheet',
+    'Drawing',
     'MOQ',
     'PO',
     'Service Report',

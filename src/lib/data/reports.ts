@@ -11,18 +11,10 @@ import type { ProjectType } from '@/db/schema'
 import { isManagerRole, type Actor } from '@/lib/permissions'
 import type { OwnerParam } from './scope'
 
-export type ReportName = 'pipeline' | 'winloss' | 'margin' | 'activity' | 'followup' | 'spares'
-export type ReportPeriod = '' | 'month' | 'quarter' | 'year'
+import { REPORT_LABEL, REPORT_NAMES, type ReportName } from '@/lib/reports/labels'
 
-export const REPORT_NAMES: ReportName[] = ['pipeline', 'winloss', 'margin', 'activity', 'followup', 'spares']
-export const REPORT_LABEL: Record<ReportName, string> = {
-  pipeline: 'Pipeline',
-  winloss: 'Win / loss',
-  margin: 'Margin',
-  activity: 'Activity',
-  followup: 'Follow-up compliance',
-  spares: 'Spare-part revenue',
-}
+export { REPORT_LABEL, REPORT_NAMES, type ReportName }
+export type ReportPeriod = '' | 'month' | 'quarter' | 'year'
 
 /** The Reports list (design 3.4): what each shows and who can see it (R1). */
 export const REPORT_ABOUT: Record<ReportName, { shows: string; who: string }> = {

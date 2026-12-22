@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Button, Field, FormError, TextInput, ToastProvider, useSubmit } from '@/components/vcs'
+import { signOut } from '@/lib/auth-client'
 import { changePasswordAction } from './actions'
 
 export function ChangePasswordForm(props: { name: string; forced: boolean }) {
@@ -54,7 +55,21 @@ function Form({ name, forced }: { name: string; forced: boolean }) {
         <Button type="submit" block size="lg" loading={pending} loadingLabel="Saving…">
           Save password
         </Button>
-        {forced ? null : (
+        {forced ? (
+          // Someone else's temporary password, or not now: the only way out.
+          <button
+            type="button"
+            className="vcs-link"
+            style={{ background: 'none', border: 0, padding: 0, justifySelf: 'center', cursor: 'pointer', font: 'inherit' }}
+            onClick={async () => {
+              await signOut()
+              router.push('/sign-in')
+              router.refresh()
+            }}
+          >
+            Sign out
+          </button>
+        ) : (
           <Link className="vcs-link" href="/tasks" style={{ justifySelf: 'center' }}>
             Cancel
           </Link>

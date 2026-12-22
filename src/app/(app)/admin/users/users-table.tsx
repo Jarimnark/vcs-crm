@@ -12,6 +12,7 @@ import {
   ConfirmDialog,
   Field,
   FormError,
+  ListRow,
   Overlay,
   Select,
   Tag,
@@ -76,7 +77,15 @@ export function UsersTable({ users, me }: { users: UserDto[]; me: string }) {
         Adding and editing users is on a computer or tablet.
       </p>
 
-      <div className="vcs-table__wrap" style={{ background: 'var(--surface-card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)' }}>
+      <section className="vcs-panel vcs-only-phone">
+        {users.map((u) => (
+          <ListRow key={u.id} title={u.id === me ? `${u.name} (you)` : u.name} context={`${ROLE_LABEL[u.role] ?? u.role} · ${u.email}`}>
+            <UserStatus u={u} />
+          </ListRow>
+        ))}
+      </section>
+
+      <div className="vcs-table__wrap vcs-only-wide" style={{ background: 'var(--surface-card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)' }}>
         <table className="vcs-table">
           <thead>
             <tr>
@@ -112,13 +121,7 @@ export function UsersTable({ users, me }: { users: UserDto[]; me: string }) {
                   <td>{ROLE_LABEL[u.role] ?? u.role}</td>
                   <td className="vcs-col-desk">{u.phoneMobile ?? '—'}</td>
                   <td>
-                    {!u.active ? (
-                      <Tag tone="grey">Inactive</Tag>
-                    ) : u.mustChangePassword ? (
-                      <Tag tone="warn">Temporary password</Tag>
-                    ) : (
-                      <Tag tone="success">Active</Tag>
-                    )}
+                    <UserStatus u={u} />
                   </td>
                   <td className="vcs-only-wide" style={{ textAlign: 'right' }}>
                     <ActionMenu actions={actions} label={`Actions for ${u.name}`} />
@@ -246,4 +249,10 @@ function PasswordShownOnce({ shown, onClose }: { shown: Shown; onClose: () => vo
       </div>
     </Overlay>
   )
+}
+
+function UserStatus({ u }: { u: UserDto }) {
+  if (!u.active) return <Tag tone="grey">Inactive</Tag>
+  if (u.mustChangePassword) return <Tag tone="warn">Temporary password</Tag>
+  return <Tag tone="success">Active</Tag>
 }

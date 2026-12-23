@@ -29,7 +29,7 @@ Do this once, in order. Items marked ⚠ can't be undone later without pain.
 2. At the domain registrar, add an A record from `crm.<your-domain>` to the droplet IP. Wait until `dig +short crm.<your-domain>` shows the IP.
 3. Make a deploy key that is used only by GitHub Actions:
    ```bash
-   ssh-keygen -t ed25519 -N '' -C github-actions -f ~/.ssh/crm-deploy-key
+   ssh-keygen -t ed25519 -N '' -C gha-deploy@mini-crm -f ~/.ssh/minicrm_gha_deploy
    ```
    Keep keys out of the repo folder, so a private key can never be committed.
 4. Make the backup key (⚠ M4.9). Keep the private key in your password manager **and** on paper or a USB stick. It must never be stored on the droplet.
@@ -46,7 +46,7 @@ Do this once, in order. Items marked ⚠ can't be undone later without pain.
 5. From the repo root:
    ```bash
    scp -r deploy ~/crm-keys/crm-backup.pub.asc root@<ip>:/root/
-   ssh root@<ip> "DOMAIN=crm.<your-domain> ACME_EMAIL=<you@…> DEPLOY_PUBKEY='$(cat ~/.ssh/crm-deploy-key.pub)' bash /root/deploy/provision.sh"
+   ssh root@<ip> "DOMAIN=crm.<your-domain> ACME_EMAIL=<you@…> DEPLOY_PUBKEY='$(cat ~/.ssh/minicrm_gha_deploy.pub)' bash /root/deploy/provision.sh"
    ```
    It's safe to run again after a change.
 
@@ -56,7 +56,7 @@ Do this once, in order. Items marked ⚠ can't be undone later without pain.
 
    | Kind | Name | Value |
    |---|---|---|
-   | Secret | `DEPLOY_SSH_KEY` | contents of `~/.ssh/crm-deploy-key` (the private one) |
+   | Secret | `DEPLOY_SSH_KEY` | contents of `~/.ssh/minicrm_gha_deploy` (the private one) |
    | Secret | `DEPLOY_KNOWN_HOSTS` | output of `ssh-keyscan -t ed25519 <ip>` |
    | Variable | `DEPLOY_HOST` | the droplet IP |
    | Variable | `PUBLIC_URL` | `https://crm.<your-domain>` |

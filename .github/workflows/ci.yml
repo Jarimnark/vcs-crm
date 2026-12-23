@@ -90,6 +90,8 @@ jobs:
         with:
           name: standalone-${{ github.sha }}
           path: dist
+          # upload-artifact v4 drops dot-folders by default, and .next is the app.
+          include-hidden-files: true
           retention-days: 30
 
   pdf-service:
@@ -148,7 +150,9 @@ jobs:
           path: dist
 
       - name: Pack
-        run: tar -czf crm-${{ github.sha }}.tar.gz -C dist app
+        run: |
+          [ -f dist/app/.next/BUILD_ID ] || { echo "::error::The artifact has no .next build"; exit 1; }
+          tar -czf crm-${{ github.sha }}.tar.gz -C dist app
 
       - name: SSH key
         env:

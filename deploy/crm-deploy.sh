@@ -28,7 +28,9 @@ switch_to() {
   mv -T "$ROOT/current.tmp" "$ROOT/current"
 }
 
-current() { readlink -f "$ROOT/current" 2>/dev/null || true; }
+# readlink -f prints a path even when the link is missing, which on a first
+# deploy would make "switch back" point current at itself.
+current() { [ -e "$ROOT/current" ] && readlink -f "$ROOT/current" || true; }
 
 case "${1:-}" in
   --list)
@@ -75,6 +77,8 @@ else
   if [ -n "$PREV" ]; then
     switch_to "$PREV"
     restart_and_check && echo "↩ Switched back to $(basename "$PREV")" || echo "✗ previous release is not healthy either"
+  else
+    systemctl stop crm
   fi
   exit 1
 fi

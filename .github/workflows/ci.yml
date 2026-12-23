@@ -10,6 +10,7 @@ name: CI
 on:
   push:
     branches: ['**']
+  workflow_dispatch: # re-deploy the release branch by hand
   pull_request:
     branches: [release, main]
 
@@ -31,6 +32,14 @@ jobs:
       - run: npm run lint
       - run: npm test
 
+      # The key is embedded in the build (Next.js self-hosting guide), so a
+      # build that will be deployed must use the real, stable one (G6).
+      - name: Require the real encryption key on release
+        if: github.ref == 'refs/heads/release'
+        env:
+          KEY: ${{ secrets.NEXT_SERVER_ACTIONS_ENCRYPTION_KEY }}
+        run: '[ -n "$KEY" ] || { echo "::error::Set the NEXT_SERVER_ACTIONS_ENCRYPTION_KEY secret before deploying"; exit 1; }'
+
       - name: Build standalone output
         run: npm run build
         env:
@@ -40,6 +49,13 @@ jobs:
           BETTER_AUTH_SECRET: ci-build-placeholder-secret
           BETTER_AUTH_URL: http://localhost:3000
 
+      # A whole-repo trace once copied local.env, docs and media into the
+      # standalone output; only the server itself may be in there.
+      - name: Check the standalone output
+        run: |
+          extra=$(ls -A .next/standalone | grep -vxE '\.next|node_modules|package\.json|server\.js' || true)
+          [ -z "$extra" ] || { echo "::error::Unexpected files in .next/standalone: $extra"; exit 1; }
+
       - name: Assemble deployable artifact
         run: |
           mkdir -p dist
@@ -47,7 +63,9 @@ jobs:
           mkdir -p dist/app/.next/static dist/app/public
           cp -r .next/static/. dist/app/.next/static/
           [ -d public ] && cp -r public/. dist/app/public/ || true
-          cp -r src/db/migrations dist/migrations
+          cp -r src/db/migrations dist/app/migrations
+          npm run build:ops
+          cp -r dist-ops dist/app/ops
 
       - name: Upload standalone build
         uses: actions/upload-artifact@v4
@@ -93,3 +111,44 @@ jobs:
       - name: Service logs on failure
         if: failure()
         run: docker logs pdf
+
+  # Push to `release` = deploy (docs/03-tech-stack.md §10). The droplet only
+  # receives the build; it never runs `next build`. Needs the `production`
+  # environment: vars DEPLOY_HOST, secrets DEPLOY_SSH_KEY and DEPLOY_KNOWN_HOSTS
+  # (RUNBOOK.md §1).
+  deploy:
+    name: Deploy to the droplet
+    needs: [app, pdf-service]
+    if: github.ref == 'refs/heads/release'
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency: production
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: standalone-${{ github.sha }}
+          path: dist
+
+      - name: Pack
+        run: tar -czf crm-${{ github.sha }}.tar.gz -C dist app
+
+      - name: SSH key
+        env:
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+
+      - name: Upload and install
+        env:
+          HOST: ${{ vars.DEPLOY_HOST }}
+        run: |
+          scp -q crm-${{ github.sha }}.tar.gz deploy@"$HOST":/tmp/
+          ssh deploy@"$HOST" sudo /usr/local/bin/crm-deploy /tmp/crm-${{ github.sha }}.tar.gz
+
+      - name: Public check
+        env:
+          URL: ${{ vars.PUBLIC_URL }}
+        run: '[ -z "$URL" ] || curl -fsS -o /dev/null "$URL/sign-in"'

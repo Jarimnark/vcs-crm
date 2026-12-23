@@ -23,7 +23,9 @@ async function main() {
   })
   const db = drizzle(pool)
 
-  await migrate(db, { migrationsFolder: './src/db/migrations' })
+  // The droplet runs a bundled copy of this script next to the CI artifact,
+  // where the migrations sit in a different folder.
+  await migrate(db, { migrationsFolder: process.env.MIGRATIONS_DIR ?? './src/db/migrations' })
 
   const applied = await pool.query(
     'SELECT count(*)::int AS n, max(created_at) AS last FROM drizzle.__drizzle_migrations',

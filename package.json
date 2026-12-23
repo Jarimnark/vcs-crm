@@ -13,7 +13,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=local.env scripts/migrate.ts",
     "db:migrate:test": "DATABASE_URL=postgres://vcs:vcs@localhost:8888/vcs_crm_test tsx scripts/migrate.ts",
-    "db:seed": "tsx --env-file-if-exists=local.env scripts/seed.ts"
+    "db:seed": "tsx --env-file-if-exists=local.env scripts/seed.ts",
+    "build:ops": "esbuild scripts/migrate.ts scripts/seed.ts scripts/create-manager.ts --bundle --platform=node --target=node22 --format=cjs --outdir=dist-ops --out-extension:.js=.cjs --external:@node-rs/argon2 --external:pg-native --alias:server-only=./deploy/server-only-stub.cjs --log-level=warning"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.0.2",
@@ -40,6 +41,7 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "drizzle-kit": "^0.31.0",
+    "esbuild": "0.25.12",
     "eslint": "^9.0.0",
     "eslint-config-next": "^16.5.3",
     "jsdom": "^29.1.1",

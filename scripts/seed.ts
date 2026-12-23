@@ -115,7 +115,7 @@ async function main() {
   )
   const row = counter.rows[0] as { quotation_number_prefix: string; quotation_number_next: number }
   console.log(`Seeded. Next quotation number: ${row.quotation_number_prefix}${row.quotation_number_next} (PLACEHOLDER — B5)`)
-  console.log('Create the first user with: ALLOW_SIGNUP=true npm run dev  → POST /api/auth/sign-up/email')
+  console.log('Create the first manager with: npx tsx --env-file-if-exists=local.env scripts/create-manager.ts "Name" email@example.com')
   await pool.end()
 }
 

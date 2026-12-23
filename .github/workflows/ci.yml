@@ -18,6 +18,19 @@ jobs:
   app:
     name: Typecheck, lint, test, build
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: vcs
+          POSTGRES_PASSWORD: vcs
+          POSTGRES_DB: vcs_crm_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U vcs -d vcs_crm_test"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://vcs:vcs@localhost:5432/vcs_crm_test
     steps:
       - uses: actions/checkout@v4
 
@@ -30,6 +43,11 @@ jobs:
 
       - run: npm run typecheck
       - run: npm run lint
+      - name: Migrate the test database
+        run: npx tsx scripts/migrate.ts
+        env:
+          DATABASE_URL: postgres://vcs:vcs@localhost:5432/vcs_crm_test
+
       - run: npm test
 
       # The key is embedded in the build (Next.js self-hosting guide), so a

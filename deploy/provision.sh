@@ -46,6 +46,8 @@ echo 'vm.swappiness=10' > /etc/sysctl.d/90-crm.conf
 sysctl -q -p /etc/sysctl.d/90-crm.conf
 
 step "3. PostgreSQL 16, small and localhost-only"
+# /etc/crm is group-owned by crm, so the user has to exist first.
+id crm >/dev/null 2>&1 || useradd --system --home /srv/crm --shell /usr/sbin/nologin crm
 cat > /etc/postgresql/16/main/conf.d/crm.conf <<'EOF'
 # 1 GB droplet shared with Node (docs/04-infrastructure.md §3: ~200 MB budget).
 listen_addresses = 'localhost'
@@ -56,7 +58,7 @@ work_mem = 4MB
 maintenance_work_mem = 64MB
 EOF
 systemctl restart postgresql
-mkdir -p /etc/crm && chown root:crm /etc/crm 2>/dev/null; chmod 750 /etc/crm
+mkdir -p /etc/crm && chmod 750 /etc/crm
 if [ ! -f /etc/crm/db-password ]; then
   openssl rand -hex 24 > /etc/crm/db-password
   chmod 600 /etc/crm/db-password
@@ -98,7 +100,6 @@ EOF
 systemctl reload caddy || systemctl restart caddy
 
 step "6. Users, folders, environment"
-id crm >/dev/null 2>&1 || useradd --system --home /srv/crm --shell /usr/sbin/nologin crm
 id deploy >/dev/null 2>&1 || useradd --create-home --shell /bin/bash deploy
 mkdir -p /srv/crm/releases /srv/crm/media /var/log/crm /var/backups/crm
 chown crm:crm /srv/crm /srv/crm/releases /srv/crm/media /var/log/crm

@@ -30,7 +30,7 @@ next-env.d.ts
 *.tsbuildinfo
 
 # Uploaded files (local dev)
-media/
+/media/
 
 # Playwright smoke output
 smoke-output/

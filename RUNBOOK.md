@@ -77,9 +77,9 @@ Do this once, in order. Items marked ⚠ can't be undone later without pain.
 
 **First deploy and data:**
 
-8. Push to the `release` branch:
+8. Merge into `main` and push:
    ```bash
-   git push origin <branch>:release
+   git checkout main && git merge --ff-only <branch> && git push origin main
    ```
    CI tests, builds and deploys. Watch it under Actions → CI → "Deploy to the droplet".
 9. On the droplet:
@@ -104,13 +104,13 @@ Do this once, in order. Items marked ⚠ can't be undone later without pain.
 
 ## 2. Deploying
 
-A push to `release` deploys:
+A push to `main` deploys, so work happens on feature branches and is merged into `main` when it's ready:
 
 ```bash
-git push origin <branch>:release
+git checkout main && git merge --ff-only <branch> && git push origin main
 ```
 
-On every push, CI runs typecheck, lint, the tests and the build. On `release` it also uploads the build and runs `crm-deploy` on the droplet:
+On every push, CI runs typecheck, lint, the tests and the build. On `main` it also uploads the build and runs `crm-deploy` on the droplet:
 1. Unpack the build.
 2. Run migrations.
 3. Switch `current` to the new release.
@@ -118,7 +118,7 @@ On every push, CI runs typecheck, lint, the tests and the build. On `release` it
 
 If the new release doesn't answer within 60 s, `crm-deploy` switches back to the previous release by itself, and the CI job fails.
 
-To re-deploy without a new commit, use Actions → CI → Run workflow → branch `release`.
+To re-deploy without a new commit, use Actions → CI → Run workflow → branch `main`.
 
 ---
 

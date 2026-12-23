@@ -9,7 +9,7 @@
 set -euo pipefail
 REL=/srv/crm/current
 ENV_FILE=/etc/crm/crm.env
-[ -d "$REL" ] || { echo "Nothing deployed yet: push to the release branch first."; exit 1; }
+[ -d "$REL" ] || { echo "Nothing deployed yet: push to main first."; exit 1; }
 
 cmd="${1:-}"; shift || true
 case "$cmd" in

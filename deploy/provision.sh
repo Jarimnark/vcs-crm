@@ -192,6 +192,6 @@ cat <<EOF
 Host is ready. Next:
   1. Fill /etc/crm/backup.env (GPG key, rclone remote, ping URL) — see RUNBOOK.md §1.
   2. Fill PDF_SERVICE_URL / PDF_SERVICE_SECRET in /etc/crm/crm.env once the PDF service is up.
-  3. Push to the 'release' branch: CI builds and deploys.
+  3. Push to main: CI builds and deploys.
   4. First time only: crm-admin seed, set the real quotation counter, crm-admin create-manager "Name" email.
 EOF

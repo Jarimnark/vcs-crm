@@ -10,9 +10,9 @@ name: CI
 on:
   push:
     branches: ['**']
-  workflow_dispatch: # re-deploy the release branch by hand
+  workflow_dispatch: # re-deploy main by hand
   pull_request:
-    branches: [release, main]
+    branches: [main]
 
 jobs:
   app:
@@ -52,8 +52,8 @@ jobs:
 
       # The key is embedded in the build (Next.js self-hosting guide), so a
       # build that will be deployed must use the real, stable one (G6).
-      - name: Require the real encryption key on release
-        if: github.ref == 'refs/heads/release'
+      - name: Require the real encryption key on main
+        if: github.ref == 'refs/heads/main'
         env:
           KEY: ${{ secrets.NEXT_SERVER_ACTIONS_ENCRYPTION_KEY }}
         run: '[ -n "$KEY" ] || { echo "::error::Set the NEXT_SERVER_ACTIONS_ENCRYPTION_KEY secret before deploying"; exit 1; }'
@@ -130,14 +130,14 @@ jobs:
         if: failure()
         run: docker logs pdf
 
-  # Push to `release` = deploy (docs/03-tech-stack.md §10). The droplet only
+  # Push to `main` = deploy (docs/03-tech-stack.md §10). The droplet only
   # receives the build; it never runs `next build`. Needs the `production`
   # environment: vars DEPLOY_HOST, secrets DEPLOY_SSH_KEY and DEPLOY_KNOWN_HOSTS
   # (RUNBOOK.md §1).
   deploy:
     name: Deploy to the droplet
     needs: [app, pdf-service]
-    if: github.ref == 'refs/heads/release'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: production
     concurrency: production

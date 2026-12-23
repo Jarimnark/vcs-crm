@@ -29,22 +29,24 @@ Do this once, in order. Items marked ⚠ can't be undone later without pain.
 2. At the domain registrar, add an A record from `crm.<your-domain>` to the droplet IP. Wait until `dig +short crm.<your-domain>` shows the IP.
 3. Make a deploy key that is used only by GitHub Actions:
    ```bash
-   ssh-keygen -t ed25519 -N '' -C github-actions -f crm-deploy-key
+   ssh-keygen -t ed25519 -N '' -C github-actions -f ~/.ssh/crm-deploy-key
    ```
+   Keep keys out of the repo folder, so a private key can never be committed.
 4. Make the backup key (⚠ M4.9). Keep the private key in your password manager **and** on paper or a USB stick. It must never be stored on the droplet.
    ```bash
    gpg --quick-gen-key "VCS CRM backup" ed25519 cert never
    gpg --quick-add-key <fingerprint> cv25519 encr never
-   gpg --armor --export "VCS CRM backup" > crm-backup.pub.asc
-   gpg --armor --export-secret-keys "VCS CRM backup" > crm-backup.SECRET.asc   # → password manager, then delete
+   mkdir -p ~/crm-keys
+   gpg --armor --export "VCS CRM backup" > ~/crm-keys/crm-backup.pub.asc
+   gpg --armor --export-secret-keys "VCS CRM backup" > ~/crm-keys/crm-backup.SECRET.asc   # → password manager, then delete
    ```
 
 **Provision the droplet:**
 
 5. From the repo root:
    ```bash
-   scp -r deploy crm-backup.pub.asc root@<ip>:/root/
-   ssh root@<ip> "DOMAIN=crm.<your-domain> ACME_EMAIL=<you@…> DEPLOY_PUBKEY='$(cat crm-deploy-key.pub)' bash /root/deploy/provision.sh"
+   scp -r deploy ~/crm-keys/crm-backup.pub.asc root@<ip>:/root/
+   ssh root@<ip> "DOMAIN=crm.<your-domain> ACME_EMAIL=<you@…> DEPLOY_PUBKEY='$(cat ~/.ssh/crm-deploy-key.pub)' bash /root/deploy/provision.sh"
    ```
    It's safe to run again after a change.
 
@@ -54,7 +56,7 @@ Do this once, in order. Items marked ⚠ can't be undone later without pain.
 
    | Kind | Name | Value |
    |---|---|---|
-   | Secret | `DEPLOY_SSH_KEY` | contents of `crm-deploy-key` (the private one) |
+   | Secret | `DEPLOY_SSH_KEY` | contents of `~/.ssh/crm-deploy-key` (the private one) |
    | Secret | `DEPLOY_KNOWN_HOSTS` | output of `ssh-keyscan -t ed25519 <ip>` |
    | Variable | `DEPLOY_HOST` | the droplet IP |
    | Variable | `PUBLIC_URL` | `https://crm.<your-domain>` |

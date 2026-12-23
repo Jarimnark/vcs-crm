@@ -24,6 +24,7 @@ import {
   type QuotationLineRow,
 } from '@/lib/pdf/context'
 import { todayIso } from '@/lib/format/date'
+import { mediaRoot } from '@/lib/media'
 
 export interface QuotationSummaryDto {
   id: number
@@ -160,9 +161,9 @@ export async function listQuotationsForProject(projectId: number): Promise<Quota
 
 async function fileToDataUri(relPath: string | null | undefined): Promise<string | null> {
   if (!relPath) return null
-  const mediaRoot = path.resolve(process.env.MEDIA_ROOT ?? './media')
-  const abs = path.resolve(mediaRoot, relPath)
-  if (!abs.startsWith(mediaRoot + path.sep)) return null // no traversal
+  const root = mediaRoot()
+  const abs = path.resolve(/*turbopackIgnore: true*/ root, relPath)
+  if (!abs.startsWith(root + path.sep)) return null // no traversal
   try {
     const buf = await fs.readFile(abs)
     const ext = path.extname(abs).toLowerCase()

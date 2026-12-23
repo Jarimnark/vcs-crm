@@ -16,7 +16,9 @@ export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 export const UPLOAD_TTL_MS = 60 * 60 * 1000
 
 export function mediaRoot(): string {
-  return path.resolve(process.env.MEDIA_ROOT ?? './media')
+  // Runtime data, not code: without the ignore, the build traces the whole
+  // repo (local.env included) into the standalone output.
+  return path.resolve(/*turbopackIgnore: true*/ process.env.MEDIA_ROOT ?? './media')
 }
 
 export type FileKind = 'pdf' | 'jpg' | 'png' | 'heic' | 'xlsx' | 'docx'
@@ -122,7 +124,7 @@ export async function claimUploads(
   for (const id of uploadIds) {
     let meta: PendingMeta
     try {
-      meta = JSON.parse(await fs.readFile(tmpPaths(id).meta, 'utf8'))
+      meta = JSON.parse(await fs.readFile(/*turbopackIgnore: true*/ tmpPaths(id).meta, 'utf8'))
     } catch {
       throw new UploadClaimError('That upload has expired. Add the file again.')
     }
@@ -131,12 +133,12 @@ export async function claimUploads(
     }
     metas.push({ id, meta })
   }
-  const dir = path.join('documents', String(now.getUTCFullYear()), String(now.getUTCMonth() + 1).padStart(2, '0'))
+  const dir = path.join(/*turbopackIgnore: true*/ 'documents', String(now.getUTCFullYear()), String(now.getUTCMonth() + 1).padStart(2, '0'))
   await fs.mkdir(path.join(mediaRoot(), dir), { recursive: true })
   const moved: { from: string; to: string }[] = []
   const files: { file: string; originalFilename: string }[] = []
   for (const { id, meta } of metas) {
-    const rel = path.join(dir, `${crypto.randomUUID()}${KIND_INFO[meta.kind].ext}`)
+    const rel = path.join(/*turbopackIgnore: true*/ dir, `${crypto.randomUUID()}${KIND_INFO[meta.kind].ext}`)
     const to = path.join(mediaRoot(), rel)
     await fs.rename(tmpPaths(id).bin, to)
     moved.push({ from: tmpPaths(id).bin, to })
@@ -166,7 +168,7 @@ export async function purgeExpiredUploads(now = new Date()): Promise<number> {
     const p = tmpPaths(id)
     let expired = true
     try {
-      const meta: PendingMeta = JSON.parse(await fs.readFile(p.meta, 'utf8'))
+      const meta: PendingMeta = JSON.parse(await fs.readFile(/*turbopackIgnore: true*/ p.meta, 'utf8'))
       expired = new Date(meta.expiresAt) <= now
     } catch {
       expired = true

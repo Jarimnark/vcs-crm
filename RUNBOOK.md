@@ -90,7 +90,7 @@ Do this once, in order. Items marked ⚠ can't be undone later without pain.
    crm-admin create-manager "Full name" you@company.com   # prints a temporary password once
    ```
    Then sign in at `https://crm.<your-domain>`, change the password, and fill in Admin → Company, Picklists and Users.
-10. PDF service (open item H1): deploy `pdf-service/` (Fly.io or Cloud Run), then set `PDF_SERVICE_URL` and `PDF_SERVICE_SECRET` in `/etc/crm/crm.env` and run `systemctl restart crm`.
+10. PDF service: Cloud Run, see §8.
 11. Check by hand (M5.4):
     - The browser shows the padlock.
     - `curl -sI https://crm.<your-domain> | grep -i strict` shows HSTS.
@@ -214,3 +214,31 @@ This is also the rehearsal to do before launch (M6.1). Target: under 2 hours.
    - A recently uploaded document opens.
 
 Write down how long it took and anything that surprised you, here.
+
+---
+
+## 8. PDF service (Cloud Run)
+
+Service `vcs-pdf` in Google Cloud project `vcs-crm-518706`, region `asia-southeast1`, owned by the personal Google account (gcloud configuration `personal`, not the work one). It scales to zero, so the first PDF after a quiet spell takes 5–10 s.
+
+**Redeploy after changing `pdf-service/`:**
+```bash
+gcloud config configurations activate personal
+gcloud run deploy vcs-pdf --source pdf-service --region asia-southeast1 --quiet
+```
+Settings and the secret carry over from the last revision.
+
+**Settings that matter:**
+- `--no-invoker-iam-check`: required. With it on, Google's front end reads our `Authorization: Bearer <secret>` header as a Google token and rejects it with 401 before it reaches the app. Our own secret check in `app.py` is the only gate.
+- `--concurrency 1 --max-instances 2 --min-instances 0 --memory 512Mi`: one render at a time per copy, and a hard ceiling on cost.
+- `/healthz` can't be reached on Cloud Run (paths ending in `z` are reserved by Google). Check with a `POST /render` without a secret instead: it must answer 401.
+
+**Change the secret** (if it may have leaked):
+```bash
+S=$(openssl rand -hex 32)
+gcloud run services update vcs-pdf --region asia-southeast1 --update-env-vars PDF_SERVICE_SECRET=$S
+ssh root@<ip> "sed -i 's|^PDF_SERVICE_SECRET=.*|PDF_SERVICE_SECRET=$S|' /etc/crm/crm.env && systemctl restart crm"
+unset S
+```
+PDFs fail between the two commands, so do it when nobody is exporting.
+

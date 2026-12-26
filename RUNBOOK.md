@@ -16,6 +16,7 @@ The PDF service runs elsewhere. Background: [docs/04-infrastructure.md](docs/04-
 | Logs | `journalctl -u crm`, `/var/log/crm/cron.log`, `/var/log/crm/backup.log`, `journalctl -u caddy` |
 | Local backups | `/var/backups/crm` (7 days); offsite copies in the bucket (90 days) |
 | Helper commands | `crm-deploy`, `crm-admin`, `crm-backup` in `/usr/local/bin` |
+| This install's values | Host, URLs, bucket, cloud accounts: kept in the owner's private notes, not here, because this repo is public |
 
 ---
 
@@ -214,6 +215,30 @@ This is also the rehearsal to do before launch (M6.1). Target: under 2 hours.
    - A recently uploaded document opens.
 
 Write down how long it took and anything that surprised you, here.
+
+### 7a. Quick check without touching production
+
+Proves the newest offsite backup decrypts and loads, without a new machine and without stopping the app. The private key stays on the Mac.
+
+1. On the droplet: `rclone copy b2:<bucket>/<TS> /root/restore`
+2. Copy `/root/restore/*.gpg` to the Mac with `scp`, then decrypt there (asks for the backup key's passphrase):
+   ```bash
+   gpg -o crm.dump -d crm.dump.gpg && gpg -o media.tar.gz -d media.tar.gz.gpg
+   ```
+3. Copy `crm.dump` back to `/tmp` on the droplet and load it into a scratch database:
+   ```bash
+   sudo -u postgres createdb crm_restore
+   sudo -u postgres pg_restore --no-owner --exit-on-error -d crm_restore /tmp/crm.dump
+   ```
+4. Compare row counts per table between `crm` and `crm_restore`, and `drizzle.__drizzle_migrations`.
+5. Clean up: `dropdb crm_restore`, `shred -u` the plain dump on the droplet, `rm -P` the plain files on the Mac, `rm -rf /root/restore`.
+
+### Rehearsal log
+
+| Date | Kind | Result |
+|---|---|---|
+| 2026-12-26 | 7a, backup `20261225T193001Z` | Fetched from B2, decrypted on the Mac, loaded in under 1 s. 23/23 tables, 6 migrations and `pg_trgm` match live. About 15 minutes in all, most of it the passphrase step. Media was empty (nothing uploaded yet). `backup.log` still shows a "Fill /etc/crm/backup.env" line from the night before backups were configured; harmless |
+| — | §7 full, new droplet | To do before real users, once there is real data |
 
 ---
 

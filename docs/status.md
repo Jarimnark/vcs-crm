@@ -3,11 +3,11 @@
 | | |
 |---|---|
 | **Purpose** | What is built, what is in progress, what is next. Updated every working session. Open questions are **not** tracked here: see [`05-open-items.md`](05-open-items.md) |
-| **Updated** | 2026-12-16 |
+| **Updated** | 2026-12-26 |
 
 ---
 
-## 0. Current state (2026-12-16)
+## 0. Current state (2026-12-26)
 
 **The design system is applied.** `docs/design-system.html` (accepted 2026-12-08), data model v1.4, `07-api.md` and ADR-0053/0055/0056 are built, in twelve phases, one commit each, every one type-checked, linted and tested. The quotation builder (3.5) is Phase C, not part of this round; the read-only quotation page is restyled.
 
@@ -27,6 +27,19 @@
 | 11 | Smoke and docs | Smoke signs in as a rep and a manager (`SMOKE_MANAGER_USER` / `SMOKE_MANAGER_PASS`); this table; 07-api page size 25; the design's "Changes" boxes marked applied |
 
 The ADR-0053 list that stood here (expenses, edit rights, read flat, audit log, `project_no`, visit type, assignee picker, password reset, design system, Buddhist-era dates) is **done**: items 1–10 all landed in phases 1–10 above.
+
+### In production since 2026-12-24
+
+Live on one DigitalOcean droplet; how to run it is in [`RUNBOOK.md`](../RUNBOOK.md), tasks CRM-017 and CRM-018 in the owner's planner.
+
+| Part | State |
+|---|---|
+| Deploy | A push to `main` runs CI (typecheck, lint, tests against Postgres, build, PDF check) and then `crm-deploy` on the droplet, which switches back by itself if the new release doesn't answer |
+| PDF service | Google Cloud Run (scales to zero, Bearer secret, RUNBOOK §8). Not usable from the UI until the quotation builder exists |
+| Backups | Nightly 02:30 Bangkok, GPG-encrypted, to Backblaze B2 (90 days) with a healthchecks.io alert; DigitalOcean weekly snapshots too |
+| Checked | Reboot (back in about 25 s), restore of the newest B2 backup into a scratch database (2026-12-26, all tables match) |
+| Data | Client UAT is running on it; test data is wiped afterwards. The quotation counter is a placeholder until the client gives the real number (05-open-items B5) |
+| Still before real users | Full restore rehearsal on a new droplet, an offline copy of the backup key, the real quotation counter |
 
 ### Known gaps, not yet built
 
@@ -236,3 +249,4 @@ Suggested order: **A → B1 → C (mechanics) → B2–B5 → C (finish on clien
 | 2026-08-22 | **Correction: 02-data-model.md and 04-infrastructure.md were in the repo all along** — the "missing files" claim came from a truncated session-start listing (K4 resolved). 02 read in full and made canonical for Phase A; new deltas folded into the Phase A plan (no-pgEnum convention, counter on company + allocation at issue, `purchase_order` naming, document-level rounding, audit columns). KK's 700XX question → [ADR-0047](docs/decisions/0047-quotation-counter-forward-reseed.md): forward-only manual re-seed |
 | 2026-08-22 | **Review round 1 shipped** (KK's page-by-page comments): tasks got full relations (project/account/person/type/description/assignee) plus list-with-filters and a view/edit page; projects got a + New Project page with account select OR inline new-account name, the progress stepper now shows the ladder definitions (supersedes ADR-0046 B8 at KK's request), and **setting Won requires the real amount, recorded as the first Order** (PO number optional, "(pending)" until it arrives) with the consumable interval prompt in the same form; accounts render types as toggle chips, gained a `phone` column (migration 0001) and full new/edit pages plus contact edit; meetings got view + edit pages and an account-filtered project/attendee picker (client component); expenses got owner edit. **Every list now has search + filters + pagination (20/page)** via shared SearchBar/Pagination components. Confirmations resolved: Won stores a simple won_amount field on the project (migration 0002) rather than auto-creating an Order; ladder wording, 20/page, and account-on-form all confirmed. Verified: typecheck, lint, 32 tests, build, migrations 0000+0001 against real Postgres 16 |
 | 2026-08-22 | **Phase A shipped.** Schema rewritten to 02 (19 tables, varchar+union, CHECKs, partial/GIN/trigram indexes, audit columns, `purchase_order`, counter on company, allocation at issue); DAL rewritten (expenses scope = sales_manager/ceo, projects with history+followup+competitor, tasks with status enum + complete-one-schedules-next chain, orders with void, meetings with attendees, admin with code+label picklists and the forward-only counter control); screens updated (multi-type accounts, full contact form, orders + follow-up controls on project page, meeting form with expense capture + privacy notice, six-kind picklist admin, company T&C + counter, user roles); template renamed to 02 field names + discount/VAT-rate rows + conditional T&C final page; totals rewritten (subtotal/discount/vat-rate, dual-entry discount derivation, precision-preserving margin chain); seed per 02 §13. **Migration reset — fresh 0000_init.sql: run `docker compose down -v` locally, then migrate + seed.** Verified: typecheck, lint, 32 tests incl. live render + T&C page 2/2, `next build`, real-Postgres migrate/seed/constraint smoke. Rounding interpretation recorded in totals.ts header. Next: Phase B |
+| 2026-12-26 | **In production.** Design-system round (phases 0–11) and QA fixes merged; Next 16.5.3. Droplet provisioned with `provision.sh`, deploy on push to `main`, PDF service on Cloud Run, nightly encrypted B2 backups. Reboot check and a restore from B2 into a scratch database both passed. Client UAT running. Next: quotation builder (Phase C) |

@@ -2,10 +2,17 @@
 
 > **Rebaselined on Next.js** ([ADR-0042](decisions/0042-nextjs-stack-choices.md)). Three changes: the memory plan drops the PDF renderer (it is now **off-box**, so the 200 MB render spike leaves the droplet entirely), `next build` runs **in CI and never here**, and provisioning gains two environment variables that fail quietly if missed. Singapore pricing was re-checked: 2 GB consumes the entire budget, 4 GB doubles it — **the 1 GB ceiling is a budget fact, not a provider choice** ([ADR-0041](decisions/0041-nextjs-feasibility.md)).
 
+> **As built (2026-12-26).** This design is live; [`RUNBOOK.md`](../RUNBOOK.md) is the source for how it runs. Where it differs from the text below:
+> - **PDF service:** Google Cloud Run free tier, scales to zero, Bearer secret (RUNBOOK §8).
+> - **Backups:** `crm-backup` (in `deploy/`), Backblaze B2. Failure alerts come from a healthchecks.io dead-man check rather than cron email, so a silent cron failure also alerts.
+> - **Restore:** checked into a scratch database on 2026-12-26 (RUNBOOK §7a); the full rehearsal on a new droplet (§4) is still due before launch.
+> - **Deploy:** a push to `main` (CI builds, then `crm-deploy` over a restricted SSH key) instead of `make deploy`.
+> - **Memory measured:** the Next.js server used about 115 MB after a reboot, with about 575 MB free.
+
 | | |
 |---|---|
 | **Status** | v1.1 |
-| **Last updated** | 2026-12-03 |
+| **Last updated** | 2026-12-26 (as-built note) |
 | **Decision record** | [ADR-0036](decisions/0036-infrastructure-single-droplet.md) |
 | **Budget** | **5,000 THB/year** — plan lands at ≈3,250 |
 
